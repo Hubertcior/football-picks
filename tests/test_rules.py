@@ -87,17 +87,24 @@ def test_kupon_dnia():
 
 
 def test_dodatkowe_typy_sa_zgodne_z_modelem():
+    import numpy as np
     from picks import goals
+    from picks.selection import leg_status
     base = {"h": .45, "d": .27, "a": .28, "o": .52, "u": .48}
-    p = goals.probabilities(base)
+    grid = goals.score_grid(base)                                            # rozkład wyników odtwarza model
+    p = goals.probabilities(base, grid)
     assert p["hd"] == pytest.approx(.72) and p["by"] + p["bn"] == pytest.approx(1)
     assert p["o05"] > p["o15"] > base["o"] > p["o35"] > p["o45"] > p["o55"] > 0
-    grid = goals.score_grid(base)                                            # rozkład wyników odtwarza model
     assert sum(grid[h, a] for h in range(11) for a in range(11) if h > a) == pytest.approx(.45, abs=1e-3)
     assert sum(grid[h, a] for h in range(11) for a in range(11) if h + a > 2.5) == pytest.approx(.52, abs=1e-3)
     m = goals.extend({"probs": base, "price": {"h": 2.1, "d": 3.4, "a": 3.6, "o": 1.9, "u": 1.95}, "source": {}})
     assert m["price"]["hd"] == pytest.approx(1 / (1 / 2.1 + 1 / 3.4), abs=.01)
     assert m["price"]["by"] == pytest.approx(1 / (1.06 * p["by"]), abs=.01) and m["source"]["by"] == "kurs modelu"
+    small = {tuple(map(int, k.split(":"))): v for k, v in m["grid"].items()}   # skrócony rozkład daje te same szanse
+    assert len(small) < 30 and sum(small.values()) == pytest.approx(1, abs=1e-4)
+    for sels in (["h"], ["by"], ["o55"], ["u05"], ["h", "o"], ["d", "by", "u35"], ["da", "bn", "o15"]):
+        chance = lambda cells: sum(v for (h, a), v in cells if all(leg_status(s, h, a) == "won" for s in sels))
+        assert chance(small.items()) == pytest.approx(chance(np.ndenumerate(grid)), abs=1e-4), sels
     assert m["price"]["h"] == 2.1 and min(m["price"].values()) >= 1.03
 
 

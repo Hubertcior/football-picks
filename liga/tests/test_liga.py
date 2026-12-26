@@ -310,7 +310,7 @@ def test_nieudana_zmiana_hasla_nie_zuzywa_linku(api, conn, monkeypatch):
 def test_zle_kupony(api, conn):
     h, _ = player(conn)
     match(conn)
-    for bad in ([], [leg(), leg("o")], [leg()] * 21, [{"match_id": "m1", "sel": "x", "odds": 2}]):
+    for bad in ([], [leg(), leg("d")], [leg()] * 21, [{"match_id": "m1", "sel": "x", "odds": 2}]):
         assert api.post("/api/coupons", headers=h, json={"legs": bad}).status_code == 422
     assert put(api, h, leg("h", "nie-ma")).status_code == 404
     assert put(api, h).status_code == 201
@@ -500,6 +500,102 @@ def test_synchronizacja_i_typy_modelu(api, conn):
         assert sync.place_daily(c, [{"id": "m1", "sel": "h"}, {"id": "m9", "sel": "h"}]) == 0  # mecz już trwa
         sync.upsert_matches(c, offers(9))                                   # rozpoczętego meczu nie da się „odblokować”
     assert [m["id"] for m in api.get("/api/matches", headers=h).json()] == ["m9"]
+
+
+# --- typy łączone z jednego meczu ---
+def rich(conn, mid="m1", home="A", grid=True, **probs):
+    """Mecz z rozkładem wyników i kompletem kursów, jak z porannego automatu."""
+    from picks import goals, stats
+    p = {"h": .5, "d": .26, "a": .24, "o": .55, "u": .45} | probs
+    m = goals.extend({"probs": p, "price": {s: round(1 / (x * 1.05), 2) for s, x in p.items()}, "source": {}})
+    m = stats.extend(m, {"ko45": .47, "ku45": .53, "ko65": .18, "ku65": .82, "ro95": .55, "ru95": .45, "fo235": .5, "fu235": .5})
+    match(conn, mid, home=home, odds=json.dumps(m["price"]))
+    conn.execute("update liga.matches set probs = %s, grid = %s where id = %s", (json.dumps(m["probs"]), json.dumps(m["grid"] if grid else {}), mid))
+    return m
+
+
+def price(conn, *sels, mid="m1"):
+    return float(conn.execute("select liga.price(m, %s) from liga.matches m where id = %s", (list(sels), mid)).fetchone()[0])
+
+
+def combo(conn, *sels, mid="m1"):
+    """Typy tak, jak wysyła je strona: iloczyn to kurs łączny."""
+    return [leg(s, mid, price(conn, *sels, mid=mid) if i == 0 else 1) for i, s in enumerate(sels)]
+
+
+def test_kupon_z_kilkoma_typami_z_jednego_meczu(api, conn):
+    h, _ = player(conn)
+    m = rich(conn)["price"]
+    rich(conn, "m2", "C")
+    assert put(api, h, leg("h", odds=m["h"]), leg("ko45", odds=m["ko45"])).status_code == 201  # wygrana i kartki
+    [c] = coupons(api, h)
+    assert [x["sel"] for x in c["legs"]] == ["h", "ko45"] and c["legs"][0]["odds"] * c["legs"][1]["odds"] == pytest.approx(m["h"] * m["ko45"], abs=.006)
+    both = price(conn, "h", "o")
+    assert max(m["h"], m["o"]) < both < m["h"] * m["o"] - .1                             # powiązane, więc taniej niż iloczyn
+    assert put(api, h, leg("h", odds=m["h"]), leg("o", odds=m["o"])).status_code == 409     # iloczyn z ekranu nie przejdzie
+    assert put(api, h, *combo(conn, "h", "o"), *combo(conn, "a", "by", "ku45", "fu235", mid="m2")).status_code == 201
+    assert put(api, h, leg("h", odds=m["h"]), leg("d", odds=m["d"])).status_code == 422     # dwa typy tego samego rodzaju
+    assert put(api, h, leg("o", odds=m["o"]), leg("u35", odds=m["u35"])).status_code == 422
+    r = put(api, h, leg("u15", odds=m["u15"]), leg("by", odds=m["by"]))
+    assert r.status_code == 409 and "nie da się trafić razem" in r.json()["detail"]
+    rich(conn, "m3", "E", grid=False)
+    assert "porannej" in put(api, h, leg("h", "m3", m["h"]), leg("o", "m3", m["o"])).json()["detail"]
+    assert put(api, h, leg("h", "m3", m["h"]), leg("ko45", "m3", m["ko45"])).status_code == 201
+    assert len(coupons(api, h)) == 3
+
+
+def test_edycja_i_rozliczenie_laczonych(api, conn):
+    h, _ = player(conn)
+    m = rich(conn)["price"]
+    rich(conn, "m2", "C")
+    was, other = price(conn, "h", "o"), leg("h", "m2", m["h"])
+    cid = put(api, h, *combo(conn, "h", "o"), other).json()["id"]
+    conn.execute("update liga.matches set odds = odds || '{\"h\": 5}'")
+    kept = [leg("h", odds=was), leg("o", odds=1)]
+    assert edit(api, h, cid, *kept, leg("a", "m2", m["a"])).status_code == 200               # nietknięty mecz trzyma kurs
+    assert edit(api, h, cid, *kept, leg("ko45", odds=m["ko45"])).status_code == 409          # zmieniony zestaw bierze nowe kursy
+    assert edit(api, h, cid, *combo(conn, "h", "o", "ko45")).status_code == 200
+    total = price(conn, "h", "o", "ko45")
+    lost = put(api, h, *combo(conn, "h", "bn")).json()["id"]
+    day = conn.execute("select match_date from liga.matches where id = 'm1'").fetchone()[0]
+    start(conn)
+    with dict_conn() as c:
+        sync.settle(c, results((day, "A", "B", 2, 1)), NOW)
+    got = {c["id"]: c for c in coupons(api, h)}
+    assert got[lost]["status"] == "lost" and got[cid]["status"] == "open"                    # kartki czekają na statystyki
+    assert [x["status"] for x in got[cid]["legs"]] == ["won", "won", "open"]
+    full = results((day, "A", "B", 2, 1))
+    for k, v in {"kh": 3, "ka": 2, "rh": 5, "ra": 5, "fh": 12, "fa": 12}.items():
+        full[k] = v
+    with dict_conn() as c:
+        sync.settle(c, full, NOW)
+    done = next(c for c in coupons(api, h) if c["id"] == cid)
+    assert (done["status"], done["profit"]) == ("won", pytest.approx(total - 1, abs=.001))
+
+
+@pytest.mark.skipif(not __import__("shutil").which("node"), reason="porównanie wymaga node")
+def test_kurs_w_bazie_i_na_stronie_jest_ten_sam(conn):
+    import random
+    import subprocess
+    rnd, cases = random.Random(7), []
+    for i, p in enumerate(({}, {"h": .78, "d": .14, "a": .08, "o": .7, "u": .3}, {"h": .2, "d": .32, "a": .48, "o": .36, "u": .64})):
+        m = rich(conn, f"x{i}", f"X{i}", **p)
+        kinds = {}
+        for s in m["price"]:
+            kinds.setdefault(server.market(s), []).append(s)
+        for _ in range(100):
+            sels = [rnd.choice(kinds[k]) for k in rnd.sample(sorted(kinds), rnd.randint(1, 6))]
+            try:
+                want = price(conn, *sels, mid=f"x{i}")
+            except psycopg.Error as e:
+                want = e.sqlstate
+            cases.append({"m": {"grid": m["grid"], "picks": {s: {"odds": m["price"][s], "prob": m["probs"][s]} for s in m["price"]}}, "sels": sels, "want": want})
+    code = "const C=require('./docs/coupon.js');console.log(JSON.stringify(JSON.parse(require('fs').readFileSync(0,'utf8')).map(x=>{const r=C.combine(x.m,x.sels);return r.error?'LG007':r.odds})))"
+    root = Path(__file__).parents[2]
+    out = json.loads(subprocess.run(["node", "-e", code], input=json.dumps(cases), capture_output=True, text=True, encoding="utf-8", cwd=root, check=True).stdout)
+    assert "LG007" in out and sum(x != "LG007" for x in out) > 200
+    for c, got in zip(cases, out):
+        assert got == c["want"] or abs(got - c["want"]) < .0101, (c["sels"], got, c["want"])
 
 
 # --- bitwy ---

@@ -30,14 +30,14 @@ def upsert_matches(conn, offers: dict) -> int:
     """Kursów i godziny meczu, który już się zaczął, nie zmieniamy."""
     for m in offers["matches"]:
         conn.execute(
-            """insert into liga.matches (id, league, league_name, home, away, match_date, kickoff, odds, probs, best, odds_at)
-               values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+            """insert into liga.matches (id, league, league_name, home, away, match_date, kickoff, odds, probs, best, odds_at, grid)
+               values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                on conflict (id) do update set kickoff = excluded.kickoff, odds = excluded.odds, probs = excluded.probs,
-                 best = excluded.best, odds_at = excluded.odds_at
+                 best = excluded.best, odds_at = excluded.odds_at, grid = excluded.grid
                where liga.matches.status = 'open' and liga.matches.kickoff > now()""",
             (m["id"], m["league"], m["league_name"], m["home"], m["away"], m["date"], m["kickoff"],
              json.dumps({s: round(p["odds"], 2) for s, p in m["picks"].items()}),
-             json.dumps({s: p["prob"] for s, p in m["picks"].items()}), m["best"], offers["fetched_at"]))
+             json.dumps({s: p["prob"] for s, p in m["picks"].items()}), m["best"], offers["fetched_at"], json.dumps(m.get("grid", {}))))
     return len(offers["matches"])
 
 

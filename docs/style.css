@@ -184,6 +184,10 @@ nav a{position:relative}nav .badge{position:absolute;top:5px;left:calc(50% + 6px
 .person-do{display:flex;gap:8px;margin-left:auto}.person-do button{min-height:44px}
 .search{margin-bottom:12px}.befriend{align-items:center;font-weight:600}
 
+/* Kilka typów z jednego meczu */
+.leg.combo{align-items:flex-start}.combo-picks{margin:0;padding:0;list-style:none;min-width:0}.combo-picks li+li{margin-top:3px}.combo-picks small{display:block}.combo-picks .mark{font-weight:700}
+.ticket-leg strong{display:block}.combo-picks .lost strong{text-decoration:line-through}.combo-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.combo-row strong{min-width:0}.combo-note{margin:0 0 10px;font-size:.88rem}
+
 /* Reakcje */
 .reactions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}
 .react,.reactions button{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:44px;padding:4px 12px;border:1.5px solid var(--line);border-radius:22px;font-size:.92rem}

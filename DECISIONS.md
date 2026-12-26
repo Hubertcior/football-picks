@@ -77,14 +77,14 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Zapis w przeglądarce (localStorage)**, bo strona nie ma serwera ani kont. Są osobno od kuponów i statystyk modelu.
 - **„Najlepiej dopasowany typ” to najbardziej prawdopodobny wynik z kursem od 1.5.** Bez tego progu byłby to prawie zawsze oczywisty faworyt. To nie to samo co typ modelu, który wymaga przewagi 1.05.
 - **Kursy na 7 dni kosztują do 10 kredytów dziennie**, czyli do 310 miesięcznie z limitu 500.
-- **Rozliczanie, zwroty i podatek działają jak w kuponach modelu.** Jeden typ na mecz w kuponie.
+- **Rozliczanie, zwroty i podatek działają jak w kuponach modelu.**
 
 ## Liga znajomych
 - **Strona zostaje na GitHub Pages, a serwer FastAPI działa osobno na Vercel.** Hasła obsługuje Supabase Auth; nasz serwer ich nie zapisuje.
 - **Zasad pilnują wyzwalacze w bazie**, według jej zegara. Kurs też wstawia baza, więc przeglądarka nie może go podmienić.
 - **Edycja całego kuponu zamyka się 10 minut przed jego pierwszym meczem.** Nowy kupon można postawić do rozpoczęcia meczu, ale postawiony później niż 10 minut przed nim nie da się już zmienić.
-- **Przy edycji zostawione typy trzymają stary kurs**, a nowe biorą bieżący.
-- **Kupon to 1 punkt i liczy się w rankingu jako jeden wynik.** Zysk to łączny kurs minus 1. W kuponie jest najwyżej jeden typ na mecz i 20 typów. Dwóch identycznych kuponów nie można mieć.
+- **Przy edycji mecz z niezmienionym zestawem typów trzyma stary kurs**, a zmieniony bierze bieżący.
+- **Kupon to 1 punkt i liczy się w rankingu jako jeden wynik.** Zysk to łączny kurs minus 1. W kuponie jest najwyżej 20 typów. Dwóch identycznych kuponów nie można mieć.
 - **O miejscu decyduje współczynnik (punkty na kupon), a nie suma punktów**, żeby nie opłacało się stawiać masowo. Poniżej 20 kuponów gracz jest niżej, w kolejności punktów: jeden szczęśliwy kupon nie daje pierwszego miejsca.
 - **AI jest zawsze pierwsze, bez numeru.** To punkt odniesienia, a nie zwycięzca, więc obok widać jego prawdziwy wynik.
 - **Tydzień liczy się od poniedziałku, sezon od 1 lipca**, według ostatniego meczu kuponu i czasu polskiego.
@@ -106,6 +106,14 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Bez kartek, rożnych i fauli,** bo ich statystyki przychodzą po kilku dniach. Jeden gracz może rzucić jedno wyzwanie na mecz.
 - **O wyniku bitwy dowiaduje się też przegrany,** ale bez zachęty do odegrania się. „Rewanż” jest tylko w aplikacji, tak samo dla wygranego i przegranego.
 - **Bitwy nie dają punktów ligi,** żeby nie dało się ich nabijać kolegom.
+
+## Typy łączone z jednego meczu
+- **Po jednym typie z każdego rodzaju:** wynik, liczba goli, obie strzelą, kartki, rożne, faule. Typ zastępuje tylko inny typ swojego rodzaju. Dotyczy kuponów graczy; model i kupon AI nadal biorą jeden typ na mecz.
+- **Kurs łączny to nie iloczyn.** Wynik, gole i „obie strzelą” liczymy z rozkładu wyników meczu (`matches.grid`), bo wygrana faworyta i dużo goli często idą w parze.
+- **Kartki i faule mają poprawkę 0,8**, zmierzoną na 13 200 meczach z 8 sezonów, każdy liczony modelem bez jego sezonu: zwykły iloczyn zaniżał szansę pary nawet o 46%. Pozostałe pary odbiegały od iloczynu najwyżej o ok. 8%, mniej niż dwie marże, więc się mnożą.
+- **Dołożenie typu nigdy nie obniża kursu**, a typów, których nie da się trafić razem, nie można połączyć.
+- **Każdy typ trzyma swój udział w kursie łącznym,** więc iloczyn typów nadal jest kursem kuponu i rozliczanie się nie zmieniło. Kartki i faule dostają zwrot zawsze razem.
+- **Wzór jest w dwóch miejscach:** w bazie (`liga.price`, rozstrzyga) i w `docs/coupon.js` (ekran). Test porównuje oba.
 
 ## Reakcje
 - **Pięć gotowych emotek zamiast komentarzy,** więc nie trzeba niczego moderować. Jedna reakcja na gracza; zmiana jej zastępuje poprzednią.

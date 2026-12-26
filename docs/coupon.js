@@ -15,11 +15,47 @@ const Coupon = (() => {
   // Tych kursów nie podaje bukmacher: liczy je model.
   const modelOdds = (sel) => !BASE.includes(sel) && (goalLine(sel) !== null || statLine(sel) !== null || sel[0] === "b");
 
-  // Dodaje typ, zamienia inny typ z tego samego meczu albo usuwa kliknięty ponownie.
-  function toggle(slip, leg) {
-    const rest = slip.filter((x) => x.id !== leg.id);
-    return slip.some((x) => x.id === leg.id && x.sel === leg.sel) ? rest : [...rest, leg];
+  // Rodzaje typów w meczu: w wynik, g liczba goli, b obie strzelą, k kartki, r rożne, f faule. Na kuponie po jednym z rodzaju.
+  const MARKETS = "wgbkrf";
+  const market = (sel) => (goalLine(sel) !== null ? "g" : statLine(sel) !== null ? sel[0] : sel[0] === "b" ? "b" : "w");
+  // Typy z jednego meczu: dodaje, zamienia inny typ tego samego rodzaju albo usuwa kliknięty ponownie.
+  const toggle = (sels, sel) => (sels.includes(sel) ? sels.filter((s) => s !== sel) : [...sels.filter((s) => market(s) !== market(sel)), sel]);
+
+  // Kurs i szansa typów z jednego meczu razem. Te same wzory co liga.price w bazie.
+  // Gole liczymy z rozkładu wyników, a kartki z faulami poprawką zmierzoną na 13 200 meczach. Dołożenie typu nie obniża kursu.
+  const PAIR = 0.8;
+  function combine(m, sels) {
+    const p = (s) => m.picks[s], times = (list, f) => list.reduce((x, s) => x * f(s), 1);
+    const cells = Object.entries(m.grid ?? {}).map(([score, chance]) => [...score.split(":").map(Number), chance]);
+    const chanceOf = (list) => cells.reduce((x, [h, a, c]) => (list.every((s) => won(s, h, a)) ? x + c : x), 0);
+    const goal = sels.filter((s) => "wgb".includes(market(s))), rest = sels.filter((s) => !goal.includes(s));
+    if (goal.length > 1 && !cells.length) return { error: "Tych typów nie można jeszcze połączyć. Spróbuj po porannej aktualizacji." };
+    if (goal.length > 1 && chanceOf(goal) < 0.0001) return { error: "Tych typów z jednego meczu nie da się trafić razem." };
+    const linked = (list) => (list.length > 1 ? times(list, (s) => chanceOf([s])) / chanceOf(list) : 1);
+    let goals = 1;
+    for (let mask = 1; mask < 1 << goal.length; mask++) {
+      const part = goal.filter((_, i) => mask & (1 << i));
+      goals = Math.max(goals, times(part, (s) => p(s).odds) * linked(part));
+    }
+    const [k, f, r] = ["k", "f", "r"].map((x) => rest.find((s) => market(s) === x));
+    const pair = k && f ? 1 + (k[1] === f[1] ? PAIR : -PAIR) * (1 - p(k).prob) * (1 - p(f).prob) : 1;
+    const fouls = Math.max(1, k ? p(k).odds : 1, f ? p(f).odds : 1, k && f ? p(k).odds * p(f).odds / pair : 1);
+    return { odds: Math.round(goals * fouls * (r ? p(r).odds : 1) * 100 + 1e-7) / 100, prob: Math.min(...sels.map((s) => p(s).prob), times(sels, (s) => p(s).prob) / linked(goal) * pair) };
   }
+  // Udział każdego typu w kursie łącznym: iloczyn typów to nadal kurs i szansa całego kuponu.
+  function share(m, sels) {
+    const out = [];
+    let before = { odds: 1, prob: 1 };
+    for (const sel of [...sels].sort((a, b) => MARKETS.indexOf(market(a)) - MARKETS.indexOf(market(b)))) {
+      const now = combine(m, [...out.map((x) => x.sel), sel]);
+      if (now.error) return now;
+      out.push({ sel, odds: Math.max(1, now.odds / before.odds), prob: Math.min(1, now.prob / before.prob) });
+      before = now;
+    }
+    return out;
+  }
+  // Kupon pogrupowany po meczach, w kolejności dodania.
+  const byMatch = (legs) => [...new Set(legs.map((l) => l.id))].map((id) => legs.filter((l) => l.id === id));
 
   // Cały kupon zamyka się 10 minut przed najwcześniejszym meczem.
   const locksAt = (legs) => Math.min(...legs.map((l) => Date.parse(l.kickoff))) - LOCK;
@@ -85,7 +121,7 @@ const Coupon = (() => {
     };
     const coupons = file.coupons.map((c) => {
       const legs = Array.isArray(c?.legs) ? c.legs.map(leg) : [];
-      if (!str(c?.id) || !date(c.created) || !number(c.stake, 0.01, 1e6) || !state(c.status) || !legs.length || legs.includes(null) || new Set(legs.map((l) => l.id)).size < legs.length) return null;
+      if (!str(c?.id) || !date(c.created) || !number(c.stake, 0.01, 1e6) || !state(c.status) || !legs.length || legs.includes(null) || new Set(legs.map((l) => l.id + "|" + market(l.sel))).size < legs.length) return null;
       if (c.status !== "open" && !number(c.payout, 0, Number.MAX_VALUE)) return null;
       return { id: c.id, created: c.created, stake: c.stake, legs, status: c.status, payout: c.status === "open" ? null : c.payout };
     });
@@ -149,6 +185,6 @@ const Coupon = (() => {
     return i < 0 || !people[i].settled ? null : { place: i + 1, of: people.length, me: people[i], ahead: people[i - 1] ?? null };
   }
 
-  return { STATS, standing, goalLine, statLine, modelOdds, won, rank, profile, LOCK, locksAt, editable, toggle, totalOdds, chance, winnings, parseStake, settle, stats, exportText, parseImport, merge };
+  return { STATS, standing, goalLine, statLine, modelOdds, won, rank, profile, LOCK, locksAt, editable, toggle, combine, share, byMatch, totalOdds, chance, winnings, parseStake, settle, stats, exportText, parseImport, merge };
 })();
 if (typeof module !== "undefined") module.exports = Coupon;

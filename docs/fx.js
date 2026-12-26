@@ -52,9 +52,10 @@ const Fx = (() => {
   const SHOWN = 4;
   // Bilet z folią, która odbija światło pod palcem.
   function ticket(legs, label, value) {
+    const groups = Coupon.byMatch(legs), rest = groups.slice(SHOWN).flat().length;
     const t = el("div", { class: "ticket" },
-      el("div", { class: "ticket-legs" }, legs.slice(0, SHOWN).map((l) => el("div", { class: "ticket-leg" }, Kits.duo(l.home, l.away), el("span", {}, el("strong", {}, pickLabel(l, l.sel)), el("small", {}, `${l.home} – ${l.away}`)), el("b", {}, num(l.odds)))),
-        legs.length > SHOWN ? el("small", {}, `Pozostałe typy: ${legs.length - SHOWN}`) : null),
+      el("div", { class: "ticket-legs" }, groups.slice(0, SHOWN).map((g) => el("div", { class: "ticket-leg" }, Kits.duo(g[0].home, g[0].away), el("span", {}, g.map((l) => el("strong", {}, pickLabel(l, l.sel))), el("small", {}, `${g[0].home} – ${g[0].away}`)), el("b", {}, num(groupOdds(g))))),
+        rest ? el("small", {}, `Pozostałe typy: ${rest}`) : null),
       el("div", { class: "ticket-foot" }, el("span", {}, el("small", {}, "Kurs"), el("b", {}, num(Coupon.totalOdds(legs)))), el("span", {}, el("small", {}, label), el("b", {}, value))));
     t.onpointermove = (e) => { const r = t.getBoundingClientRect(); t.style.setProperty("--foil", `${100 * (e.clientX - r.left) / r.width}%`); };
     return t;

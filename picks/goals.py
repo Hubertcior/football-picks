@@ -24,8 +24,16 @@ def score_grid(p: dict) -> np.ndarray:
     return dixon_coles.grid(np.exp(x[0]), np.exp(x[1]), x[2])
 
 
-def probabilities(p: dict) -> dict:
-    g = score_grid(p)
+def compact(g: np.ndarray) -> dict:
+    """Rozkład do wyceny typów łączonych: po jednym wyniku na każdy układ (kto wygrał, obie strzeliły, suma goli do 6)."""
+    seen, out = {}, {}
+    for i, j in sorted(np.ndindex(g.shape), key=lambda x: (sum(x), x)):
+        score = seen.setdefault((np.sign(i - j), i > 0 and j > 0, min(i + j, 6)), f"{i}:{j}")
+        out[score] = out.get(score, 0) + float(g[i, j])
+    return {k: round(v, 6) for k, v in out.items()}
+
+
+def probabilities(p: dict, g: np.ndarray) -> dict:
     total = np.add.outer(np.arange(len(g)), np.arange(len(g)))
     out = {"hd": p["h"] + p["d"], "da": p["d"] + p["a"], "ha": p["h"] + p["a"]}
     for line in LINES:
@@ -37,10 +45,12 @@ def probabilities(p: dict) -> dict:
 
 def extend(match: dict) -> dict:
     """Dokłada do meczu szanse, kursy i źródła dodatkowych typów."""
-    probs, price = probabilities(match["probs"]), match["price"]
+    grid = score_grid(match["probs"])
+    probs, price = probabilities(match["probs"], grid), match["price"]
     odds = {s: 1 / (p * (1 + config.MODEL_MARGIN)) for s, p in probs.items()}
     # podwójna szansa z prawdziwych kursów 1X2: tyle daje podzielenie stawki na dwa typy
     odds |= {s: 1 / (1 / price[s[0]] + 1 / price[s[1]]) for s in DOUBLE}
     keep = [s for s in odds if config.MIN_EXTRA_ODDS <= odds[s] <= config.MAX_EXTRA_ODDS]
     return match | {"probs": match["probs"] | {s: float(probs[s]) for s in keep}, "price": price | {s: round(float(odds[s]), 2) for s in keep},
-                    "source": match["source"] | {s: "z kursów 1X2" if s in DOUBLE else "kurs modelu" for s in keep}}
+                    "source": match["source"] | {s: "z kursów 1X2" if s in DOUBLE else "kurs modelu" for s in keep},
+                    "grid": compact(grid)}

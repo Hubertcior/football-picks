@@ -231,8 +231,13 @@ def new_password(data: NewPassword, conn: Db) -> dict:
 def matches(player: Player, conn: Db) -> list[dict]:
     """Mecze do obstawienia (7 dni)."""
     return conn.execute(
-        """select id, league, league_name, home, away, match_date as date, kickoff, odds, probs, best, odds_at
+        """select id, league, league_name, home, away, match_date as date, kickoff, odds, probs, best, odds_at, grid
            from liga.matches where status = 'open' and kickoff > now() order by kickoff, home""").fetchall()
+
+
+def market(sel: str) -> str:
+    """Rodzaj typu, jak liga.market w bazie: w wynik, g gole, b obie strzelą, k kartki, r rożne, f faule."""
+    return "g" if sel[0] in "ou" else "b" if sel[0] == "b" else sel[0] if sel[0] in "krf" else "w"
 
 
 class LegIn(BaseModel):
@@ -246,9 +251,9 @@ class CouponIn(BaseModel):
 
     @field_validator("legs")
     @classmethod
-    def one_per_match(cls, legs):
-        if len({x.match_id for x in legs}) != len(legs):
-            raise ValueError("jeden typ na mecz")
+    def one_per_market(cls, legs):
+        if len({(x.match_id, market(x.sel)) for x in legs}) != len(legs):
+            raise ValueError("jeden typ każdego rodzaju na mecz")
         return legs
 
 
@@ -256,6 +261,8 @@ ERRORS = {"LG001": (409, "Edycja tego kuponu jest już zamknięta (10 minut prze
           "LG002": (409, "Tego kuponu nie można już zmienić."), "LG003": (404, "Nie ma takiego meczu."),
           "LG004": (409, "Jeden z meczów już się zaczął albo zaraz się zacznie. Usuń go z kuponu."),
           "LG005": (409, "Mecz już się zaczął, więc bitwa jest zamknięta."), "LG006": (409, "Tego typu nie ma w tej bitwie."),
+          "LG007": (409, "Tych typów z jednego meczu nie da się trafić razem. Zmień jeden z nich."),
+          "LG008": (409, "Tych typów nie można jeszcze połączyć. Spróbuj po porannej aktualizacji."),
           "23502": (409, "Tego typu nie ma już w ofercie. Usuń go z kuponu."),
           "23505": (409, "Masz już taki sam kupon.")}
 
@@ -277,10 +284,15 @@ def signature(legs: list[LegIn]) -> str:
 
 
 def add_legs(conn, coupon_id, legs: list[LegIn]) -> None:
-    for x in sorted(legs, key=lambda x: x.match_id):  # stała kolejność blokad
+    seen, priced = {}, {}  # kurs łączny z ekranu i z bazy, dla każdego meczu
+    for x in sorted(legs, key=lambda x: (x.match_id, "wgbkrf".index(market(x.sel)))):  # stała kolejność blokad
         row = conn.execute("insert into liga.picks (coupon_id, match_id, sel, odds) values (%s, %s, %s, 2) returning odds",
                            (coupon_id, x.match_id, x.sel)).fetchone()
-        if abs(float(row["odds"]) - x.odds) > 0.001:
+        seen[x.match_id] = seen.get(x.match_id, 1) * x.odds
+        priced[x.match_id] = priced.get(x.match_id, 1) * float(row["odds"])
+    several = lambda m: sum(x.match_id == m for x in legs) > 1
+    for m in seen:
+        if abs(seen[m] - priced[m]) > (0.011 if several(m) else 0.001):  # przy łączonym ekran i baza mogą inaczej zaokrąglić grosz
             raise HTTPException(409, "Kurs się zmienił. Sprawdź kupon i zatwierdź ponownie.")
 
 
@@ -296,19 +308,22 @@ def place(data: CouponIn, player: Player, conn: Db) -> dict:
 
 @app.put("/api/coupons/{coupon_id}")
 def change(coupon_id: UUID, data: CouponIn, player: Player, conn: Db) -> dict:
-    """Podmienia cały kupon. Typy, które zostają, zachowują swój kurs."""
+    """Podmienia cały kupon. Mecze z tym samym zestawem typów zachowują swój kurs."""
     with rules():
         # ten update najpierw blokuje wiersz i sprawdza, czy edycja jest otwarta
         if not conn.execute("update liga.coupons set signature = %s, updated_at = clock_timestamp() "
                             "where id = %s and player_id = %s returning id",
                             (signature(data.legs), coupon_id, player["id"])).fetchone():
             raise HTTPException(404, "Nie masz takiego kuponu.")
-        old = {(r["match_id"], r["sel"]) for r in
-               conn.execute("select match_id, sel from liga.picks where coupon_id = %s", (coupon_id,)).fetchall()}
-        new = {(x.match_id, x.sel) for x in data.legs}
-        for match_id, _ in old - new:
-            conn.execute("delete from liga.picks where coupon_id = %s and match_id = %s", (coupon_id, match_id))
-        add_legs(conn, coupon_id, [x for x in data.legs if (x.match_id, x.sel) not in old])
+        old, new = {}, {}
+        for r in conn.execute("select match_id, sel from liga.picks where coupon_id = %s", (coupon_id,)).fetchall():
+            old.setdefault(r["match_id"], set()).add(r["sel"])
+        for x in data.legs:
+            new.setdefault(x.match_id, set()).add(x.sel)
+        for match_id in old:
+            if new.get(match_id) != old[match_id]:
+                conn.execute("delete from liga.picks where coupon_id = %s and match_id = %s", (coupon_id, match_id))
+        add_legs(conn, coupon_id, [x for x in data.legs if new[x.match_id] != old.get(x.match_id)])
         conn.commit()
     return {"id": coupon_id}
 

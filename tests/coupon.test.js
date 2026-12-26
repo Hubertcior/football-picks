@@ -8,12 +8,43 @@ const coupon = (legs, stake = 100) => ({ stake, legs, status: "open", payout: nu
 const at = (d) => Date.parse(d + "T12:00:00Z");
 const run = (c, results, day = "2026-09-03") => C.settle(c, results, at(day), rules);
 
-test("jeden typ na mecz: drugi zastępuje, ponowny klik usuwa", () => {
-  let slip = C.toggle([], leg());
-  slip = C.toggle(slip, leg({ sel: "o" }));
-  assert.deepEqual(slip.map((l) => l.sel), ["o"]);
-  assert.equal(C.toggle(slip, leg({ id: "y" })).length, 2);
-  assert.equal(C.toggle(slip, leg({ sel: "o" })).length, 0);
+test("w meczu po jednym typie z rodzaju: zastępuje tylko swój rodzaj, ponowny klik usuwa", () => {
+  assert.deepEqual(C.toggle(["h"], "ko45"), ["h", "ko45"]);
+  assert.deepEqual(C.toggle(["h", "ko45"], "hd"), ["ko45", "hd"]);
+  assert.deepEqual(C.toggle(["o", "by"], "u35"), ["by", "u35"]);
+  assert.deepEqual(C.toggle(["o", "by"], "o"), ["by"]);
+});
+
+// Rozkład: 1:0 30%, 2:1 30%, 1:1 20%, 0:2 20%.
+const m = { grid: { "1:0": .3, "2:1": .3, "1:1": .2, "0:2": .2 }, picks: Object.fromEntries(Object.entries({ h: .6, d: .2, a: .2, o: .3, u: .7, by: .5, bn: .5, o15: .7, u05: .01, ko45: .5, ku45: .5, fo235: .5, ro95: .5 }).map(([s, prob]) => [s, { prob, odds: 1 / prob }])) };
+const near = (a, b) => assert.ok(Math.abs(a - b) < .006, `${a} zamiast ${b}`);
+test("kurs łączny liczy, jak często typy wchodzą razem", () => {
+  near(C.combine(m, ["h"]).odds, 1.67);
+  near(C.combine(m, ["h", "o"]).odds, 1 / .3);                    // powyżej 2,5 pada tylko przy 2:1, więc wygrana nic nie dokłada
+  near(C.combine(m, ["h", "o"]).prob, .3);
+  near(C.combine(m, ["d", "by"]).odds, 5);
+  near(C.combine(m, ["h", "by"]).odds, 1 / .3);
+  near(C.combine(m, ["h", "ko45"]).odds, 2 / .6);                 // kartki niezależne od wyniku
+  near(C.combine(m, ["ko45", "fo235"]).odds, 4 / 1.2);            // kartki i faule idą w parze
+  near(C.combine(m, ["ku45", "fo235"]).odds, 5);
+  assert.match(C.combine(m, ["d", "o"]).error, /nie da się trafić razem/);
+  assert.match(C.combine({ ...m, grid: {} }, ["h", "o"]).error, /porannej/);
+  assert.equal(C.combine({ picks: m.picks }, ["h", "ko45"]).error, undefined);
+});
+test("udziały typów mnożą się do kursu łącznego, a dołożenie typu go nie obniża", () => {
+  const shares = C.share(m, ["fo235", "by", "ro95", "h", "o15", "ko45"]);
+  assert.deepEqual(shares.map((x) => x.sel), ["h", "o15", "by", "ko45", "ro95", "fo235"]);
+  near(C.totalOdds(shares), C.combine(m, shares.map((x) => x.sel)).odds);
+  near(C.chance(shares), .3 * .5 * .25 * 1.2);
+  assert.ok(shares.every((x) => x.odds >= 1 && x.prob <= 1));
+  const pricey = { ...m, picks: { ...m.picks, by: { odds: 1.8, prob: .5 }, o15: { odds: 1.3, prob: .7 } } }; // z marżą
+  assert.equal(C.combine(pricey, ["by", "o15"]).odds, 1.8);
+});
+test("mecz z kilkoma typami: przegrywa jeden, przegrywa kupon; grupowanie po meczach", () => {
+  const legs = [leg(), leg({ sel: "by" }), leg({ id: "y", home: "C", away: "D" })];
+  assert.deepEqual(C.byMatch(legs).map((g) => g.length), [2, 1]);
+  assert.equal(run(coupon(legs), [["E0", "2026-09-01", "A", "B", 1, 0]]).status, "lost");
+  assert.equal(run(coupon(legs.slice(0, 2)), [["E0", "2026-09-01", "A", "B", 2, 1]]).payout, 400);
 });
 
 test("stawka", () => {

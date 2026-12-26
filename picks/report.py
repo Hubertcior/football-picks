@@ -122,7 +122,7 @@ def export_offers(matches: list[dict], waiting: int, fetched_at: str) -> None:
                "league_name": config.LEAGUES[m["league"]][1], "home": m["home"], "away": m["away"],
                "kickoff": m["kickoff"], "date": m["match_date"], "best": suggest(m["probs"], m["price"]),
                "picks": {s: {"odds": m["price"][s], "prob": round(m["probs"][s], 4), "source": m["source"][s]}
-                         for s in m["price"]}} for m in sorted(matches, key=lambda m: (m["kickoff"], m["home"]))]
+                         for s in m["price"]}, "grid": m["grid"]} for m in sorted(matches, key=lambda m: (m["kickoff"], m["home"]))]
     data = {"fetched_at": fetched_at, "waiting": waiting, "matches": offers,
             "tax": {"threshold": config.TAX_THRESHOLD, "rate": config.TAX_RATE}, "void_after_days": config.VOID_AFTER_DAYS}
     (config.WEB_DATA / "offers.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
