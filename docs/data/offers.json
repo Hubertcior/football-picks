@@ -3,154 +3,6 @@
  "waiting": 0,
  "matches": [
   {
-   "id": "E0|2026-12-26|Everton|Sunderland",
-   "league": "E0",
-   "league_name": "Premier League",
-   "home": "Everton",
-   "away": "Sunderland",
-   "kickoff": "2026-12-26T15:00:00+00:00",
-   "date": "2026-12-26",
-   "best": "u",
-   "picks": {
-    "h": {
-     "odds": 1.9,
-     "prob": 0.5251,
-     "source": "Betclic"
-    },
-    "d": {
-     "odds": 3.4,
-     "prob": 0.2828,
-     "source": "Betclic"
-    },
-    "a": {
-     "odds": 4.15,
-     "prob": 0.1921,
-     "source": "Betclic"
-    },
-    "o": {
-     "odds": 2.12,
-     "prob": 0.4478,
-     "source": "mediana rynku"
-    },
-    "u": {
-     "odds": 1.73,
-     "prob": 0.5522,
-     "source": "mediana rynku"
-    }
-   }
-  },
-  {
-   "id": "E0|2026-12-26|Fulham|Brighton",
-   "league": "E0",
-   "league_name": "Premier League",
-   "home": "Fulham",
-   "away": "Brighton",
-   "kickoff": "2026-12-26T15:00:00+00:00",
-   "date": "2026-12-26",
-   "best": "a",
-   "picks": {
-    "h": {
-     "odds": 4.4,
-     "prob": 0.1808,
-     "source": "Betclic"
-    },
-    "d": {
-     "odds": 3.7,
-     "prob": 0.2594,
-     "source": "Betclic"
-    },
-    "a": {
-     "odds": 1.78,
-     "prob": 0.5598,
-     "source": "Betclic"
-    },
-    "o": {
-     "odds": 1.85,
-     "prob": 0.5258,
-     "source": "mediana rynku"
-    },
-    "u": {
-     "odds": 1.95,
-     "prob": 0.4742,
-     "source": "mediana rynku"
-    }
-   }
-  },
-  {
-   "id": "E0|2026-12-26|Ipswich|Brentford",
-   "league": "E0",
-   "league_name": "Premier League",
-   "home": "Ipswich",
-   "away": "Brentford",
-   "kickoff": "2026-12-26T15:00:00+00:00",
-   "date": "2026-12-26",
-   "best": "o",
-   "picks": {
-    "h": {
-     "odds": 4.4,
-     "prob": 0.2021,
-     "source": "Betclic"
-    },
-    "d": {
-     "odds": 4.15,
-     "prob": 0.2105,
-     "source": "Betclic"
-    },
-    "a": {
-     "odds": 1.69,
-     "prob": 0.5874,
-     "source": "Betclic"
-    },
-    "o": {
-     "odds": 1.56,
-     "prob": 0.6069,
-     "source": "mediana rynku"
-    },
-    "u": {
-     "odds": 2.4,
-     "prob": 0.3931,
-     "source": "mediana rynku"
-    }
-   }
-  },
-  {
-   "id": "E0|2026-12-26|Tottenham|Bournemouth",
-   "league": "E0",
-   "league_name": "Premier League",
-   "home": "Tottenham",
-   "away": "Bournemouth",
-   "kickoff": "2026-12-26T15:00:00+00:00",
-   "date": "2026-12-26",
-   "best": "o",
-   "picks": {
-    "h": {
-     "odds": 2.18,
-     "prob": 0.433,
-     "source": "Betclic"
-    },
-    "d": {
-     "odds": 3.53,
-     "prob": 0.272,
-     "source": "Betclic"
-    },
-    "a": {
-     "odds": 3.15,
-     "prob": 0.295,
-     "source": "Betclic"
-    },
-    "o": {
-     "odds": 1.74,
-     "prob": 0.5618,
-     "source": "mediana rynku"
-    },
-    "u": {
-     "odds": 2.08,
-     "prob": 0.4382,
-     "source": "mediana rynku"
-    }
-   }
-  },
-  {
    "id": "E0|2026-12-26|Hull|Liverpool",
    "league": "E0",
    "league_name": "Premier League",
@@ -162,27 +14,27 @@
    "picks": {
     "h": {
      "odds": 5.75,
-     "prob": 0.0987,
+     "prob": 0.1184,
      "source": "Betclic"
     },
     "d": {
      "odds": 4.9,
-     "prob": 0.153,
+     "prob": 0.145,
      "source": "Betclic"
     },
     "a": {
      "odds": 1.47,
-     "prob": 0.7483,
+     "prob": 0.7365,
      "source": "Betclic"
     },
     "o": {
      "odds": 1.42,
-     "prob": 0.692,
+     "prob": 0.6922,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 2.91,
-     "prob": 0.308,
+     "prob": 0.3078,
      "source": "mediana rynku"
     }
    }
@@ -199,27 +51,27 @@
    "picks": {
     "h": {
      "odds": 3.42,
-     "prob": 0.2366,
+     "prob": 0.2547,
      "source": "Betclic"
     },
     "d": {
      "odds": 3.83,
-     "prob": 0.2342,
+     "prob": 0.2251,
      "source": "Betclic"
     },
     "a": {
      "odds": 1.98,
-     "prob": 0.5291,
+     "prob": 0.5202,
      "source": "Betclic"
     },
     "o": {
      "odds": 1.5,
-     "prob": 0.6311,
+     "prob": 0.6334,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 2.58,
-     "prob": 0.3689,
+     "prob": 0.3666,
      "source": "mediana rynku"
     }
    }
@@ -236,27 +88,27 @@
    "picks": {
     "h": {
      "odds": 4.6,
-     "prob": 0.1616,
+     "prob": 0.1721,
      "source": "Betclic"
     },
     "d": {
      "odds": 4.2,
-     "prob": 0.2301,
+     "prob": 0.2209,
      "source": "Betclic"
     },
     "a": {
      "odds": 1.6,
-     "prob": 0.6083,
+     "prob": 0.607,
      "source": "Betclic"
     },
     "o": {
      "odds": 1.54,
-     "prob": 0.6033,
+     "prob": 0.5988,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 2.38,
-     "prob": 0.3967,
+     "prob": 0.4012,
      "source": "mediana rynku"
     }
    }
@@ -273,27 +125,27 @@
    "picks": {
     "h": {
      "odds": 1.98,
-     "prob": 0.4841,
+     "prob": 0.4983,
      "source": "Betclic"
     },
     "d": {
      "odds": 3.7,
-     "prob": 0.2517,
+     "prob": 0.2501,
      "source": "Betclic"
     },
     "a": {
      "odds": 3.28,
-     "prob": 0.2642,
+     "prob": 0.2516,
      "source": "Betclic"
     },
     "o": {
      "odds": 1.61,
-     "prob": 0.5946,
+     "prob": 0.5973,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 2.28,
-     "prob": 0.4054,
+     "prob": 0.4027,
      "source": "mediana rynku"
     }
    }
@@ -310,27 +162,27 @@
    "picks": {
     "h": {
      "odds": 7.25,
-     "prob": 0.0917,
+     "prob": 0.1029,
      "source": "Betclic"
     },
     "d": {
      "odds": 5.0,
-     "prob": 0.1687,
+     "prob": 0.1572,
      "source": "Betclic"
     },
     "a": {
      "odds": 1.34,
-     "prob": 0.7395,
+     "prob": 0.7398,
      "source": "Betclic"
     },
     "o": {
      "odds": 1.58,
-     "prob": 0.5786,
+     "prob": 0.573,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 2.37,
-     "prob": 0.4214,
+     "prob": 0.427,
      "source": "mediana rynku"
     }
    }
@@ -347,27 +199,27 @@
    "picks": {
     "h": {
      "odds": 4.55,
-     "prob": 0.1393,
+     "prob": 0.1562,
      "source": "Betclic"
     },
     "d": {
      "odds": 3.45,
-     "prob": 0.2356,
+     "prob": 0.2321,
      "source": "Betclic"
     },
     "a": {
      "odds": 1.69,
-     "prob": 0.6251,
+     "prob": 0.6117,
      "source": "Betclic"
     },
     "o": {
      "odds": 2.02,
-     "prob": 0.4686,
+     "prob": 0.4708,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 1.76,
-     "prob": 0.5314,
+     "prob": 0.5292,
      "source": "mediana rynku"
     }
    }
@@ -384,27 +236,27 @@
    "picks": {
     "h": {
      "odds": 2.37,
-     "prob": 0.3638,
+     "prob": 0.385,
      "source": "Betclic"
     },
     "d": {
      "odds": 3.38,
-     "prob": 0.2811,
+     "prob": 0.2684,
      "source": "Betclic"
     },
     "a": {
      "odds": 2.62,
-     "prob": 0.3551,
+     "prob": 0.3466,
      "source": "Betclic"
     },
     "o": {
      "odds": 1.75,
-     "prob": 0.5555,
+     "prob": 0.5585,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 2.06,
-     "prob": 0.4445,
+     "prob": 0.4415,
      "source": "mediana rynku"
     }
    }
@@ -421,27 +273,27 @@
    "picks": {
     "h": {
      "odds": 4.65,
-     "prob": 0.1799,
+     "prob": 0.1945,
      "source": "Betclic"
     },
     "d": {
      "odds": 4.0,
-     "prob": 0.2154,
+     "prob": 0.2034,
      "source": "Betclic"
     },
     "a": {
      "odds": 1.57,
-     "prob": 0.6047,
+     "prob": 0.6022,
      "source": "Betclic"
     },
     "o": {
      "odds": 1.58,
-     "prob": 0.5793,
+     "prob": 0.5807,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 2.3,
-     "prob": 0.4207,
+     "prob": 0.4193,
      "source": "mediana rynku"
     }
    }
@@ -458,27 +310,27 @@
    "picks": {
     "h": {
      "odds": 3.7,
-     "prob": 0.2239,
+     "prob": 0.2441,
      "source": "Betclic"
     },
     "d": {
      "odds": 3.73,
-     "prob": 0.2262,
+     "prob": 0.2492,
      "source": "Betclic"
     },
     "a": {
      "odds": 1.78,
-     "prob": 0.5499,
+     "prob": 0.5066,
      "source": "Betclic"
     },
     "o": {
      "odds": 1.57,
-     "prob": 0.6017,
+     "prob": 0.5949,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 2.33,
-     "prob": 0.3983,
+     "prob": 0.4051,
      "source": "mediana rynku"
     }
    }
@@ -495,27 +347,27 @@
    "picks": {
     "h": {
      "odds": 3.45,
-     "prob": 0.2244,
+     "prob": 0.2353,
      "source": "Betclic"
     },
     "d": {
      "odds": 3.6,
-     "prob": 0.2531,
+     "prob": 0.2228,
      "source": "Betclic"
     },
     "a": {
      "odds": 1.88,
-     "prob": 0.5224,
+     "prob": 0.5419,
      "source": "Betclic"
     },
     "o": {
      "odds": 1.67,
-     "prob": 0.5708,
+     "prob": 0.5688,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 2.2,
-     "prob": 0.4292,
+     "prob": 0.4312,
      "source": "mediana rynku"
     }
    }
@@ -532,27 +384,27 @@
    "picks": {
     "h": {
      "odds": 5.4,
-     "prob": 0.142,
+     "prob": 0.1607,
      "source": "Betclic"
     },
     "d": {
      "odds": 3.98,
-     "prob": 0.2112,
+     "prob": 0.21,
      "source": "Betclic"
     },
     "a": {
      "odds": 1.51,
-     "prob": 0.6468,
+     "prob": 0.6293,
      "source": "Betclic"
     },
     "o": {
      "odds": 1.76,
-     "prob": 0.5284,
+     "prob": 0.5258,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 2.07,
-     "prob": 0.4716,
+     "prob": 0.4742,
      "source": "mediana rynku"
     }
    }
@@ -569,27 +421,27 @@
    "picks": {
     "h": {
      "odds": 1.56,
-     "prob": 0.6174,
+     "prob": 0.6249,
      "source": "Betclic"
     },
     "d": {
      "odds": 3.93,
-     "prob": 0.2202,
+     "prob": 0.2241,
      "source": "Betclic"
     },
     "a": {
      "odds": 4.95,
-     "prob": 0.1624,
+     "prob": 0.151,
      "source": "Betclic"
     },
     "o": {
      "odds": 1.73,
-     "prob": 0.5486,
+     "prob": 0.5492,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 2.09,
-     "prob": 0.4514,
+     "prob": 0.4508,
      "source": "mediana rynku"
     }
    }
@@ -606,27 +458,27 @@
    "picks": {
     "h": {
      "odds": 2.0,
-     "prob": 0.4289,
+     "prob": 0.4419,
      "source": "Betclic"
     },
     "d": {
      "odds": 3.45,
-     "prob": 0.2774,
+     "prob": 0.2588,
      "source": "Betclic"
     },
     "a": {
      "odds": 3.2,
-     "prob": 0.2937,
+     "prob": 0.2992,
      "source": "Betclic"
     },
     "o": {
      "odds": 1.78,
-     "prob": 0.5382,
+     "prob": 0.5432,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 2.04,
-     "prob": 0.4618,
+     "prob": 0.4568,
      "source": "mediana rynku"
     }
    }
@@ -643,27 +495,27 @@
    "picks": {
     "h": {
      "odds": 2.6,
-     "prob": 0.3553,
+     "prob": 0.3582,
      "source": "Betclic"
     },
     "d": {
      "odds": 3.7,
-     "prob": 0.229,
+     "prob": 0.214,
      "source": "Betclic"
     },
     "a": {
      "odds": 2.25,
-     "prob": 0.4157,
+     "prob": 0.4278,
      "source": "Betclic"
     },
     "o": {
      "odds": 1.43,
-     "prob": 0.6764,
+     "prob": 0.68,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 2.85,
-     "prob": 0.3236,
+     "prob": 0.32,
      "source": "mediana rynku"
     }
    }
@@ -680,27 +532,27 @@
    "picks": {
     "h": {
      "odds": 4.45,
-     "prob": 0.179,
+     "prob": 0.194,
      "source": "Betclic"
     },
     "d": {
      "odds": 4.05,
-     "prob": 0.2274,
+     "prob": 0.2182,
      "source": "Betclic"
     },
     "a": {
      "odds": 1.6,
-     "prob": 0.5936,
+     "prob": 0.5878,
      "source": "Betclic"
     },
     "o": {
      "odds": 1.56,
-     "prob": 0.5946,
+     "prob": 0.5909,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 2.38,
-     "prob": 0.4054,
+     "prob": 0.4091,
      "source": "mediana rynku"
     }
    }
@@ -717,27 +569,27 @@
    "picks": {
     "h": {
      "odds": 2.57,
-     "prob": 0.3585,
+     "prob": 0.3497,
      "source": "Betclic"
     },
     "d": {
      "odds": 2.9,
-     "prob": 0.3196,
+     "prob": 0.318,
      "source": "Betclic"
     },
     "a": {
      "odds": 2.72,
-     "prob": 0.3219,
+     "prob": 0.3323,
      "source": "Betclic"
     },
     "o": {
      "odds": 2.47,
-     "prob": 0.388,
+     "prob": 0.3897,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 1.5,
-     "prob": 0.612,
+     "prob": 0.6103,
      "source": "mediana rynku"
     }
    }
@@ -754,27 +606,27 @@
    "picks": {
     "h": {
      "odds": 4.3,
-     "prob": 0.1728,
+     "prob": 0.1898,
      "source": "Betclic"
     },
     "d": {
      "odds": 3.73,
-     "prob": 0.219,
+     "prob": 0.2304,
      "source": "Betclic"
     },
     "a": {
      "odds": 1.67,
-     "prob": 0.6082,
+     "prob": 0.5798,
      "source": "Betclic"
     },
     "o": {
      "odds": 1.7,
-     "prob": 0.5409,
+     "prob": 0.5395,
      "source": "mediana rynku"
     },
     "u": {
      "odds": 2.12,
-     "prob": 0.4591,
+     "prob": 0.4605,
      "source": "mediana rynku"
     }
    }

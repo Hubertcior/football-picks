@@ -1,0 +1,18 @@
+{
+ "day": "2026-12-26",
+ "legs": [
+  {
+   "id": "E0|2026-12-26|Newcastle|Man City",
+   "league": "E0",
+   "home": "Newcastle",
+   "away": "Man City",
+   "date": "2026-12-26",
+   "kickoff": "2026-12-26T20:00:00+00:00",
+   "sel": "a",
+   "odds": 1.98,
+   "prob": 0.5202,
+   "status": "open",
+   "score": null
+  }
+ ]
+}
