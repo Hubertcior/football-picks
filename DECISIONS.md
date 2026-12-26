@@ -6,7 +6,10 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Kursy zamknięcia nie są używane.** Pliki football-data.co.uk zawierają kursy przedmeczowe (`AvgH`) i zamknięcia (`AvgCH`). Tych drugich nie znamy w chwili typowania, więc nie są ani cechą, ani ceną zakładu.
 - **Backtest liczy wypłaty po kursie średnim (`Avg`)**, nie maksymalnym. Kurs maksymalny zawyżałby ROI.
 - **Wyniki do rozliczeń: o 0:10 z The Odds API**, bo football-data.co.uk ma opóźnienie. Gdy oba źródła znają mecz, liczy się football-data. Model uczy się tylko na football-data.
-- **Nocne wyniki kosztują 2 kredyty za ligę, która tego dnia grała.** Raz rozliczony typ się nie zmienia, nawet gdy wynik zostanie później poprawiony.
+- **Wyniki sprawdzamy co godzinę w porze meczów** (w tygodniu 19:10–23:10, w weekend 15:10–23:10, potem o 0:10). Bez skończonego meczu nie wysyłamy zapytania, a bez nowego wyniku nic nie publikujemy. Kursy pobieramy nadal raz dziennie: co godzinę kosztowałyby ponad 2000 kredytów miesięcznie, a mamy 500.
+- **Źródła wyników po kolei** (`picks/sources.py`): football-data.org (jedno zapytanie na 5 lig), OpenLigaDB (tylko Bundesliga, bez klucza), The Odds API. Błąd albo wyczerpany limit oznacza przejście do następnego, a kolejny przebieg znów zaczyna od pierwszego. U każdego dostawcy mamy jedno konto; mnożenie darmowych kont grozi odcięciem dostępu.
+- **Każde źródło oddaje ten sam zapis**, a nazwy drużyn zamienia `teams.py`. Nieznanej nazwy nie zgadujemy: mecz pomijamy, a nazwa trafia do `data/niedopasowane.txt`.
+- **The Odds API jest ostatnie i kosztuje 2 kredyty za ligę.** Nie schodzi poniżej kredytów potrzebnych na poranne kursy do końca miesiąca (10 dziennie). Co godzinę pytamy je tylko, gdy żadne darmowe źródło nie odpowiedziało. Raz rozliczony typ się nie zmienia, nawet gdy wynik zostanie później poprawiony.
 - **Niedopasowana drużyna oznacza pominięcie meczu i wpis w logu.** Program nigdy nie zgaduje nazwy.
 - **Kurs typu:** 1X2 po kursie Betclic (`betclic_fr`, jedyny Betclic w API). Betclic nie podaje tam rynku goli, więc powyżej/poniżej 2.5 idzie po medianie rynku. Źródło kursu widać przy każdym typie.
 - **Mecz bez kompletu kursów (1X2 i linia 2.5) jest pomijany.** Model potrzebuje obu rynków.

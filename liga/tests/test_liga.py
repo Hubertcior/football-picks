@@ -944,3 +944,20 @@ def test_bilans_bitew_na_profilu():
     b = lambda *players, state="done": {"state": state, "players": list(players)}
     assert totals([b(p(True, True), p(won=False)), b(p(True, False), p(won=True), p(won=False)), b(p(True, True), p(won=True)),
                    b(p(True), p(won=True), p(won=False)), b(p(True, True), state="void"), b(p(True), p(), state="live")]) == {"won": 1, "lost": 1, "drawn": 1}
+
+
+def test_wieczorem_rozliczamy_z_powiadomieniem_a_w_nocy_bez(api, conn, pushed, monkeypatch, tmp_path):
+    from picks import config, history, scores
+    h, _ = player(conn)
+    match(conn), match(conn, "m2", home="C", away="D")
+    assert api.post("/api/devices", headers=h, json=device()).status_code == 204
+    put(api, h, leg()), put(api, h, leg("h", "m2"))
+    day = conn.execute("select match_date from liga.matches where id = 'm1'").fetchone()[0]
+    start(conn), start(conn, "m2")
+    monkeypatch.setattr(config, "WEB_DATA", tmp_path), monkeypatch.setattr(scores, "with_scores", lambda hist: hist), monkeypatch.setattr(sync, "load_env", lambda: None)
+    (tmp_path / "offers.json").write_text('{"matches": "wieczorem nieużywane"}', encoding="utf-8")   # kursów ani kuponu AI nie ruszamy
+    for mode, row, sent in (("settle", (day, "A", "B", 1, 0), 0), ("live", (day, "C", "D", 1, 0), 1)):
+        monkeypatch.setattr(history, "load", lambda row=row: results(row))
+        monkeypatch.setattr(sync.sys, "argv", ["sync", mode])
+        assert sync.main() == 0 and len(pushed) == sent, mode
+    assert {c["status"] for c in coupons(api, h)} == {"won"}

@@ -63,7 +63,7 @@ const Battle = (() => {
     const me = b.players.find((p) => p.me), w = winners(b);
     if (b.state === "done") return w.length > 1 ? `Remis: ${names(w)}` : w[0].me ? "Wygrywasz" : `Wygrywa ${w[0].nick}`;
     if (b.state === "void") return b.players.filter((p) => p.status === "ready").length < 2 ? "Zabrakło rywala, więc nikt nie wygrał." : "Mecz się nie odbył, więc nikt nie wygrał.";
-    if (b.state === "live") return "Wynik pojawi się po nocnym rozliczeniu.";
+    if (b.state === "live") return "Wynik pojawi się zwykle wieczorem, po meczu.";
     return me.status === "waiting" ? `Wyzywa Cię ${b.by ?? "gracz"}.` : "Typy rywali zobaczysz po rozpoczęciu meczu.";
   }
   const note = { ready: "typy gotowe", waiting: "jeszcze nie typuje", declined: "nie gra" }, after = { ready: "", waiting: "bez typów", declined: "nie gra" };

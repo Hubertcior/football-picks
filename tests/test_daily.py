@@ -29,6 +29,8 @@ def world(tmp_path, monkeypatch):
         monkeypatch.setattr(config, name, tmp_path / name)
     monkeypatch.setattr(config, "WEB_DATA", tmp_path / "web")
     monkeypatch.setattr(config, "FIRST_TRAIN_SEASON", 2023)
+    monkeypatch.setattr(odds_api, "load_env", lambda: None)               # żadnych prawdziwych kluczy w testach
+    monkeypatch.delenv("FOOTBALL_DATA_KEY", raising=False)
     monkeypatch.setattr(stats, "MIN_TRAIN", 50)
     monkeypatch.setattr(history, "download", lambda today: {"E0"})
     monkeypatch.setattr(history, "load", lambda: state["hist"].copy())
@@ -236,3 +238,109 @@ def test_kupon_ai_jest_na_dzis_i_nie_zmienia_sie(world, tmp_path):
     world["events"] = [event("E07", "E00", price=1.95), event("E05", "E02")]
     daily.run(NOW + timedelta(hours=2))
     assert read() == first
+
+
+# --- wyniki co godzinę z kilku źródeł ---
+@pytest.fixture()
+def feeds(world, monkeypatch):
+    """Podstawione źródła: lista wyników albo wyjątek; calls pokazuje, kogo pytaliśmy."""
+    from picks import sources
+    state = {"org": [], "paid": [], "calls": [], "left": 400}
+
+    def ask(name):
+        def call(leagues, now):
+            state["calls"].append(name)
+            if isinstance(state[name], Exception):
+                raise state[name]
+            return state[name], state["left"] if name == "paid" else None
+        return call
+    monkeypatch.setattr(sources, "SOURCES", [("org", ask("org"), {"E0"}, True, False), ("paid", ask("paid"), {"E0"}, False, True)])
+    world["events"] = [event("E07", "E00"), event("E06", "E01", hours=10)]
+    daily.run(NOW)
+    return state
+
+
+def score(home, away, hg, ag, hours=8):
+    return ("E0", NOW + timedelta(hours=hours), home, away, hg, ag)
+
+
+def test_co_godzine_tylko_gdy_mecz_sie_skonczyl(world, feeds):
+    assert daily.live(NOW + timedelta(hours=9)) is False and feeds["calls"] == []       # mecz trwa: żadnego zapytania
+    feeds["org"] = [score("E07", "E00", 2, 0)]
+    assert daily.live(NOW + timedelta(hours=10)) is True and feeds["calls"] == ["org"]
+    assert ["E0", "2026-09-01", "E07", "E00", 2, 0] in world["results"]()
+    assert {c["legs"][0]["home"]: c["status"] for c in world["json"]()["coupons"] if c["kind"] == "single"} == {"E07": "won", "E06": "open"}
+    assert daily.live(NOW + timedelta(hours=11)) is False and len(feeds["calls"]) == 1  # drugi mecz jeszcze trwa
+
+
+def test_kolejne_zrodlo_gdy_pierwsze_nie_dziala(world, feeds):
+    feeds["org"], feeds["paid"] = odds_api.OddsError("HTTP 429"), [score("E07", "E00", 1, 0)]
+    assert daily.live(NOW + timedelta(hours=10)) is True and feeds["calls"] == ["org", "paid"]
+    feeds["org"] = [score("E06", "E01", 0, 0, 10)]
+    assert daily.live(NOW + timedelta(hours=12)) is True and feeds["calls"][2:] == ["org"]  # znów od pierwszego
+
+
+def test_platne_zrodlo_oszczednie(world, feeds):
+    assert daily.live(NOW + timedelta(hours=10)) is False and feeds["calls"] == ["org"]  # darmowe odpowiedziało: czekamy
+    feeds["paid"] = [score("E07", "E00", 1, 0)]
+    assert daily.night(NOW + timedelta(hours=16)) == 0 and feeds["calls"][1:] == ["org", "paid"]  # w nocy pytamy dalej
+
+
+def test_kredyty_zostaja_na_poranne_kursy(world, feeds):
+    data = json.loads((config.WEB_DATA / "data.json").read_text(encoding="utf-8"))
+    (config.WEB_DATA / "data.json").write_text(json.dumps(data | {"credits_left": 291}), encoding="utf-8")
+    feeds["org"] = odds_api.OddsError("HTTP 429")
+    assert daily.night(NOW + timedelta(hours=16)) == 1 and feeds["calls"] == ["org"]     # 2 września: 29 poranków po 10
+    assert "poranne kursy" in world["json"]()["warnings"][0]
+
+
+def test_nieznana_druzyna_jest_zglaszana_raz(world, feeds):
+    feeds["org"] = [score("Nowy Klub", "E00", 1, 0)]
+    for h in (10, 11):
+        assert daily.live(NOW + timedelta(hours=h)) is False
+    assert config.UNMAPPED_PATH.read_text(encoding="utf-8").count("E0: Nowy Klub") == 1
+
+
+def test_odpowiedzi_zrodel_maja_ten_sam_zapis(monkeypatch):
+    from picks import sources
+    from picks.teams import map_team
+    seen = {}
+
+    class Reply:
+        status_code = 200
+
+        def __init__(self, data):
+            self.data = data
+
+        def json(self):
+            return self.data
+
+    def get(url, **k):
+        seen[url] = k
+        team = lambda n: {"name": n}
+        if "football-data.org" in url:
+            game = lambda status, h, a: {"competition": {"code": "BL1"}, "utcDate": "2026-09-01T18:30:00Z", "status": status, "homeTeam": team("FC Bayern München"),
+                                         "awayTeam": team("1. FC Köln"), "score": {"fullTime": {"home": h, "away": a}}}
+            return Reply({"matches": [game("FINISHED", 3, 1), game("IN_PLAY", 1, 1), game("POSTPONED", None, None)]})
+        game = lambda done, day: {"matchDateTimeUTC": f"2026-{day}T18:30:00Z", "matchIsFinished": done, "team1": {"teamName": "FC Bayern München"}, "team2": {"teamName": "1. FC Köln"},
+                                  "matchResults": [{"resultTypeID": 1, "pointsTeam1": 0, "pointsTeam2": 0}, {"resultTypeID": 2, "pointsTeam1": 3, "pointsTeam2": 1}]}
+        return Reply([game(True, "09-01"), game(False, "09-01"), game(True, "08-20")])
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setenv("FOOTBALL_DATA_KEY", "tajny")
+    now = datetime(2026, 9, 1, 21, tzinfo=timezone.utc)
+    want = [("D1", datetime(2026, 9, 1, 18, 30, tzinfo=timezone.utc), "FC Bayern München", "1. FC Köln", 3, 1)]
+    assert sources.football_data(["D1"], now)[0] == want == sources.openligadb(["D1"], now)[0]
+    assert not any("tajny" in url for url in seen)
+    assert [map_team("D1", n, {"Bayern Munich", "FC Koln"}) for n in want[0][2:4]] == ["Bayern Munich", "FC Koln"]
+    monkeypatch.setattr(requests, "get", lambda *a, **k: type("R", (), {"status_code": 429}))
+    with pytest.raises(sources.SourceError, match="HTTP 429"):
+        sources.football_data(["D1"], now)
+
+
+def test_kazdy_klub_ma_nazwe_ze_zrodel_wynikow():
+    import re
+    from picks.teams import MAPPING, SCORE_NAMES, normalize
+    kits = (config.ROOT / "docs" / "kits.js").read_text(encoding="utf-8")
+    clubs = set(re.findall(r'"([^"]+)": \[', kits[kits.index("const LEAGUES"):kits.index("const CLUBS")]))
+    ours = {v for lg in MAPPING for v in (MAPPING[lg] | SCORE_NAMES[lg]).values()}
+    assert {c for c in clubs if c not in ours} == {"RB Leipzig", "Paris FC"}              # te dwa nazywają się wszędzie tak samo

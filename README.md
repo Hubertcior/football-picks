@@ -25,7 +25,7 @@ Pełne wyniki są na stronie w zakładce Backtest.
 
 ## Co musisz jeszcze zrobić
 
-Na co dzień nic: GitHub Actions uruchamia się sam o 7:17 (kursy i typy) oraz o 0:10 (wyniki i rozliczenia), czasu polskiego. Warto pamiętać, że:
+Na co dzień nic: GitHub Actions uruchamia się sam o 7:17 (kursy i typy) oraz o 0:10 (wyniki i rozliczenia), a w porze meczów co godzinę sprawdza wyniki: w tygodniu 19:10–23:10, w weekend 15:10–23:10, czasu polskiego. Warto pamiętać, że:
 
 - jeśli przebieg się nie uda, GitHub wyśle Ci e-mail, a szczegóły będą w zakładce Actions;
 - po awansach drużyn latem mogą pojawić się nowe nazwy. Strona pokaże wtedy ostrzeżenie „Niedopasowana drużyna”, a nazwę dopisuje się w `picks/teams.py`;
@@ -38,13 +38,14 @@ python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python -m picks run        # rozlicz, pobierz, wytypuj, zapisz
 .venv\Scripts\python -m picks settle     # tylko wyniki i rozliczenia
+.venv\Scripts\python -m picks live       # wyniki skończonych meczów, jeśli jakieś czekają
 .venv\Scripts\python -m picks backtest   # przelicz backtest
 .venv\Scripts\python -m picks serve      # strona pod http://localhost:8000
 .venv\Scripts\python -m pytest -n 4      # testy
 node --test tests/coupon.test.js         # testy kuponów na stronie
 ```
 
-Klucz do The Odds API musi być w pliku `.env` jako `ODDS_API_KEY=...`. Przed ręcznym przebiegiem zrób `git pull`, bo bazę zmienia też automat.
+Klucz do The Odds API musi być w pliku `.env` jako `ODDS_API_KEY=...`, a do football-data.org (wyniki) jako `FOOTBALL_DATA_KEY=...`. Te same nazwy mają sekrety na GitHubie. Przed ręcznym przebiegiem zrób `git pull`, bo bazę zmienia też automat.
 
 ## Zakładki
 
@@ -107,14 +108,14 @@ Tryb **Liga** wymaga konta i liczy się do rankingu. Typy łączy się w kupon i
 - **Reakcje:** pod cudzym kuponem i pod bitwą, w której bierzesz udział, możesz zostawić jedną z pięciu emotek. Drugie kliknięcie ją cofa.
 - **Powiadomienia** (Ranking → Bitwy, Znajomi albo własny profil → „Włącz”): o wyzwaniu na bitwę i jej wyniku, zaproszeniu do znajomych i wygranym kuponie. Na iPhonie działają po dodaniu aplikacji do ekranu początkowego. Serwer i automat potrzebują tego samego klucza `VAPID_PRIVATE_KEY`; bez niego strona ich nie proponuje.
 - Kurs zapisuje serwer. Cały kupon można zmienić albo anulować do 10 minut przed jego pierwszym meczem.
-- Kupony rozlicza automat po północy. Trafiony kupon daje kurs minus 1 pkt, przegrany zabiera 1 pkt.
+- Kupony rozlicza automat co godzinę w porze meczów i po północy. Trafiony kupon daje kurs minus 1 pkt, przegrany zabiera 1 pkt.
 - Ranking (tydzień albo sezon) ustawia graczy według współczynnika: punkty podzielone przez liczbę kuponów, od 20 rozliczonych. AI jest zawsze na górze, poza numeracją.
 - Serwer: `liga/server.py` (FastAPI na Vercel). Baza i logowanie: Supabase. Schemat: `supabase/migrations/`.
 - Testy: `python -m pytest liga/tests` z adresem **pustej, testowej** bazy w `LIGA_TEST_DB` (testy kasują schemat `liga`).
 
 ## Jak to działa
 
-1. **Wyniki** z football-data.co.uk rozliczają otwarte kupony.
+1. **Wyniki** z football-data.co.uk rozliczają otwarte kupony. Zanim się tam pojawią, zastępują je szybkie wyniki z football-data.org, OpenLigaDB albo The Odds API.
 2. **Kursy** z The Odds API są pobierane raz dziennie i tylko dla lig, które grają.
 3. **Model** łączy kursy, Dixon-Coles, Elo i formę, a prawdopodobieństwa kalibruje. Uczy się na meczach od 2011 roku.
 4. **Typ powstaje**, gdy kurs mieści się w 1.8–2.2, a prawdopodobieństwo × kurs przekracza 1.05.
@@ -124,6 +125,7 @@ Tryb **Liga** wymaga konta i liczy się do rankingu. Typy łączy się w kupon i
 |---|---|
 | `picks/config.py` | wszystkie ustawienia |
 | `picks/daily.py` | codzienny przebieg |
+| `picks/scores.py`, `sources.py`, `teams.py` | szybkie wyniki, ich źródła i nazwy drużyn |
 | `picks/features.py`, `dixon_coles.py`, `model.py` | cechy i modele |
 | `picks/selection.py` | zasady wyboru typów i wypłat |
 | `picks/store.py`, `settle.py` | baza i rozliczenia |

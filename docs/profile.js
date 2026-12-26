@@ -40,7 +40,7 @@ const Profile = (() => {
     el("div", { class: "track", "aria-hidden": "true" }, el("i", { style: `width:${100 * r.won / r.n}%` })))));
 
   function charts(s) {
-    if (!s.settled) return [el("h2", {}, "Statystyki"), empty("Wykresy czekają na wyniki", "Pojawią się po pierwszym rozliczonym kuponie. Rozliczamy po północy.")];
+    if (!s.settled) return [el("h2", {}, "Statystyki"), empty("Wykresy czekają na wyniki", "Pojawią się po pierwszym rozliczonym kuponie. Rozliczamy zwykle wieczorem, po meczach.")];
     const best = [...s.byOdds].sort((a, b) => b.won - a.won || b.won / b.n - a.won / a.n)[0];
     return [
       el("h2", {}, "Saldo punktów"),

@@ -1,14 +1,15 @@
-"""Szybkie wyniki z The Odds API do nocnego rozliczania.
+"""Szybkie wyniki do rozliczania wieczorem i w nocy, z kilku źródeł po kolei (sources.py).
 
 Służą tylko do rozliczeń. Model uczy się wyłącznie na football-data.co.uk, a gdy tam pojawi się
 wynik tego samego meczu, to on ma pierwszeństwo.
 """
+import calendar
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pandas as pd
 
-from . import config, odds_api
+from . import config, odds_api, sources
 from .teams import map_team
 
 FIELDS = ["league", "date", "home", "away", "hg", "ag"]
@@ -32,35 +33,77 @@ def with_scores(hist: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([hist, extra[new].astype({"hg": float, "ag": float})], ignore_index=True)
 
 
-def fetch(hist: pd.DataFrame, now: datetime) -> tuple[int, list[str], int | None]:
-    """Dopisuje wyniki zakończonych meczów z oferty. Płaci (2 kredyty) tylko za ligi, w których na coś czekamy."""
+def due(now: datetime) -> list[dict]:
+    """Mecze z oferty, które powinny już być skończone, a nie mają zapisanego szybkiego wyniku."""
     offers = config.WEB_DATA / "offers.json"
     matches = json.loads(offers.read_text(encoding="utf-8"))["matches"] if offers.exists() else []
+    saved = {tuple(r[:4]) for r in _saved()}
+    return [m for m in matches if odds_api.parse_time(m["kickoff"]) + timedelta(minutes=config.MATCH_MINUTES) <= now
+            and (m["league"], m["date"], m["home"], m["away"]) not in saved]
+
+
+def _spare(left: int | None, now: datetime) -> bool:
+    """Czy stać nas na wyniki z The Odds API, nie ruszając kredytów na poranne kursy do końca miesiąca."""
+    today = now.astimezone(config.WARSAW).date()
+    mornings = calendar.monthrange(today.year, today.month)[1] - today.day + 1
+    return left is None or left - 2 >= mornings * 2 * len(config.LEAGUES)
+
+
+def _credits() -> int | None:
+    path = config.WEB_DATA / "data.json"
+    return json.loads(path.read_text(encoding="utf-8")).get("credits_left") if path.exists() else None
+
+
+def _unmapped(names: set[str], now: datetime) -> None:
+    """Nieznane nazwy zapisujemy raz, żeby dopisać je do teams.py. Nigdy nie zgadujemy."""
+    known = config.UNMAPPED_PATH.read_text(encoding="utf-8") if config.UNMAPPED_PATH.exists() else ""
+    new = sorted(n for n in names if n not in known)
+    if new:
+        print(f"UWAGA: nieznane drużyny w wynikach: {', '.join(new)}")
+        with config.UNMAPPED_PATH.open("a", encoding="utf-8") as f:
+            f.writelines(f"{now.astimezone(config.WARSAW).date()} {n}\n" for n in new)
+
+
+def fetch(hist: pd.DataFrame, now: datetime, hourly: bool = False) -> tuple[int, list[str], int | None]:
+    """Dopisuje wyniki skończonych meczów. Pyta źródła po kolei, aż nic nie czeka.
+
+    Błąd albo wyczerpany limit oznacza przejście do następnego źródła. Co godzinę po płatne sięgamy tylko
+    dla lig, w których nie odpowiedziało żadne darmowe; w nocy także wtedy, gdy darmowe nie ma jeszcze wyniku.
+    """
     current = with_scores(hist)
     done = {(r.league, r.date.date().isoformat(), r.home, r.away) for r in current[current.hg.notna()].itertuples()}
-    waiting = {m["league"] for m in matches if odds_api.parse_time(m["kickoff"]) <= now
-               and (m["league"], m["date"], m["home"], m["away"]) not in done}
-    saved, errors, remaining, count = _saved(), [], None, 0
-    for league in sorted(waiting):
-        try:
-            events, left = odds_api._get(f"{config.LEAGUES[league][0]}/scores", daysFrom=3)
-        except odds_api.OddsError as e:
-            errors.append(f"{league}: {e}")
-            continue
-        remaining = int(float(left)) if left else remaining
-        h = hist[hist.league == league]
-        known = set(h.home) | set(h.away)
-        for e in events:
-            goals = {s["name"]: s["score"] for s in e.get("scores") or []}
-            home, away = (map_team(league, e[k], known) for k in ("home_team", "away_team"))
-            if not e["completed"] or not home or not away or not {e["home_team"], e["away_team"]} <= set(goals):
+    matches = due(now)
+    saved, count, remaining, left = _saved(), 0, None, _credits()
+    answered, problems, unknown = set(), {}, set()
+    for name, ask, covers, together, paid in sources.SOURCES:
+        leagues = sorted({m["league"] for m in matches if (m["league"], m["date"], m["home"], m["away"]) not in done} & covers)
+        if paid and hourly:
+            leagues = [lg for lg in leagues if lg not in answered]
+        for group in [leagues] if together and leagues else [[lg] for lg in leagues]:
+            try:
+                if paid and not _spare(left, now):
+                    raise sources.SourceError("kredyty zostają na poranne kursy")
+                found, credits = ask(group, now)
+            except sources.SourceError as e:
+                print(f"{name}: {e}, liga: {', '.join(group)}")
+                for lg in group:
+                    problems.setdefault(lg, []).append(f"{name}: {e}")
                 continue
-            day = odds_api.parse_time(e["commence_time"]).astimezone(config.LONDON).date().isoformat()
-            if (league, day, home, away) not in done:
-                done.add((league, day, home, away))
-                saved.append([league, day, home, away, int(goals[e["home_team"]]), int(goals[e["away_team"]])])
-                count += 1
+            answered |= set(group)
+            if credits is not None:
+                remaining = left = credits
+            for league, kickoff, home_raw, away_raw, hg, ag in found:
+                h = hist[hist.league == league]
+                known = set(h.home) | set(h.away)
+                home, away = (map_team(league, x, known) for x in (home_raw, away_raw))
+                unknown |= {f"{league}: {raw}" for raw, ours in ((home_raw, home), (away_raw, away)) if not ours}
+                day = kickoff.astimezone(config.LONDON).date().isoformat()
+                if home and away and (league, day, home, away) not in done:
+                    done.add((league, day, home, away))
+                    saved.append([league, day, home, away, int(hg), int(ag)])
+                    count += 1
+    _unmapped(unknown, now)
     if count:
         text = "[\n" + ",\n".join(json.dumps(r, ensure_ascii=False) for r in sorted(saved, key=lambda r: r[1])) + "\n]\n"
         config.SCORES_PATH.write_text(text, encoding="utf-8")
-    return count, errors, remaining
+    return count, [f"{lg}: {'; '.join(p)}" for lg, p in problems.items() if lg not in answered], remaining

@@ -36,6 +36,7 @@ MAX_DOUBLES = 3
 MAX_SINGLES = MAX_COUPONS - MAX_DOUBLES
 WINDOW_HOURS = 26        # typujemy mecze z najbliższej doby (z zapasem na opóźnienie crona)
 
+MATCH_MINUTES = 110      # po tylu minutach od pierwszego gwizdka pytamy o wynik
 OFFER_HOURS = 7 * 24     # mecze, które użytkownik może sam obstawić na stronie
 SUGGEST_MIN_ODDS = 1.25   # niższe kursy to zwykle oczywisty faworyt
 RESULTS_DAYS = 200       # wyniki udostępniane stronie do rozliczania kuponów użytkownika

@@ -69,7 +69,30 @@ def night(now: datetime | None = None) -> int:
     odds_api.load_env()
     history.download(now.astimezone(config.WARSAW).date())
     hist = history.load()
-    new, errors, remaining = scores.fetch(hist, now)
+    errors = settle_scores(hist, now, *scores.fetch(hist, now))
+    return 1 if errors else 0
+
+
+def live(now: datetime | None = None) -> bool:
+    """Cogodzinny przebieg w porze meczów. Bez skończonych meczów nie wysyła żadnego zapytania. Mówi, czy coś się zmieniło."""
+    now = now or datetime.now(timezone.utc)
+    if not scores.due(now):
+        print("Żaden mecz nie czeka na wynik.")
+        return False
+    odds_api.load_env()
+    if not any(config.HISTORY_DIR.glob("*.csv")):  # zwykle jest z porannego przebiegu
+        history.download(now.astimezone(config.WARSAW).date())
+    hist = history.load()
+    new, errors, remaining = scores.fetch(hist, now, hourly=True)
+    if not new:
+        print("Nie ma jeszcze nowych wyników.")
+        return False
+    settle_scores(hist, now, new, errors, remaining)
+    return True
+
+
+def settle_scores(hist, now: datetime, new: int, errors: list[str], remaining: int | None) -> list[str]:
+    """Rozlicza kupony modelu i odświeża pliki strony."""
     results = scores.with_scores(hist)
     db = store.connect()
     print(f"Nowych wyników: {new}, rozliczono kuponów: {settle(db, results, now)}")
@@ -81,7 +104,7 @@ def night(now: datetime | None = None) -> int:
         print(f"Pozostało kredytów API: {remaining}")
     for w in warnings:
         print(f"UWAGA: {w}")
-    return 1 if errors else 0
+    return errors
 
 
 def run(now: datetime | None = None) -> int:

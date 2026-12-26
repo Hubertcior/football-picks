@@ -1,7 +1,8 @@
 """Codzienna synchronizacja z automatu: mecze i kursy, wyniki, rozliczenia, typy modelu.
 
 python -m liga.sync            pełna synchronizacja
-python -m liga.sync settle     tylko rozliczenie (nocą)
+python -m liga.sync settle     tylko rozliczenie (nocą, bez powiadomień)
+python -m liga.sync live       tylko rozliczenie (wieczorem, z powiadomieniami)
 python -m liga.sync invite     zaproszenie dla administratora
 python -m liga.sync reset NICK kod do nowego hasła (także dla administratora)
 """
@@ -132,11 +133,12 @@ def main() -> int:
         return 0
     from picks import history, scores
     night = "settle" in sys.argv
+    only_settle = night or "live" in sys.argv
     offers = json.loads((config.WEB_DATA / "offers.json").read_text(encoding="utf-8"))
     with connect() as conn:
-        n = 0 if night else upsert_matches(conn, offers)
+        n = 0 if only_settle else upsert_matches(conn, offers)
         settled = settle(conn, scores.with_scores(history.load()), datetime.now(timezone.utc))
-        model = 0 if night else place_daily(conn, json.loads((config.WEB_DATA / "kupon.json").read_text(encoding="utf-8"))["legs"])
+        model = 0 if only_settle else place_daily(conn, json.loads((config.WEB_DATA / "kupon.json").read_text(encoding="utf-8"))["legs"])
         export_model(conn)
         wins = [] if night else new_wins(conn)  # w nocy nie budzimy
         fights = [] if night else new_battle_results(conn, datetime.now(timezone.utc))

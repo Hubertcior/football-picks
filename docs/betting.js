@@ -327,7 +327,7 @@ function createBetting(o) {
     const view = shown ?? (open.length ? "open" : "done"), list = view === "open" ? open : done;
     return [...(o.summary?.(data.coupons) ?? []),
       el("div", { class: "filters" }, [["open", `W grze (${open.length})`], ["done", `Rozliczone (${done.length})`]].map(([k, n]) => button(n, () => { shown = k; render("mk-" + k); }, { "aria-pressed": String(k === view), "data-key": "mk-" + k }))),
-      list.length ? el("div", { class: "cards" }, list.map(card)) : empty(view === "open" ? "Nic teraz nie gra" : "Jeszcze nic nie rozliczono", view === "open" ? "Wybierz typy w zakładce Mecze." : "Wyniki pojawiają się po północy."),
+      list.length ? el("div", { class: "cards" }, list.map(card)) : empty(view === "open" ? "Nic teraz nie gra" : "Jeszcze nic nie rozliczono", view === "open" ? "Wybierz typy w zakładce Mecze." : "Wyniki pojawiają się zwykle wieczorem, po meczach."),
       el("p", { class: "muted" }, o.foot), tools];
   }
   return { show, reset, fill, draft: () => Boolean(panelVisible()) };

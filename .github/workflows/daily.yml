@@ -6,16 +6,20 @@ on:
       timezone: "Europe/Warsaw"
     - cron: "10 0 * * *" # po północy: tylko wyniki i rozliczenia
       timezone: "Europe/Warsaw"
+    - cron: "10 19-23 * * 1-5" # w tygodniu co godzinę: wyniki skończonych meczów
+      timezone: "Europe/Warsaw"
+    - cron: "10 15-23 * * 0,6" # w weekend co godzinę: wyniki skończonych meczów
+      timezone: "Europe/Warsaw"
   workflow_dispatch:
     inputs:
       tryb:
-        description: "run = kursy i typy, settle = tylko rozliczenie"
+        description: "run = kursy i typy, settle = tylko rozliczenie, live = nowe wyniki"
         type: choice
-        options: [run, settle]
+        options: [run, settle, live]
         default: run
 
 env:
-  TRYB: ${{ github.event.schedule == '10 0 * * *' && 'settle' || inputs.tryb || 'run' }}
+  TRYB: ${{ github.event.schedule == '10 0 * * *' && 'settle' || startsWith(github.event.schedule, '10 1') && 'live' || inputs.tryb || 'run' }}
 
 permissions:
   contents: write
@@ -41,8 +45,17 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Testy
+        if: env.TRYB != 'live'
         run: python -m pytest -q -n auto && node --test tests/coupon.test.js
+      - name: Historia z poprzednich przebiegów (tylko odczyt)
+        if: env.TRYB == 'live'
+        uses: actions/cache/restore@v6
+        with:
+          path: data/history
+          key: history-${{ github.run_id }}
+          restore-keys: history-
       - name: Historia z poprzednich przebiegów
+        if: env.TRYB != 'live'
         uses: actions/cache@v6
         with:
           path: data/history
@@ -53,16 +66,19 @@ jobs:
         continue-on-error: true # zapis i strona mają powstać nawet przy błędzie kursów
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
           OPENBLAS_NUM_THREADS: "1" # liczymy w 5 procesach; dodatkowe wątki tylko by przeszkadzały
         run: python -m picks "$TRYB"
       - name: Zaktualizuj ligę
         id: liga
+        if: steps.picks.outputs.changed != 'false'
         continue-on-error: true
         env:
           LIGA_DATABASE_URL: ${{ secrets.LIGA_DATABASE_URL }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
         run: if [ -n "$LIGA_DATABASE_URL" ]; then python -m liga.sync "$TRYB"; else echo "Liga niepodłączona"; fi
       - name: Zapisz bazę do repo
+        if: steps.picks.outputs.changed != 'false'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -72,16 +88,20 @@ jobs:
           git pull --rebase
           git push
       - name: Nadaj plikom strony numer wersji
+        if: steps.picks.outputs.changed != 'false'
         # inaczej telefon mógłby połączyć nową stronę ze starym skryptem z pamięci
         run: |
           sed -i "s/?v=dev/?v=${{ github.run_id }}/g" docs/index.html
           ! grep -E '(src|href)="[a-z]+\.(js|css)"' docs/index.html
           grep -q "?v=${{ github.run_id }}" docs/index.html
       - uses: actions/configure-pages@v6
+        if: steps.picks.outputs.changed != 'false'
       - uses: actions/upload-pages-artifact@v5
+        if: steps.picks.outputs.changed != 'false'
         with:
           path: docs
       - id: deploy
+        if: steps.picks.outputs.changed != 'false'
         uses: actions/deploy-pages@v5
       - name: Zgłoś błąd przebiegu
         if: steps.picks.outcome == 'failure' || steps.liga.outcome == 'failure'
