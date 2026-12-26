@@ -21,7 +21,7 @@ const Ai = (() => {
 })();
 
 const couponLegs = (legs) => legs.map((l) => el("div", { class: "leg" }, el("div", { class: "match" }, `${l.home} – ${l.away}`, l.score ? ` ${l.score}` : ""),
-  el("div", { class: "muted" }, time(l.kickoff, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), l.status === "open" ? "" : ` · ${STATUS[l.status]}`),
+  el("div", { class: "muted" }, time(l.kickoff, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), l.status === "open" ? "" : ` · ${STATUS[l.status]}`, Coupon.modelOdds(l.sel) ? " · kurs modelu" : ""),
   el("div", { class: "pick" }, el("span", {}, pickLabel(l, l.sel)), el("b", {}, num(l.odds)))));
 
 // Karta kuponu tylko do oglądania, z przyciskiem kopiującym typy na własny kupon.
@@ -35,7 +35,7 @@ function couponCard(c, { title, note, copy = true }) {
 function createBetting(o) {
   let data = null, slip = [], editing = null, tab = "mecze", league = "all", stakeText = "", message = "", open = false;
   let busy = false, next = null;
-  const expanded = new Set();
+  const expanded = new Set(), lines = new Map(); // rozwinięte mecze i wybrane linie goli
   const started = (x) => new Date(x.kickoff) <= new Date();
   const find = (id) => data.matches.find((m) => m.id === id);
 
@@ -66,10 +66,10 @@ function createBetting(o) {
   const fill = (legs) => act(async () => {
     data ??= await o.load();
     editing = null; tab = "mecze";
-    slip = legs.flatMap((l) => { const m = find(l.id); return m && !started(m) ? [legOf(m, l.sel)] : []; });
+    slip = legs.flatMap((l) => { const m = find(l.id); return m?.picks[l.sel] && !started(m) ? [legOf(m, l.sel)] : []; });
     open = slip.length > 0;
     if (!slip.length) throw new UserError("Tych meczów nie można już obstawić.");
-    if (slip.length < legs.length) message = "Pominięto mecze, które już się zaczęły.";
+    if (slip.length < legs.length) message = "Pominięto typy, których nie można już obstawić.";
   }, "slip", true);
   // Wejście w „Mecze” albo „Moje kupony”.
   function show(k) {
@@ -88,12 +88,34 @@ function createBetting(o) {
   function pickButton(m, sel, best) {
     const leg = legOf(m, sel), on = slip.some((x) => x.id === m.id && x.sel === sel), key = `${m.id}|${sel}`;
     const b = button("", () => { slip = Coupon.toggle(slip, leg); message = ""; render(key); }, { class: best ? "bet best" : "bet", "aria-pressed": String(on), "data-key": key });
-    b.append(el("span", {}, pickLabel(m, sel), el("small", {}, `szansa wg modelu ${pct(leg.prob)}`)), el("b", {}, num(leg.odds)));
+    b.append(el("span", {}, pickLabel(m, sel), el("small", {}, `szansa wg modelu ${pct(leg.prob)}${Coupon.modelOdds(sel) ? " · kurs modelu" : ""}`)), el("b", {}, num(leg.odds)));
     return b;
+  }
+  // Suwak linii goli. Zmiana podmienia tylko dwa przyciski, żeby nie przerywać przesuwania.
+  function goalPicker(m) {
+    const all = ["o05", "o15", "o", "o35", "o45", "o55"].map((s) => [s, s.replace("o", "u")]).filter((pair) => pair.some((s) => m.picks[s]));
+    const chosen = slip.find((x) => x.id === m.id && Coupon.goalLine(x.sel) !== null)?.sel.replace("u", "o");
+    let at = all.findIndex(([s]) => s === (lines.get(m.id) ?? chosen ?? "o"));
+    if (at < 0) at = 0;
+    const box = el("div", { class: "bets two" }), label = el("b", {}), id = "linia-" + m.id;
+    const show = () => {
+      label.textContent = num(Coupon.goalLine(all[at][0]), 1);
+      box.replaceChildren(...all[at].filter((s) => m.picks[s]).map((s) => pickButton(m, s, false)));
+    };
+    const range = el("input", { type: "range", id, min: 0, max: all.length - 1, step: 1, "data-key": id });
+    range.value = at;
+    range.oninput = () => { at = Number(range.value); lines.set(m.id, all[at][0]); show(); range.setAttribute("aria-valuetext", label.textContent); };
+    show();
+    range.setAttribute("aria-valuetext", label.textContent);
+    return el("div", { class: "group" }, el("label", { for: id, class: "pick" }, el("span", {}, "Liczba goli w meczu"), label), all.length > 1 ? range : null, box);
+  }
+  function group(m, title, sels, two) {
+    const list = sels.filter((s) => m.picks[s]);
+    return list.length ? el("div", { class: "group" }, el("div", { class: "muted" }, title), el("div", { class: two ? "bets two" : "bets" }, list.map((s) => pickButton(m, s, false)))) : null;
   }
   function match(m) {
     const more = el("details", expanded.has(m.id) ? { open: "" } : {}, el("summary", {}, "Inne typy"),
-      el("div", { class: "bets" }, ["h", "d", "a", "o", "u"].filter((s) => s !== m.best).map((s) => pickButton(m, s, false))));
+      group(m, "Wynik meczu", ["h", "d", "a"]), group(m, "Podwójna szansa", ["hd", "da", "ha"]), goalPicker(m), group(m, "Czy obie drużyny strzelą", ["by", "bn"], true));
     more.ontoggle = () => (more.open ? expanded.add(m.id) : expanded.delete(m.id));
     return el("article", { class: "card" }, el("div", { class: "match" }, `${m.home} – ${m.away}`),
       el("div", { class: "muted" }, `${m.league_name} · ${time(m.kickoff, { hour: "2-digit", minute: "2-digit" })}`),
@@ -117,7 +139,7 @@ function createBetting(o) {
     slip = slip.flatMap((l) => {
       if (editing?.legs.some((x) => x.id === l.id && x.sel === l.sel)) return [l];
       const m = find(l.id);
-      return m && !started(m) ? [legOf(m, l.sel)] : [];
+      return m?.picks[l.sel] && !started(m) ? [legOf(m, l.sel)] : [];
     });
   }
   function submit() {

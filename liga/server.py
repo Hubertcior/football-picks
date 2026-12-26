@@ -146,7 +146,7 @@ def register(data: Registration, conn: Db) -> dict:
 
 @app.get("/api/me")
 def me(player: Player) -> dict:
-    return {"id": player["id"], "nick": player["nick"], "is_admin": player["is_admin"]}
+    return {"extra": True, "id": player["id"], "nick": player["nick"], "is_admin": player["is_admin"]}
 
 
 @app.post("/api/invites", status_code=201)
@@ -168,7 +168,8 @@ def matches(player: Player, conn: Db) -> list[dict]:
 
 class LegIn(BaseModel):
     match_id: str = Field(max_length=200)
-    sel: Literal["h", "d", "a", "o", "u"]
+    sel: Literal["h", "d", "a", "o", "u", "hd", "da", "ha", "by", "bn",
+                 "o05", "u05", "o15", "u15", "o35", "u35", "o45", "u45", "o55", "u55"]
     odds: float  # kurs widoczny na ekranie; służy tylko do wykrycia, że się zmienił
 
 
@@ -186,6 +187,7 @@ class CouponIn(BaseModel):
 ERRORS = {"LG001": (409, "Edycja tego kuponu jest już zamknięta (10 minut przed pierwszym meczem)."),
           "LG002": (409, "Tego kuponu nie można już zmienić."), "LG003": (404, "Nie ma takiego meczu."),
           "LG004": (409, "Jeden z meczów już się zaczął albo zaraz się zacznie. Usuń go z kuponu."),
+          "23502": (409, "Tego typu nie ma już w ofercie. Usuń go z kuponu."),
           "23505": (409, "Masz już taki sam kupon.")}
 
 

@@ -11,6 +11,17 @@ RIDGE = 3.0              # ściąga siłę drużyn z małą liczbą meczów do �
 MAX_GOALS = 10
 
 
+def grid(lam: float, mu: float, rho: float) -> np.ndarray:
+    """Szansa na każdy wynik do 10 goli na drużynę."""
+    k = np.arange(MAX_GOALS + 1)
+    g = np.outer(poisson.pmf(k, lam), poisson.pmf(k, mu))
+    g[0, 0] *= 1 - lam * mu * rho
+    g[0, 1] *= 1 + lam * rho
+    g[1, 0] *= 1 + mu * rho
+    g[1, 1] *= 1 - rho
+    return g / g.sum()
+
+
 @dataclass
 class Fit:
     mu: float
@@ -27,15 +38,9 @@ class Fit:
     def probs(self, home: str, away: str) -> tuple[float, float, float, float]:
         """P(1), P(X), P(2), P(powyżej 2.5)."""
         lam, mu = self.rates(home, away)
-        k = np.arange(MAX_GOALS + 1)
-        grid = np.outer(poisson.pmf(k, lam), poisson.pmf(k, mu))
-        grid[0, 0] *= 1 - lam * mu * self.rho
-        grid[0, 1] *= 1 + lam * self.rho
-        grid[1, 0] *= 1 + mu * self.rho
-        grid[1, 1] *= 1 - self.rho
-        grid /= grid.sum()
-        over = grid[np.add.outer(k, k) > 2.5].sum()
-        return np.tril(grid, -1).sum(), np.trace(grid), np.triu(grid, 1).sum(), over
+        g = grid(lam, mu, self.rho)
+        over = g[np.add.outer(np.arange(len(g)), np.arange(len(g))) > 2.5].sum()
+        return np.tril(g, -1).sum(), np.trace(g), np.triu(g, 1).sum(), over
 
 
 def fit(home, away, hg, ag, age_days) -> Fit:

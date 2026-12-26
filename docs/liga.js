@@ -52,7 +52,7 @@ const Liga = (() => {
     async load() {
       me ??= await api("GET", "me");
       const [m, coupons] = await Promise.all([api("GET", "matches"), api("GET", "coupons")]);
-      const matches = m.map((x) => ({ ...x, picks: Object.fromEntries(Object.keys(x.odds).map((s) => [s, { odds: x.odds[s], prob: x.probs[s] }])) }));
+      const matches = m.map((x) => ({ ...x, picks: Object.fromEntries(Object.keys(x.odds).filter((s) => me.extra || Coupon.BASE.includes(s)).map((s) => [s, { odds: x.odds[s], prob: x.probs[s] }])) }));
       return { matches, coupons, note: "Każdy kupon kosztuje 1 punkt, bez względu na liczbę typów. Kursy są odświeżane raz dziennie, rano." };
     },
     summary: () => [el("p", {}, el("a", { class: "pill", href: "#gracz/" + me.id }, "Mój profil i wykresy"))],

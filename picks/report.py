@@ -120,7 +120,7 @@ def export_offers(matches: list[dict], waiting: int, fetched_at: str) -> None:
                "league_name": config.LEAGUES[m["league"]][1], "home": m["home"], "away": m["away"],
                "kickoff": m["kickoff"], "date": m["match_date"], "best": suggest(m["probs"], m["price"]),
                "picks": {s: {"odds": m["price"][s], "prob": round(m["probs"][s], 4), "source": m["source"][s]}
-                         for s in SELECTIONS}} for m in sorted(matches, key=lambda m: (m["kickoff"], m["home"]))]
+                         for s in m["price"]}} for m in sorted(matches, key=lambda m: (m["kickoff"], m["home"]))]
     data = {"fetched_at": fetched_at, "waiting": waiting, "matches": offers,
             "tax": {"threshold": config.TAX_THRESHOLD, "rate": config.TAX_RATE}, "void_after_days": config.VOID_AFTER_DAYS}
     (config.WEB_DATA / "offers.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -136,7 +136,7 @@ def export_daily(matches: list[dict], now: datetime) -> list[dict]:
     kick = lambda m: datetime.fromisoformat(m["kickoff"])
     playable = [m for m in matches if kick(m) > now + timedelta(minutes=15) and kick(m).astimezone(config.WARSAW).date().isoformat() == today]
     legs = [{"id": match_id(m), "league": m["league"], "home": m["home"], "away": m["away"], "date": m["match_date"], "kickoff": m["kickoff"],
-             "sel": s, "odds": round(m["price"][s], 2), "prob": round(m["probs"][s], 4), "status": "open", "score": None}
+             "sel": s, "odds": round(m["price"][s], 2), "prob": round(m["probs"][s], 4), "source": m["source"][s], "status": "open", "score": None}
             for m, s in sorted(daily_coupon(playable), key=lambda x: x[0]["kickoff"])]
     path.write_text(json.dumps({"day": today, "legs": legs}, ensure_ascii=False, indent=1), encoding="utf-8")
     return legs

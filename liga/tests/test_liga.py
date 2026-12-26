@@ -172,6 +172,21 @@ def test_laczony_kupon_i_kurs_z_serwera(api, conn):
     assert {(x["id"], x["sel"], x["odds"]) for x in c["legs"]} == {("m1", "h", 2.1), ("m2", "o", 1.9)}
 
 
+def test_dodatkowe_typy_w_lidze(api, conn):
+    h, _ = player(conn)
+    match(conn, odds='{"h":2.1,"d":3.4,"a":3.6,"o":1.9,"u":1.95,"hd":1.3,"o15":1.25,"by":1.8}'), match(conn, "m2", home="C", away="D")
+    assert api.get("/api/me", headers=h).json()["extra"]
+    for sel, odds in (("hd", 1.3), ("o15", 1.25), ("by", 1.8)):
+        assert put(api, h, leg(sel, odds=odds)).status_code == 201, sel
+    assert put(api, h, leg("by", "m2", 1.8)).status_code == 409              # tego typu nie ma w ofercie meczu
+    assert put(api, h, leg("o25", odds=1.9)).status_code == 422
+    day = conn.execute("select match_date from liga.matches where id = 'm1'").fetchone()[0]
+    start(conn)
+    with dict_conn() as c:
+        assert sync.settle(c, results((day, "A", "B", 1, 0)), NOW) == 3
+    assert {c["legs"][0]["sel"]: c["profit"] for c in coupons(api, h)} == {"hd": .3, "o15": -1, "by": -1}
+
+
 def test_zle_kupony(api, conn):
     h, _ = player(conn)
     match(conn)

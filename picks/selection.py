@@ -24,8 +24,8 @@ def suggest(probs: dict, odds: dict) -> str:
 
 def daily_coupon(matches: list[dict]) -> list[tuple[dict, str]]:
     """Kupon dnia: 1-3 typy z różnych meczów o łącznym kursie około 2.0 i największej szansie trafienia."""
-    options = [(i, s, m["price"][s], m["probs"][s]) for i, m in enumerate(matches) for s in SELECTIONS
-               if (m["price"].get(s) or 0) >= config.DAILY_MIN_LEG]
+    options = [(i, s, m["price"][s], m["probs"][s]) for i, m in enumerate(matches) for s in m["price"]
+               if (m["price"][s] or 0) >= config.DAILY_MIN_LEG]
     for low, high in config.DAILY_ODDS:
         found = []
         for n in range(1, config.DAILY_MAX_LEGS + 1):
@@ -45,7 +45,11 @@ def make_coupons(picks: list[dict]) -> list[list[dict]]:
 
 
 def leg_status(sel: str, hg: float, ag: float) -> str:
-    won = {"h": hg > ag, "d": hg == ag, "a": hg < ag, "o": hg + ag > 2.5, "u": hg + ag < 2.5}[sel]
+    if sel[1:].isdigit():  # linia goli, np. o15 = powyżej 1.5
+        won = (hg + ag > int(sel[1:]) / 10) == (sel[0] == "o")
+    else:
+        won = {"h": hg > ag, "d": hg == ag, "a": hg < ag, "o": hg + ag > 2.5, "u": hg + ag < 2.5,
+               "hd": hg >= ag, "da": hg <= ag, "ha": hg != ag, "by": hg > 0 and ag > 0, "bn": hg == 0 or ag == 0}[sel]
     return "won" if won else "lost"
 
 

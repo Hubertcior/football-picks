@@ -57,11 +57,17 @@ Profil gracza i profil AI wyglądają tak samo: forma, saldo, trafienia dzień p
 
 Przełącznik nad meczami wybiera tryb: **Liga (punkty)** albo **Prywatnie (zł)**.
 
+## Typy do wyboru
+
+- Wynik meczu i gole powyżej/poniżej 2,5: prawdziwe kursy z The Odds API.
+- Podwójna szansa: wyliczona z prawdziwych kursów 1X2.
+- Gole z przesuwaną linią 0,5–5,5 oraz „obie drużyny strzelą”: **kurs modelu**, z marżą 6%. Nie zużywają kredytów API, ale nie są to kursy bukmachera.
+
 ## Kupon AI na dziś
 
 Codziennie rano model układa jeden kupon z dzisiejszych meczów: 1–3 typy o łącznym kursie około 2,0 i największej szansie trafienia. Prowadzi do niego przycisk na górze strony, a „Kopiuj kupon” przenosi typy na własny kupon (tak samo działa przy kuponach innych graczy). W lidze stawia go konto Model.
 
-W backteście (sezony 2023/24–2025/26) trafiał w 53,5% z 540 dni, z ROI +2,7%. Przedział 95% (od −5,4% do +10,7%) obejmuje zero, więc **to nie dowodzi przewagi nad bukmacherem**.
+W backteście (sezony 2023/24–2025/26) trafiał w 51,3% z 548 dni, z ROI -2,7%. Przedział 95% (od −10,7% do +5,4%) obejmuje zero, więc **nie ma dowodu przewagi nad bukmacherem**.
 
 ## Na telefonie jak aplikacja
 

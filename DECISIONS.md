@@ -37,6 +37,12 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Profil AI jest publiczny (`docs/data/model.json`)**, bo zakładka Model działa bez logowania. Profile graczy widzi tylko liga.
 - **Trafione są niebieskie i w górę, przegrane czerwone i w dół.** Zielony z czerwonym myli się przy daltonizmie.
 
+## Dodatkowe typy na gole
+- **Kursy liczy model, bo pobieranie ich kosztowałoby kredyty za każdy mecz** (ok. 185 meczów miesięcznie razy liczba rynków; mamy 500 kredytów).
+- **Rozkład wyników jest dopasowany do szans modelu na 1, X, 2 i powyżej 2.5**, więc typy w meczu są ze sobą zgodne. Na sezonach 2023–2025 powyżej 1.5: przewidziane 77,6%, było 77,6%; powyżej 3.5: 32,4% i 31,6%; obie strzelą: 52,8% i 54,9%.
+- **Kupon AI też z nich korzysta.** Różnica wobec wersji bez nich mieści się w przypadku (2023–2025: ROI -2,7% wobec +2,7%, przedziały po ok. ±8 punktów).
+- **Kolejność wdrożenia: migracja bazy, serwer, strona.** Bez migracji zapis kuponu AI z nowym typem by się nie udał. Strona pokazuje nowe typy w lidze dopiero, gdy serwer je obsługuje (`extra` w `/api/me`).
+
 ## Kupon AI na dziś
 - **1–3 typy z różnych meczów, łączny kurs 1,85–2,20, największa szansa trafienia.** Gdy nic nie pasuje, zakres to 1,60–2,60. Typy z kursem poniżej 1,25 odpadają.
 - **Kupon bywa singlem.** Wymuszenie co najmniej 2 typów dało na sezonach 2017–2022 ROI -13%, a wersja 1–3 typy około -1%.

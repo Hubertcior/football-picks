@@ -5,7 +5,7 @@ from datetime import date
 import numpy as np
 import pandas as pd
 
-from . import config, features, history
+from . import config, features, goals, history
 from .model import VARIANTS, Models, is_over, outcome, usable
 from .selection import best_pick, daily_coupon, leg_status, make_coupons, payout
 
@@ -55,7 +55,7 @@ def daily_coupons(df: pd.DataFrame, p: pd.DataFrame) -> dict:
     """Jeden kupon dziennie o kursie około 2.0, tak jak konto Model w lidze."""
     bets = []
     for _, day in df.join(p).groupby("date", sort=True):
-        legs = daily_coupon([r | {"price": {k: r[f"odds_{k}"] for k in "hdaou"}, "probs": {k: r[f"p_{k}"] for k in "hdaou"}}
+        legs = daily_coupon([goals.extend(r | {"price": {k: r[f"odds_{k}"] for k in "hdaou"}, "probs": {k: r[f"p_{k}"] for k in "hdaou"}, "source": {}})
                              for r in day.to_dict("records")])
         if legs:
             paid = payout(config.STAKE, [(leg_status(s, m["hg"], m["ag"]), m["price"][s]) for m, s in legs])[1]

@@ -40,6 +40,9 @@ OFFER_HOURS = 7 * 24     # mecze, które użytkownik może sam obstawić na stro
 SUGGEST_MIN_ODDS = 1.5   # niższe kursy to zwykle oczywisty faworyt
 RESULTS_DAYS = 200       # wyniki udostępniane stronie do rozliczania kuponów użytkownika
 
+MODEL_MARGIN = 0.06      # marża kursów liczonych przez model, podobna do bukmacherskiej
+MIN_EXTRA_ODDS, MAX_EXTRA_ODDS = 1.03, 30.0
+
 DAILY_ODDS = ((1.85, 2.2), (1.6, 2.6))  # łączny kurs kuponu dnia; drugi zakres tylko, gdy w pierwszym nic nie ma
 DAILY_MIN_LEG = 1.25     # bez groszowych kursów w kuponie dnia
 DAILY_MAX_LEGS = 3

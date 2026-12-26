@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
-from . import config, features, history, odds_api, report, scores, store
+from . import config, features, goals, history, odds_api, report, scores, store
 from .model import Models, usable
 from .selection import best_pick, make_coupons
 from .settle import settle
@@ -105,7 +105,7 @@ def run(now: datetime | None = None) -> int:
         with config.UNMAPPED_PATH.open("a", encoding="utf-8") as f:
             f.writelines(f"{today} {m}\n" for m in missing)
 
-    matches = analyse(hist, fixtures)
+    matches = [goals.extend(m) for m in analyse(hist, fixtures)]
     today_count = sum(odds_api.in_window(odds_api.parse_time(f["kickoff"]), now) for f in fixtures)
     if store.has_coupons(db, today.isoformat()):
         print("Kupony na dziś już istnieją; nic nie dopisuję.")

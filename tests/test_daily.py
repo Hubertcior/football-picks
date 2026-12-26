@@ -157,7 +157,7 @@ def test_oferta_na_7_dni_nie_zmienia_typow_modelu(world):
     assert len(world["json"]()["coupons"]) == 1                          # model typuje tylko najbliższą dobę
     assert world["json"]()["fixtures"] == 1
     m = offers["matches"][0]
-    assert set(m["picks"]) == set("hdaou") and m["best"] == "h"
+    assert set(m["picks"]) >= set("hdaou") | {"hd", "o15", "by"} and m["best"] == "h"
     assert world["results"]()[-1][0] == "E0"
 
 

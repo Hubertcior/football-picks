@@ -84,3 +84,26 @@ def test_kupon_dnia():
     assert pick(single, m(a=(1.4, .75))) == [(0, "o"), (1, "a")]             # 1.96 z szansą 52,5% bije singla
     assert pick(m(h=(1.1, .9)), m(h=(1.8, .55))) == [(1, "h")]               # szerszy zakres, bez groszowego kursu
     assert daily_coupon([]) == [] and pick(m(h=(1.2, .8), a=(9., .1))) == []
+
+
+def test_dodatkowe_typy_sa_zgodne_z_modelem():
+    from picks import goals
+    base = {"h": .45, "d": .27, "a": .28, "o": .52, "u": .48}
+    p = goals.probabilities(base)
+    assert p["hd"] == pytest.approx(.72) and p["by"] + p["bn"] == pytest.approx(1)
+    assert p["o05"] > p["o15"] > base["o"] > p["o35"] > p["o45"] > p["o55"] > 0
+    grid = goals.score_grid(base)                                            # rozkład wyników odtwarza model
+    assert sum(grid[h, a] for h in range(11) for a in range(11) if h > a) == pytest.approx(.45, abs=1e-3)
+    assert sum(grid[h, a] for h in range(11) for a in range(11) if h + a > 2.5) == pytest.approx(.52, abs=1e-3)
+    m = goals.extend({"probs": base, "price": {"h": 2.1, "d": 3.4, "a": 3.6, "o": 1.9, "u": 1.95}, "source": {}})
+    assert m["price"]["hd"] == pytest.approx(1 / (1 / 2.1 + 1 / 3.4), abs=.01)
+    assert m["price"]["by"] == pytest.approx(1 / (1.06 * p["by"]), abs=.01) and m["source"]["by"] == "kurs modelu"
+    assert m["price"]["h"] == 2.1 and min(m["price"].values()) >= 1.03
+
+
+def test_rozliczanie_dodatkowych_typow():
+    from picks.selection import leg_status
+    won = lambda h, a: {s for s in ("o05", "u05", "o15", "u15", "o35", "u35", "hd", "da", "ha", "by", "bn") if leg_status(s, h, a) == "won"}
+    assert won(0, 0) == {"u05", "u15", "u35", "hd", "da", "bn"}
+    assert won(2, 0) == {"o05", "o15", "u35", "hd", "ha", "bn"}
+    assert won(1, 3) == {"o05", "o15", "o35", "da", "ha", "by"}

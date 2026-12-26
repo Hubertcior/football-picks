@@ -55,6 +55,7 @@ def place_daily(conn, legs: list[dict]) -> int:
 
 def settle(conn, results, now: datetime) -> int:
     """Te same reguły co w kuponach modelu. Ponowne uruchomienie niczego nie zmienia."""
+    from picks.selection import leg_status
     from picks.settle import leg_result
     for m in conn.execute("select * from liga.matches where status = 'open' and kickoff <= now()").fetchall():
         leg = {"league": m["league"], "home": m["home"], "away": m["away"], "match_date": m["match_date"].isoformat(), "selection": "h"}
@@ -65,11 +66,8 @@ def settle(conn, results, now: datetime) -> int:
         hg, ag = map(int, score.split(":")) if score else (0, 0)
         conn.execute("update liga.matches set status = %s, score = %s where id = %s",
                      ("finished" if score else "void", score, m["id"]))
-        conn.execute(
-            """update liga.picks set status = case when %(void)s then 'void' when sel = any(%(won)s) then 'won' else 'lost' end
-               where match_id = %(id)s and status = 'open'""",
-            {"void": score is None, "id": m["id"],
-             "won": [w for w, ok in {"h": hg > ag, "d": hg == ag, "a": hg < ag, "o": hg + ag > 2.5, "u": hg + ag < 2.5}.items() if ok]})
+        for p in conn.execute("select id, sel from liga.picks where match_id = %s and status = 'open'", (m["id"],)).fetchall():
+            conn.execute("update liga.picks set status = %s where id = %s", (leg_status(p["sel"], hg, ag) if score else "void", p["id"]))
     # jedna przegrana kończy kupon; zwrócony mecz ma kurs 1
     return conn.execute(
         """update liga.coupons c set status = r.status,
