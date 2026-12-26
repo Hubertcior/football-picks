@@ -2,7 +2,7 @@
 
 Codzienne typy na mecze pięciu najlepszych lig (Anglia, Hiszpania, Włochy, Niemcy, Francja). **Kupony są wyłącznie wirtualne**: program nie loguje się do bukmachera i nie stawia pieniędzy.
 
-**Strona:** ADRES_STRONY
+**Strona:** https://hubertcior.github.io/football-picks/
 
 ## Czy model ma przewagę?
 
