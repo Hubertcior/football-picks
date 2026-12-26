@@ -41,6 +41,7 @@ jobs:
         continue-on-error: true # zapis i strona mają powstać nawet przy błędzie kursów
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          OPENBLAS_NUM_THREADS: "1" # liczymy w 5 procesach; dodatkowe wątki tylko by przeszkadzały
         run: python -m picks run
       - name: Zapisz bazę do repo
         run: |
