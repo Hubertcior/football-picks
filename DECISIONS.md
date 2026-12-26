@@ -36,6 +36,15 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Kursy na 7 dni kosztują do 10 kredytów dziennie**, czyli do 310 miesięcznie z limitu 500.
 - **Rozliczanie, zwroty i podatek działają jak w kuponach modelu.** Jeden typ na mecz w kuponie.
 
+## Liga znajomych
+- **Strona zostaje na GitHub Pages, a serwer FastAPI działa osobno na Vercel.** Hasła obsługuje Supabase Auth; nasz serwer ich nie zapisuje.
+- **Blokady po rozpoczęciu meczu pilnuje wyzwalacz w bazie**, według jej zegara. Kurs też wstawia baza, więc przeglądarka nie może go podmienić.
+- **Jeden typ na rynek:** w meczu można mieć osobno 1X2 i gole. Zmiana typu bierze bieżący kurs.
+- **Tydzień liczy się od poniedziałku, sezon od 1 lipca**, według daty meczu i czasu polskiego.
+- **Konto Model typuje każdy mecz z najbliższej doby podpowiedzią ze strony**, a nie rzadkimi typami z przewagą 1.05. Inaczej prawie nigdy nie miałoby 20 typów. W backteście taka zasada dała ROI -3,5%.
+- **Gracze nie widzą cudzych typów**, tylko wyniki w rankingu.
+- **Kody zaproszeń są w bazie tylko jako skrót SHA-256**, a tabele są zamknięte dla przeglądarki.
+
 ## Podatek
 - Zgodnie ze specyfikacją ROI jest liczone bez podatku 12% od stawki.
 - 10% jest potrącane od wygranej powyżej 2280 zł. Przy stawce 100 zł i kursach do 2.2 ten próg nie jest osiągany, ale reguła jest zaimplementowana i przetestowana.

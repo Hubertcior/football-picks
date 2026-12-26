@@ -53,6 +53,16 @@ W zakładce **Obstaw** są mecze na 7 dni do przodu. Przy każdym widać jeden n
 - Rozliczają się przy otwarciu strony, gdy automat pobierze wyniki.
 - Kupon można anulować, dopóki nie zaczął się pierwszy mecz.
 
+## Liga znajomych
+
+Zakładka **Liga** to konta i ranking. Każdy typ (1X2 albo gole 2.5) ma stawkę 1 punktu. Nie ma pieniędzy, wpłat ani nagród.
+
+- Konto zakłada się tylko z jednorazowym linkiem, ważnym 7 dni. Tworzy go administrator w „Zaproś znajomego”.
+- Kurs zapisuje serwer w chwili dodania typu. Po rozpoczęciu meczu typu nie da się dodać, zmienić ani usunąć.
+- Wyniki rozlicza codzienny automat. Ranking ma filtr tydzień/sezon, a ROI jest liczone od 20 rozliczonych typów.
+- Serwer: `liga/server.py` (FastAPI na Vercel). Baza i logowanie: Supabase. Schemat: `supabase/migrations/`.
+- Testy: `python -m pytest liga/tests` z adresem **pustej, testowej** bazy w `LIGA_TEST_DB` (testy kasują schemat `liga`).
+
 ## Jak to działa
 
 1. **Wyniki** z football-data.co.uk rozliczają otwarte kupony.
@@ -77,6 +87,7 @@ W zakładce **Obstaw** są mecze na 7 dni do przodu. Przy każdym widać jeden n
 - Backtest używa średnich kursów rynkowych, a typy 1X2 na żywo kursu Betclic, więc wyniki nie będą w pełni porównywalne.
 - Wyniki pojawiają się z opóźnieniem do kilku dni.
 - Mecz bez kompletu kursów jest pomijany.
+- Liga nie ma odzyskiwania hasła przez e-mail ani usuwania konta na stronie. Robi to administrator w panelu Supabase.
 - Model nie zna kontuzji ani składów.
 - Stan na 26.12.2026: workflow sprawdzono ręcznie, ale przebieg z harmonogramu jeszcze się nie odbył. Nie powstał też żaden prawdziwy kupon, więc zapis i rozliczanie kuponów sprawdziły tylko testy na sztucznych danych.
 

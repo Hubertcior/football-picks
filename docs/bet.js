@@ -2,7 +2,6 @@
 // Zakładka „Obstaw”: wybór typów, wirtualna stawka i kupony zapisane w tej przeglądarce.
 const Bet = (() => {
   const KEY = "football-picks:kupony:v1";
-  const NAMES = { h: "1", d: "X", a: "2", o: "powyżej 2,5", u: "poniżej 2,5" };
   let offers, results, mine = [], slip = [], tab = "mecze", league = "all", stakeText = "", message = "", open = false;
 
   const read = () => { const v = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(v) ? v : []; };
@@ -10,9 +9,8 @@ const Bet = (() => {
     try { localStorage.setItem(KEY, JSON.stringify(next)); mine = next; return true; }
     catch (e) { console.error(e); message = "Przeglądarka nie pozwala zapisać kuponu (np. tryb prywatny)."; return false; }
   }
-  const label = (l) => (l.sel === "h" ? `Wygra ${l.home}` : l.sel === "a" ? `Wygra ${l.away}` : l.sel === "d" ? "Remis" : `Gole ${NAMES[l.sel]}`);
+  const label = (l) => pickLabel(l, l.sel);
   const started = (x) => new Date(x.kickoff) <= new Date();
-  const button = (text, onclick, attrs = {}) => { const b = el("button", { type: "button", ...attrs }, text); b.onclick = onclick; return b; };
 
   function pickButton(m, sel, best) {
     const p = m.picks[sel], leg = { id: m.id, league: m.league, home: m.home, away: m.away, date: m.date, kickoff: m.kickoff, sel, odds: p.odds, prob: p.prob, status: "open", score: null };
@@ -23,11 +21,10 @@ const Bet = (() => {
     return b;
   }
 
-  const notice = () => el("div", { class: "warn", role: "status" }, message);
   const expanded = new Set();
   function match(m) {
     const more = el("details", expanded.has(m.id) ? { open: "" } : {}, el("summary", {}, "Inne typy"),
-      el("div", { class: "bets" }, Object.keys(NAMES).filter((s) => s !== m.best).map((s) => pickButton(m, s, false))));
+      el("div", { class: "bets" }, ["h", "d", "a", "o", "u"].filter((s) => s !== m.best).map((s) => pickButton(m, s, false))));
     more.ontoggle = () => (more.open ? expanded.add(m.id) : expanded.delete(m.id));
     return el("article", { class: "card" }, el("div", { class: "match" }, `${m.home} – ${m.away}`),
       el("div", { class: "muted" }, `${m.league_name} · ${time(m.kickoff, { hour: "2-digit", minute: "2-digit" })}`),
@@ -68,7 +65,7 @@ const Bet = (() => {
       open ? el("div", { class: "slip-body" },
         slip.map((l) => el("div", { class: "leg pick" }, el("span", {}, el("strong", {}, label(l)), el("div", { class: "muted" }, `${l.home} – ${l.away}`)),
           el("span", { class: "right" }, el("b", {}, num(l.odds)), button("Usuń", () => { slip = Coupon.toggle(slip, l); render("slip"); }, { "aria-label": `Usuń ${l.home} – ${l.away}` })))),
-        message ? notice() : null, form) : null);
+        message ? notice(message) : null, form) : null);
   }
 
   function myCoupon(c) {
@@ -91,7 +88,7 @@ const Bet = (() => {
     const leagues = [...new Map(all.map((m) => [m.league, m.league_name]))];
     if (!leagues.some(([k]) => k === league)) league = "all";
     const list = all.filter((m) => league === "all" || m.league === league);
-    const dayOf = (m) => new Date(m.kickoff).toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
+    const dayOf = (m) => localDay(m.kickoff);
     return [
       el("div", { class: "filters" }, [["all", "Wszystkie"], ...leagues].map(([k, name]) => button(name, () => { league = k; render("lg-" + k); }, { "aria-pressed": String(league === k), "data-key": "lg-" + k }))),
       ...[...new Set(list.map(dayOf))].flatMap((d) => [el("h2", {}, day(d)), el("div", { class: "cards" }, list.filter((m) => dayOf(m) === d).map(match))]),
@@ -117,7 +114,7 @@ const Bet = (() => {
     root.replaceChildren(...[
       el("div", { class: "filters" }, button("Mecze", () => { tab = "mecze"; message = ""; render("t1"); }, { "aria-pressed": String(tab === "mecze"), "data-key": "t1" }),
         button(`Moje kupony (${mine.length})`, () => { tab = "moje"; message = ""; render("t2"); }, { "aria-pressed": String(tab === "moje"), "data-key": "t2" })),
-      message && !(open && slip.length) ? notice() : null,
+      message && !(open && slip.length) ? notice(message) : null,
       ...(tab === "mecze" ? matchesView() : mineView()), slipPanel()].filter(Boolean));
     if (focus) [...root.querySelectorAll("[data-key]")].find((n) => n.dataset.key === focus)?.focus({ preventScroll: focus !== "stake" });
   }

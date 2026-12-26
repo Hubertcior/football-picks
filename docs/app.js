@@ -1,6 +1,6 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-const VIEWS = ["dzis", "obstaw", "historia", "statystyki", "backtest"];
+const VIEWS = ["dzis", "obstaw", "liga", "historia", "statystyki", "backtest"];
 const STATUS = { won: "wygrana", lost: "przegrana", open: "w grze", void: "zwrot" };
 
 // Element DOM z tekstem wstawianym bezpiecznie (nigdy przez innerHTML).
@@ -17,6 +17,10 @@ const pln = (x, sign = false) => (sign && x > 0 ? "+" : "") + num(x, 0) + " zł"
 const time = (iso, opts) => new Date(iso).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", ...opts });
 const day = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });
 const status = (s) => el("span", { class: "status " + s }, STATUS[s]);
+const button = (text, onclick, attrs = {}) => { const b = el("button", { type: "button", ...attrs }, text); b.onclick = onclick; return b; };
+const notice = (text) => el("div", { class: "warn", role: "status" }, text);
+const localDay = (iso) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
+const pickLabel = (m, sel) => ({ h: `Wygra ${m.home}`, d: "Remis", a: `Wygra ${m.away}`, o: "Gole powyżej 2,5", u: "Gole poniżej 2,5" })[sel];
 const empty = (title, text) => el("div", { class: "empty" }, el("strong", {}, title), el("p", { class: "muted" }, text));
 
 function coupon(c) {
@@ -161,7 +165,7 @@ function renderBacktest(b) {
 }
 
 function route() {
-  const view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "dzis";
+  const name = location.hash.slice(1).split("/")[0], view = VIEWS.includes(name) ? name : "dzis"; // „#liga/KOD” to zaproszenie
   for (const v of VIEWS) $("view-" + v).hidden = v !== view;
   for (const a of document.querySelectorAll("nav a")) a.hash === "#" + view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   scrollTo(0, 0);

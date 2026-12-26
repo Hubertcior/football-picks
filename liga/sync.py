@@ -1,0 +1,92 @@
+"""Codzienna synchronizacja z automatu: mecze i kursy, wyniki, rozliczenia, typy modelu.
+
+python -m liga.sync            pełna synchronizacja
+python -m liga.sync invite     zaproszenie dla administratora
+"""
+import json
+import os
+import sys
+from datetime import datetime, timezone
+
+import psycopg
+from psycopg.rows import dict_row
+
+from picks import config
+from picks.odds_api import load_env
+
+MODEL = "00000000-0000-4000-8000-000000000001"
+
+
+def connect():
+    return psycopg.connect(os.environ["LIGA_DATABASE_URL"], row_factory=dict_row, prepare_threshold=None, connect_timeout=15)
+
+
+def upsert_matches(conn, offers: dict) -> int:
+    """Kursów i godziny meczu, który już się zaczął, nie zmieniamy."""
+    for m in offers["matches"]:
+        conn.execute(
+            """insert into liga.matches (id, league, league_name, home, away, match_date, kickoff, odds, probs, best, odds_at)
+               values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+               on conflict (id) do update set kickoff = excluded.kickoff, odds = excluded.odds, probs = excluded.probs,
+                 best = excluded.best, odds_at = excluded.odds_at
+               where liga.matches.status = 'open' and liga.matches.kickoff > now()""",
+            (m["id"], m["league"], m["league_name"], m["home"], m["away"], m["date"], m["kickoff"],
+             json.dumps({s: round(p["odds"], 2) for s, p in m["picks"].items()}),
+             json.dumps({s: p["prob"] for s, p in m["picks"].items()}), m["best"], offers["fetched_at"]))
+    return len(offers["matches"])
+
+
+def add_model_picks(conn) -> int:
+    """Model typuje każdy mecz z najbliższej doby podpowiedzią ze strony. Gotowych typów nie zmienia."""
+    return conn.execute(
+        """insert into liga.picks (player_id, match_id, sel, odds)
+           select %s, id, best, 2 from liga.matches m
+           where status = 'open' and kickoff > now() and kickoff <= now() + make_interval(hours => %s)
+             and not exists (select 1 from liga.picks p where p.match_id = m.id and p.player_id = %s)
+           on conflict do nothing""", (MODEL, config.WINDOW_HOURS, MODEL)).rowcount
+
+
+def settle(conn, results, now: datetime) -> int:
+    """Te same reguły co w kuponach modelu. Ponowne uruchomienie niczego nie zmienia."""
+    from picks.settle import leg_result
+    count = 0
+    for m in conn.execute("select * from liga.matches where status = 'open' and kickoff <= now()").fetchall():
+        leg = {"league": m["league"], "home": m["home"], "away": m["away"], "match_date": m["match_date"].isoformat(), "selection": "h"}
+        found = leg_result(leg, results, now)
+        if not found:
+            continue
+        score = found[1]
+        hg, ag = map(int, score.split(":")) if score else (0, 0)
+        conn.execute("update liga.matches set status = %s, score = %s where id = %s",
+                     ("finished" if score else "void", score, m["id"]))
+        count += conn.execute(
+            """update liga.picks set
+                 status = case when %(void)s then 'void' when sel = any(%(won)s) then 'won' else 'lost' end,
+                 profit = case when %(void)s then 0 when sel = any(%(won)s) then odds - 1 else -1 end
+               where match_id = %(id)s and status = 'open'""",
+            {"void": score is None, "id": m["id"],
+             "won": [w for w, ok in {"h": hg > ag, "d": hg == ag, "a": hg < ag, "o": hg + ag > 2.5, "u": hg + ag < 2.5}.items() if ok]}
+        ).rowcount
+    return count
+
+
+def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    load_env()
+    if "invite" in sys.argv:
+        from .server import create_invite
+        with connect() as conn:
+            print(create_invite(conn, makes_admin=True))
+        return 0
+    from picks import history
+    offers = json.loads((config.WEB_DATA / "offers.json").read_text(encoding="utf-8"))
+    with connect() as conn:
+        n = upsert_matches(conn, offers)
+        settled = settle(conn, history.load(), datetime.now(timezone.utc))
+        model = add_model_picks(conn)
+    print(f"Liga: meczów {n}, rozliczonych typów {settled}, nowych typów modelu {model}")  # bez nicków: log jest publiczny
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
