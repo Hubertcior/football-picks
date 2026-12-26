@@ -50,10 +50,16 @@ Klucz do The Odds API musi być w pliku `.env` jako `ODDS_API_KEY=...`. Przed r�
 
 - **Mecze**: mecze do obstawienia i pasek kuponu.
 - **Moje kupony**: postawione kupony, edycja i anulowanie.
-- **Ranking**: wyniki ligi, zaproszenia i wylogowanie.
-- **Model**: typy modelu na dziś, historia, statystyki i backtest.
+- **Ranking**: tabela ligi, kupony wszystkich graczy (dziś, jutro, wszystkie), profile, zaproszenia i wylogowanie.
+- **Model**: kupon AI na dziś, typy z przewagą, historia, statystyki i backtest.
 
 Przełącznik nad meczami wybiera tryb: **Liga (punkty)** albo **Prywatnie (zł)**.
+
+## Kupon AI na dziś
+
+Codziennie rano model układa jeden kupon z dzisiejszych meczów: 1–3 typy o łącznym kursie około 2,0 i największej szansie trafienia. Prowadzi do niego przycisk na górze strony, a „Postaw to samo” kopiuje go na własny kupon. W lidze stawia go konto Model.
+
+W backteście (sezony 2023/24–2025/26) trafiał w 53,5% z 540 dni, z ROI +2,7%. Przedział 95% (od −5,4% do +10,7%) obejmuje zero, więc **to nie dowodzi przewagi nad bukmacherem**.
 
 ## Na telefonie jak aplikacja
 
@@ -84,7 +90,7 @@ Tryb **Liga** wymaga konta i liczy się do rankingu. Typy łączy się w kupon i
 
 1. **Wyniki** z football-data.co.uk rozliczają otwarte kupony.
 2. **Kursy** z The Odds API są pobierane raz dziennie i tylko dla lig, które grają.
-3. **Model** łączy kursy, Dixon-Coles, Elo i formę, a potem kalibruje prawdopodobieństwa.
+3. **Model** łączy kursy, Dixon-Coles, Elo i formę, a prawdopodobieństwa kalibruje. Uczy się na meczach od 2011 roku.
 4. **Typ powstaje**, gdy kurs mieści się w 1.8–2.2, a prawdopodobieństwo × kurs przekracza 1.05.
 5. **Zapis** trafia do `data/picks.sqlite`, `raport.md` i na stronę.
 

@@ -37,18 +37,18 @@ def upsert_matches(conn, offers: dict) -> int:
     return len(offers["matches"])
 
 
-def add_model_picks(conn) -> int:
-    """Model stawia pojedynczy kupon na każdy mecz z najbliższej doby (podpowiedź ze strony). Gotowych nie zmienia."""
-    todo = conn.execute(
-        """select id, best from liga.matches m
-           where status = 'open' and kickoff > now() + interval '1 minute' and kickoff <= now() + make_interval(hours => %s)
-             and not exists (select 1 from liga.picks p join liga.coupons c on c.id = p.coupon_id
-                             where p.match_id = m.id and c.player_id = %s)""", (config.WINDOW_HOURS, MODEL)).fetchall()
-    for m in todo:
-        c = conn.execute("insert into liga.coupons (player_id, signature) values (%s, %s) returning id",
-                         (MODEL, f"{m['id']}:{m['best']}")).fetchone()
-        conn.execute("insert into liga.picks (coupon_id, match_id, sel, odds) values (%s, %s, %s, 2)", (c["id"], m["id"], m["best"]))
-    return len(todo)
+def place_daily(conn, legs: list[dict]) -> int:
+    """Konto Model stawia kupon dnia ze strony. Powtórka i kupon z rozpoczętym meczem niczego nie dodają."""
+    ids = [x["id"] for x in legs]
+    ready = conn.execute("select count(*) as n from liga.matches where id = any(%s) and status = 'open' "
+                         "and kickoff > now() + interval '1 minute'", (ids,)).fetchone()["n"]
+    if not legs or ready < len(legs):
+        return 0
+    c = conn.execute("insert into liga.coupons (player_id, signature) values (%s, %s) on conflict do nothing returning id",
+                     (MODEL, " + ".join(sorted(f"{x['id']}:{x['sel']}" for x in legs)))).fetchone()
+    for x in legs if c else []:
+        conn.execute("insert into liga.picks (coupon_id, match_id, sel, odds) values (%s, %s, %s, 2)", (c["id"], x["id"], x["sel"]))
+    return int(c is not None)
 
 
 def settle(conn, results, now: datetime) -> int:
@@ -93,7 +93,7 @@ def main() -> int:
     with connect() as conn:
         n = 0 if night else upsert_matches(conn, offers)
         settled = settle(conn, scores.with_scores(history.load()), datetime.now(timezone.utc))
-        model = 0 if night else add_model_picks(conn)
+        model = 0 if night else place_daily(conn, json.loads((config.WEB_DATA / "kupon.json").read_text(encoding="utf-8"))["legs"])
     print(f"Liga: meczów {n}, rozliczonych kuponów {settled}, nowych kuponów modelu {model}")  # bez nicków: log jest publiczny
     return 0
 

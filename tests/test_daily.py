@@ -222,3 +222,16 @@ def test_blad_wynikow_nie_blokuje_strony(world, monkeypatch):
     monkeypatch.setattr(odds_api, "_get", boom)
     assert daily.night(NOW + timedelta(hours=16)) == 1
     assert "HTTP 500" in world["json"]()["warnings"][0]
+
+
+def test_kupon_ai_jest_na_dzis_i_nie_zmienia_sie(world, tmp_path):
+    read = lambda: json.loads((tmp_path / "web" / "kupon.json").read_text(encoding="utf-8"))
+    daily.run(NOW)
+    assert read() == {"day": "2026-09-01", "legs": []}
+    world["events"] = [event("E07", "E00"), event("E06", "E01", hours=20)]   # drugi mecz jest już 2 września w Polsce
+    daily.run(NOW)
+    first = read()
+    assert [x["id"] for x in first["legs"]] == ["E0|2026-09-01|E07|E00"]
+    world["events"] = [event("E07", "E00", price=1.95), event("E05", "E02")]
+    daily.run(NOW + timedelta(hours=2))
+    assert read() == first

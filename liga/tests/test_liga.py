@@ -143,7 +143,7 @@ def test_dostep_wymaga_waznego_tokenu_i_konta_w_lidze(api, conn):
     bad = ["", "Bearer", "Bearer abc", "Bearer " + token(uid, OTHER), "Bearer " + token(uid, exp=time.time() - 5),
            "Bearer " + token(uid, aud="anon"), "Bearer " + token(uid, iss="https://zly.invalid"),
            "Bearer " + jwt.encode({"sub": str(uid), "aud": "authenticated", "exp": time.time() + 99}, None, algorithm="none")]
-    for path in ("me", "matches", "coupons", "ranking"):
+    for path in ("me", "matches", "coupons", "ranking", "feed", f"players/{uuid.uuid4()}"):
         for value in bad:
             assert api.get(f"/api/{path}", headers={"Authorization": value}).status_code == 401, (path, value[:20])
         assert api.get(f"/api/{path}").status_code == 401
@@ -262,6 +262,29 @@ def test_migracja_zachowuje_dotychczasowe_typy(conn):
     assert sorted(rows, key=str) == sorted([(uid, "m1", "h", 2.1), (uid, "m1", "o", 1.9), (uid, "m2", "d", 3.4)], key=str)
 
 
+def test_kupony_graczy_i_profil(api, conn):
+    a, ua = player(conn)
+    b, ub = player(conn, "Bob")
+    noon = datetime.combine(datetime.now(server.WARSAW).date(), datetime.min.time(), server.WARSAW).replace(hour=12)
+    for i, mid in enumerate(("dzis", "jutro", "potem")):
+        match(conn, mid)
+    put(api, a, leg("h", "dzis"), leg("h", "potem")), put(api, b, leg("o", "jutro")), put(api, b, leg("d", "potem"))
+    for i, mid in enumerate(("dzis", "jutro", "potem")):
+        conn.execute("update liga.matches set kickoff = %s where id = %s", (noon + timedelta(days=i), mid))
+    feed = lambda when: [(c["nick"], [x["id"] for x in c["legs"]]) for c in api.get(f"/api/feed?when={when}", headers=a).json()]
+    assert feed("today") == [("Ala", ["dzis", "potem"])]                     # cały kupon, nie tylko dzisiejszy mecz
+    assert feed("tomorrow") == [("Bob", ["jutro"])] and len(feed("all")) == 3
+    conn.execute("update liga.coupons set status = 'won', profit = 2.4 where signature = 'potem:d'")
+    r = api.get(f"/api/players/{ub}", headers=a)
+    p = r.json()
+    assert (p["nick"], p["open"], p["won"], p["settled"], p["profit"], p["best"], p["me"], len(p["coupons"])) == ("Bob", 1, 1, 1, 2.4, 2.4, False, 2)
+    assert "is_admin" not in r.text and "email" not in r.text
+    assert api.get(f"/api/players/{ua}", headers=a).json()["me"]
+    assert api.get(f"/api/players/{uuid.uuid4()}", headers=a).status_code == 404
+    assert api.get("/api/players/zly", headers=a).status_code == 422
+    assert edit(api, a, p["coupons"][0]["id"], leg("h", "jutro")).status_code == 404  # widać, ale nie da się zmienić
+
+
 # --- rozliczenia ---
 def results(*rows):
     df = pd.DataFrame(rows, columns=["date", "home", "away", "hg", "ag"])
@@ -315,13 +338,15 @@ def test_synchronizacja_i_typy_modelu(api, conn):
              "picks": {s: {"odds": price, "prob": .5} for s in "hdaou"}} for i, x in (("m1", hrs), ("m9", 90))]}
     with dict_conn() as c:
         sync.upsert_matches(c, offers(1.8))
-        assert sync.add_model_picks(c) == 1                                 # tylko najbliższa doba
+        assert sync.place_daily(c, [{"id": "m1", "sel": "o"}, {"id": "m9", "sel": "h"}]) == 1
     with dict_conn() as c:
         sync.upsert_matches(c, offers(1.7))
-        assert sync.add_model_picks(c) == 0
-    assert float(conn.execute("select odds from liga.picks").fetchone()[0]) == 1.8
+        assert sync.place_daily(c, [{"id": "m9", "sel": "h"}, {"id": "m1", "sel": "o"}]) == 0  # powtórka
+        assert sync.place_daily(c, []) == 0
+    assert [float(x[0]) for x in conn.execute("select odds from liga.picks").fetchall()] == [1.8, 1.8]
     start(conn)
     with dict_conn() as c:
+        assert sync.place_daily(c, [{"id": "m1", "sel": "h"}, {"id": "m9", "sel": "h"}]) == 0  # mecz już trwa
         sync.upsert_matches(c, offers(9))                                   # rozpoczętego meczu nie da się „odblokować”
     assert [m["id"] for m in api.get("/api/matches", headers=h).json()] == ["m9"]
 
@@ -351,7 +376,7 @@ def test_ranking(api, conn):
     assert season["Bob"]["settled"] == 3 and not season["Bob"]["roi_ranked"] and season["Bob"]["profit"] == pytest.approx(3.3)
     weekly = {p["nick"]: p for p in api.get("/api/ranking?period=week", headers=a).json()["players"]}
     assert weekly["Ala"]["settled"] == 0 and weekly["Ala"]["roi"] is None and weekly["Bob"]["settled"] == 3
-    assert "id" not in season["Ala"] and "example.com" not in api.get("/api/ranking", headers=a).text
+    assert "is_admin" not in season["Ala"] and "example.com" not in api.get("/api/ranking", headers=a).text
 
 
 def test_granice_okresow():

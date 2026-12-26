@@ -38,8 +38,9 @@ function coupon(c) {
 function renderToday(d) {
   const list = d.coupons.filter((c) => c.date === d.today);
   $("view-dzis").replaceChildren(
-    el("h2", {}, `Kupony modelu na ${day(d.today)}`),
-    el("p", { class: "muted" }, `Kuponów modelu łącznie: ${d.coupons.length}. Model stawia tylko wtedy, gdy widzi przewagę, więc większość dni jest pusta.`),
+    Ai.card(),
+    el("h2", {}, `Typy z przewagą na ${day(d.today)}`),
+    el("p", { class: "muted" }, `Osobny test modelu, niezależny od kuponu AI. Typ powstaje tylko wtedy, gdy model widzi przewagę nad kursem, więc większość dni jest pusta. Kuponów łącznie: ${d.coupons.length}.`),
     list.length ? el("div", { class: "cards" }, list.map(coupon))
       : d.fixtures ? empty("Dziś bez typów", `Sprawdzonych meczów: ${d.fixtures}. Żaden kurs nie dał wymaganej przewagi.`)
         : empty("Brak meczów", "W najbliższej dobie nie gra żadna z pięciu lig."));
@@ -153,6 +154,8 @@ function renderBacktest(b) {
       ` Jego prognozy 1X2 są niemal tak samo dokładne jak same kursy: log loss ${num(f.quality.logloss_1x2, 4)} wobec ${num(m.quality.logloss_1x2, 4)}.`),
     el("h2", {}, "Single"), table(head, bets("singles")),
     el("p", { class: "muted" }, `Baseline nie stawia nic, bo według samych kursów żaden zakład nie jest opłacalny. Stawianie każdego kursu 1,8–2,2 bez modelu dałoby ROI ${pct(b.bet_everything.roi, true)}.`),
+    el("h2", {}, "Kupon AI na dziś"),
+    el("p", {}, `Jeden kupon dziennie o kursie około 2,0. Trafiony w ${pct(b.daily.hit)} z ${b.daily.n} dni, ROI ${pct(b.daily.roi, true)} (przedział 95%: ${pct(b.daily.roi_ci[0], true)} do ${pct(b.daily.roi_ci[1], true)}).`),
     el("h2", {}, "Kupony podwójne"), table(head, bets("doubles")),
     el("h2", {}, "Jakość prognoz"),
     table(["Model", "Trafność 1X2", "Log loss 1X2", "Brier 1X2", "Log loss 2.5", "Brier 2.5"], b.variants.map((v) => ({ main: v === f, cells: [v.name, pct(v.quality.accuracy),
@@ -170,11 +173,13 @@ async function load(name) {
   return r.json();
 }
 
-load("data").then((d) => {
+load("data").then(async (d) => {
   $("meta").textContent = `Aktualizacja: ${time(d.updated_at, { dateStyle: "long", timeStyle: "short" })}`;
   if (Date.now() - new Date(d.updated_at) > 48 * 3600e3) $("warnings").append(el("div", { class: "warn" }, "Dane mają ponad dwa dni. Automat mógł się zatrzymać."));
   if (d.warnings.length) $("warnings").append(el("div", { class: "warn" }, d.warnings.map((w) => el("div", {}, w))));
-  renderToday(d); renderHistory(d); renderStats(d);
+  renderHistory(d); renderStats(d);
+  await Ai.loading;
+  renderToday(d);
 }).catch((e) => {
   console.error(e);
   $("meta").textContent = "Brak danych";

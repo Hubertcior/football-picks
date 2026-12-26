@@ -73,3 +73,14 @@ def test_podpowiedz_pomija_oczywistego_faworyta():
     probs = {"h": .8, "d": .12, "a": .08, "o": .6, "u": .4}
     assert suggest(probs, {"h": 1.2, "d": 7, "a": 12, "o": 1.6, "u": 2.3}) == "o"
     assert suggest(probs, {"h": 1.55, "d": 7, "a": 12, "o": 1.6, "u": 2.3}) == "h"
+
+
+def test_kupon_dnia():
+    from picks.selection import daily_coupon
+    m = lambda **p: {"price": {k: v[0] for k, v in p.items()}, "probs": {k: v[1] for k, v in p.items()}}
+    pick = lambda *ms: [(ms.index(x), s) for x, s in daily_coupon(list(ms))]
+    single = m(h=(1.95, .50), o=(1.4, .70))
+    assert pick(single) == [(0, "h")]                                        # typy z jednego meczu się nie łączą
+    assert pick(single, m(a=(1.4, .75))) == [(0, "o"), (1, "a")]             # 1.96 z szansą 52,5% bije singla
+    assert pick(m(h=(1.1, .9)), m(h=(1.8, .55))) == [(1, "h")]               # szerszy zakres, bez groszowego kursu
+    assert daily_coupon([]) == [] and pick(m(h=(1.2, .8), a=(9., .1))) == []

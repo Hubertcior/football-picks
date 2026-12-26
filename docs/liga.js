@@ -4,6 +4,7 @@ const Liga = (() => {
   const KEY = "football-picks:sesja:v1";
   let session = null, me = null, mode = "login", message = "", busy = false, inviteCode = "", inviteLink = "";
   let ranking = null, period = "season", sort = "profit";
+  let page = "ranking", playerId = null, profile = null, feed = null, when = "today"; // co widać w zakładce „Ranking”
   let place = "view-liga"; // gdzie pokazać logowanie: przy meczach albo w rankingu
   const pts = (x) => (x > 0 ? "+" : "") + num(x, 2) + " pkt";
 
@@ -42,7 +43,7 @@ const Liga = (() => {
   // Sesja wygasła albo konto nie należy do ligi: wracamy do logowania.
   function signedOut(e) {
     if (session && e.status !== 401 && !(e.status === 403 && !me)) return false;
-    save(null); me = ranking = null; message = e.message; ui.reset(); forms();
+    save(null); me = ranking = feed = profile = null; message = e.message; ui.reset(); forms();
     return true;
   }
 
@@ -61,7 +62,7 @@ const Liga = (() => {
     win: (stake, legs) => pts(Coupon.totalOdds(legs) - 1),
     stakeText: () => "1 pkt",
     outcome: (c) => (c.profit === null ? `Możliwy zysk: ${pts(Coupon.totalOdds(c.legs) - 1)}` : `Wynik: ${pts(c.profit)}`),
-    foot: "Cały kupon możesz zmienić albo anulować do 10 minut przed pierwszym meczem.",
+    foot: "Cały kupon możesz zmienić albo anulować do 10 minut przed pierwszym meczem. Twoje kupony widzą inni gracze ligi.",
   });
   const body = (legs) => ({ legs: legs.map((l) => ({ match_id: l.id, sel: l.sel, odds: l.odds })) });
 
@@ -99,20 +100,46 @@ const Liga = (() => {
       forms();
       for (const n of ["nick", "email"]) if (v[n] && $("liga-" + n)) $("liga-" + n).value = v[n]; // nie każ wpisywać od nowa
     };
-    $(place).replaceChildren(form, el("p", { class: "muted" }, "Liga znajomych: typujesz za punkty, bez pieniędzy i nagród. Konto założysz tylko z zaproszeniem."));
+    $(place).replaceChildren(form, el("p", { class: "muted" }, "Liga znajomych: typujesz za punkty, bez pieniędzy i nagród. Konto założysz tylko z zaproszeniem. Twój nick i kupony widzą inni gracze."));
+  }
+
+  const switcher = (items, value, set, prefix) => el("div", { class: "filters" }, items.map(([k, n]) => button(n, () => set(k), { "aria-pressed": String(k === value), "data-key": prefix + k })));
+  const nick = (r) => r.nick + (r.is_model ? " (AI)" : r.me ? " (Ty)" : "");
+
+  // Kupony wszystkich graczy: na dziś, na jutro albo ostatnie 100.
+  function feedView() {
+    return [
+      switcher([["today", "Dziś"], ["tomorrow", "Jutro"], ["all", "Wszystkie"]], when, (k) => run(async () => { feed = await api("GET", "feed?when=" + k); when = k; }, "w-" + k), "w-"),
+      feed.length ? el("div", { class: "cards" }, feed.map((c) => playerCoupon(c, true)))
+        : empty("Nikt jeszcze nic nie postawił", when === "all" ? "Kupony graczy pojawią się tutaj." : "Sprawdź „Wszystkie” albo postaw pierwszy kupon.")];
+  }
+  function playerCoupon(c, withNick) {
+    const mine = c.nick === me.nick, odds = `kurs ${num(Coupon.totalOdds(c.legs))}`;
+    return couponCard(c, { copy: !mine, note: c.profit === null ? `Możliwy zysk: ${pts(Coupon.totalOdds(c.legs) - 1)}` : `Wynik: ${pts(c.profit)}`,
+      title: withNick ? [el("a", { href: "#gracz/" + c.player_id }, nick({ ...c, me: mine })), el("span", { class: "muted" }, " · " + odds)] : odds });
+  }
+  function profileView() {
+    const p = profile, open = p.coupons.filter((c) => c.status === "open"), done = p.coupons.filter((c) => c.status !== "open");
+    const list = (title, items) => (items.length ? [el("h2", {}, title), el("div", { class: "cards" }, items.map((c) => playerCoupon(c, false)))] : []);
+    return [
+      el("p", {}, el("a", { href: "#gracze" }, "← Kupony graczy")),
+      el("h2", { class: "nick" }, nick(p)),
+      el("p", { class: "muted" }, p.is_model ? "Nasz model. Codziennie rano stawia jeden kupon o kursie około 2,0." : `W lidze od ${day(localDay(p.joined))}`),
+      el("div", { class: "tiles" }, tile("Zysk", pts(p.profit), "od początku"), tile("Skuteczność", pct(p.settled ? p.won / p.settled : null), `${p.won} z ${p.settled} rozliczonych`),
+        tile("W grze", String(p.open)), tile("Najlepszy kupon", p.best === null ? "–" : pts(p.best))),
+      ...(p.coupons.length ? [...list("W grze", open), ...list("Rozliczone", done)] : [empty("Brak kuponów", "Ten gracz jeszcze nic nie postawił.")])];
   }
 
   function rankingView() {
     const min = ranking.min_for_roi, byRoi = sort === "roi";
     const rows = byRoi ? [...ranking.players].sort((a, b) => b.roi_ranked - a.roi_ranked || (a.roi_ranked ? b.roi - a.roi : b.settled - a.settled)) : ranking.players;
-    const switcher = (items, value, set, prefix) => el("div", { class: "filters" }, items.map(([k, n]) => button(n, () => set(k), { "aria-pressed": String(k === value), "data-key": prefix + k })));
     return [
       switcher([["week", "Ten tydzień"], ["season", "Sezon"]], period, (k) => run(async () => { const r = await api("GET", "ranking?period=" + k); ranking = r; period = k; }, "p-" + k), "p-"),
       switcher([["profit", "Według zysku"], ["roi", "Według ROI"]], sort, (k) => { sort = k; renderRanking("s-" + k); }, "s-"),
       table(["Gracz", "Zysk", "ROI", "Skuteczność", "Kuponów"], rows.map((r, i) => ({ main: r.me, cells: [
-        `${byRoi && !r.roi_ranked ? "–" : i + 1 + "."} ${r.nick}${r.me ? " (Ty)" : ""}${r.is_model && r.nick !== "Model" ? " (model)" : ""}`,
+        el("a", { href: "#gracz/" + r.id }, `${byRoi && !r.roi_ranked ? "–" : i + 1 + "."} ${nick(r)}`),
         num(r.profit, 2), r.roi_ranked ? pct(r.roi, true) : `${r.settled}/${min}`, pct(r.hit), String(r.settled)] }))),
-      el("p", { class: "muted" }, `Od ${day(ranking.since)}, według ostatniego meczu kuponu. Kupon to 1 punkt; zwroty się nie liczą. ROI pokazujemy od ${min} rozliczonych kuponów. Konto Model stawia osobny kupon na każdy mecz, zawsze „najlepiej dopasowany typ”.`)];
+      el("p", { class: "muted" }, `Od ${day(ranking.since)}, według ostatniego meczu kuponu. Kupon to 1 punkt; zwroty się nie liczą. ROI pokazujemy od ${min} rozliczonych kuponów. Model (AI) stawia jeden kupon dziennie o kursie około 2,0. Kliknij gracza, żeby zobaczyć jego profil i kupony.`)];
   }
 
   function inviteBox() {
@@ -131,12 +158,15 @@ const Liga = (() => {
     if (!session) return;
     $("view-ranking").replaceChildren(...[
       me && el("div", { class: "top" }, el("span", {}, "Grasz jako ", el("strong", {}, me.nick)), button("Wyloguj", logout)),
-      me && inviteBox(), message && notice(message),
-      ...(ranking ? rankingView() : message ? [button("Spróbuj ponownie", showRanking)] : [empty("Wczytuję ranking…", "Pierwsze połączenie może potrwać kilka sekund.")])].filter(Boolean));
+      me && page === "ranking" && inviteBox(),
+      page !== "gracz" && el("div", { class: "filters" }, [["ranking", "Tabela"], ["gracze", "Kupony graczy"]].map(([k, n]) => el("a", { class: "pill", href: "#" + k, "aria-current": k === page ? "page" : null }, n))),
+      message && notice(message),
+      ...(me && { ranking, gracze: feed, gracz: profile }[page] ? { ranking: rankingView, gracze: feedView, gracz: profileView }[page]() : message ? [button("Spróbuj ponownie", () => showRanking(page, playerId))] : [empty("Wczytuję…", "Pierwsze połączenie może potrwać kilka sekund.")])].filter(Boolean));
     if (focus) [...$("view-ranking").querySelectorAll("[data-key]")].find((n) => n.dataset.key === focus)?.focus({ preventScroll: true });
   }
+  let queued = null;
   async function run(fn, focus) {
-    if (busy) return;
+    if (busy) { queued = [fn, focus]; return; } // kliknięcie w trakcie wczytywania zadziała po chwili
     busy = true; message = ""; $("view-ranking").setAttribute("aria-busy", "true");
     let out = false;
     try { await fn(); }
@@ -147,11 +177,12 @@ const Liga = (() => {
     }
     busy = false; $("view-ranking").removeAttribute("aria-busy");
     if (!out) renderRanking(focus);
+    if (queued) { const [f, x] = queued; queued = null; if (!out) await run(f, x); }
   }
 
   function logout() {
     fetch(`${LIGA.supabase}/auth/v1/logout?scope=local`, { method: "POST", headers: { apikey: LIGA.key, Authorization: "Bearer " + session.access } }).catch(() => {});
-    save(null); me = null; inviteLink = ""; message = ""; ranking = null; ui.reset(); forms();
+    save(null); me = null; inviteLink = ""; message = ""; ranking = feed = profile = null; ui.reset(); forms();
   }
 
   // Serwer pytamy dopiero po wejściu w ligę.
@@ -159,15 +190,22 @@ const Liga = (() => {
     place = "view-liga"; message = "";
     if (session) ui.show(tab); else forms();
   }
-  function showRanking() {
+  function showRanking(name = "ranking", id = null) {
     place = "view-ranking"; message = "";
+    if (name !== page || id !== playerId) profile = null;
+    page = name; playerId = id;
     if (!session) { forms(); return; }
     renderRanking();
-    run(async () => { me ??= await api("GET", "me"); ranking = await api("GET", "ranking?period=" + period); });
+    run(async () => {
+      me ??= await api("GET", "me");
+      if (page === "gracz") { const p = await api("GET", "players/" + encodeURIComponent(playerId)); if (p.id === playerId) profile = p; }
+      else if (page === "gracze") feed = await api("GET", "feed?when=" + when);
+      else ranking = await api("GET", "ranking?period=" + period);
+    });
   }
   function invite(code) { if (!session) { inviteCode = code; mode = "join"; } }
 
   try { session = JSON.parse(localStorage.getItem(KEY)); } catch (e) { console.error(e); }
-  addEventListener("storage", (e) => { if (e.key === KEY) { session = JSON.parse(e.newValue); me = ranking = null; ui.reset(); Nav.route(); } });
-  return { show, showRanking, invite, loggedIn: () => Boolean(session) };
+  addEventListener("storage", (e) => { if (e.key === KEY) { session = JSON.parse(e.newValue); me = ranking = feed = profile = null; ui.reset(); Nav.route(); } });
+  return { show, showRanking, fill: (legs) => ui.fill(legs), invite, loggedIn: () => Boolean(session) };
 })();

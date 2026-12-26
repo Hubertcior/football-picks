@@ -1,4 +1,7 @@
 """Zasady wyboru typów; wspólne dla backtestu i codziennej pracy."""
+from itertools import combinations
+from math import prod
+
 from . import config
 
 SELECTIONS = {"h": ("1X2", "1 (gospodarze)"), "d": ("1X2", "X (remis)"), "a": ("1X2", "2 (goście)"),
@@ -17,6 +20,21 @@ def suggest(probs: dict, odds: dict) -> str:
     """Typ podpowiadany na stronie: najbardziej prawdopodobny z kursem co najmniej 1.5."""
     options = [s for s in SELECTIONS if odds[s] >= config.SUGGEST_MIN_ODDS] or list(SELECTIONS)
     return max(options, key=lambda s: probs[s])
+
+
+def daily_coupon(matches: list[dict]) -> list[tuple[dict, str]]:
+    """Kupon dnia: 1-3 typy z różnych meczów o łącznym kursie około 2.0 i największej szansie trafienia."""
+    options = [(i, s, m["price"][s], m["probs"][s]) for i, m in enumerate(matches) for s in SELECTIONS
+               if (m["price"].get(s) or 0) >= config.DAILY_MIN_LEG]
+    for low, high in config.DAILY_ODDS:
+        found = []
+        for n in range(1, config.DAILY_MAX_LEGS + 1):
+            # typ, który z najniższymi możliwymi kursami przekracza zakres, i tak odpadnie
+            fits = [o for o in options if o[2] * config.DAILY_MIN_LEG ** (n - 1) <= high]
+            found += [c for c in combinations(fits, n) if len({o[0] for o in c}) == n and low <= prod(o[2] for o in c) <= high]
+        if found:
+            return [(matches[i], s) for i, s, _, _ in max(found, key=lambda c: prod(o[3] for o in c))]
+    return []
 
 
 def make_coupons(picks: list[dict]) -> list[list[dict]]:

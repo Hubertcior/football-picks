@@ -3,6 +3,34 @@
 // Zakładki „Obstaw” i „Liga” podają tylko, skąd brać dane i jak je zapisać.
 class UserError extends Error { constructor(text, status = 0) { super(text); this.status = status; } }
 
+// Kupon AI na dziś układa automat rano; wyniki dopisuje przeglądarka z results.json.
+const Ai = (() => {
+  let coupon = null;
+  const loading = Promise.all([load("kupon"), load("results"), load("offers")])
+    .then(([k, results, rules]) => { coupon = { day: k.day, ...Coupon.settle({ legs: k.legs, status: "open", stake: 1 }, results, Date.now(), rules) }; })
+    .catch((e) => console.error(e));
+  function card() {
+    const title = el("h2", {}, "Kupon AI na dziś");
+    if (!coupon || coupon.day !== localDay(new Date().toISOString())) return el("section", {}, title, el("p", { class: "muted" }, "Pojawi się po porannej aktualizacji, zwykle przed 8:00."));
+    if (!coupon.legs.length) return el("section", {}, title, el("p", { class: "muted" }, "Dziś nie ma meczów, z których dałoby się ułożyć kupon."));
+    return el("section", {}, title, couponCard(coupon, {
+      title: `kurs ${num(Coupon.totalOdds(coupon.legs))}`, note: `Szansa trafienia wg modelu: ${pct(Coupon.chance(coupon.legs))}. To prognoza, nie pewniak.` }));
+  }
+  return { loading, card };
+})();
+
+const couponLegs = (legs) => legs.map((l) => el("div", { class: "leg" }, el("div", { class: "match" }, `${l.home} – ${l.away}`, l.score ? ` ${l.score}` : ""),
+  el("div", { class: "muted" }, time(l.kickoff, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), l.status === "open" ? "" : ` · ${STATUS[l.status]}`),
+  el("div", { class: "pick" }, el("span", {}, pickLabel(l, l.sel)), el("b", {}, num(l.odds)))));
+
+// Karta kuponu tylko do oglądania, z przyciskiem kopiującym typy na własny kupon.
+function couponCard(c, { title, note, copy = true }) {
+  const can = copy && c.status === "open" && c.legs.some((l) => new Date(l.kickoff) > new Date());
+  return el("article", { class: "card" }, el("div", { class: "top" }, el("span", {}, title), status(c.status)), couponLegs(c.legs),
+    note ? el("p", { class: "muted" }, note) : null,
+    can ? el("div", { class: "filters actions" }, button("Postaw to samo", () => Nav.copy(c.legs))) : null);
+}
+
 function createBetting(o) {
   let data = null, slip = [], editing = null, tab = "mecze", league = "all", stakeText = "", message = "", open = false;
   let busy = false, next = null;
@@ -31,7 +59,17 @@ function createBetting(o) {
     render(focus);
     if (next) { const [f, x] = next; next = null; await act(f, x); }
   }
-  const start = () => act(async () => { data = await o.load(); });
+  const start = () => act(async () => { data = await o.load(); await Ai.loading; });
+
+  // Przenosi cudze typy na własny kupon po aktualnych kursach. Rozpoczęte mecze odpadają.
+  const fill = (legs) => act(async () => {
+    data ??= await o.load();
+    editing = null; tab = "mecze";
+    slip = legs.flatMap((l) => { const m = find(l.id); return m && !started(m) ? [legOf(m, l.sel)] : []; });
+    open = slip.length > 0;
+    if (!slip.length) throw new UserError("Tych meczów nie można już obstawić.");
+    if (slip.length < legs.length) message = "Pominięto mecze, które już się zaczęły.";
+  }, "slip", true);
   // Wejście w „Mecze” albo „Moje kupony”.
   function show(k) {
     if (data && k === tab) { render(); return; }
@@ -62,11 +100,12 @@ function createBetting(o) {
   }
   function matchesView() {
     const all = data.matches.filter((m) => !started(m));
-    if (!all.length) return [empty("Brak meczów do obstawienia", "Nowe mecze pojawią się po porannej aktualizacji.")];
+    if (!all.length) return [Ai.card(), empty("Brak meczów do obstawienia", "Nowe mecze pojawią się po porannej aktualizacji.")];
     const leagues = [...new Map(all.map((m) => [m.league, m.league_name]))];
     if (!leagues.some(([k]) => k === league)) league = "all";
     const list = all.filter((m) => league === "all" || m.league === league);
     return [
+      Ai.card(),
       el("div", { class: "filters" }, [["all", "Wszystkie"], ...leagues].map(([k, n]) => button(n, () => { league = k; render("lg-" + k); }, { "aria-pressed": String(league === k), "data-key": "lg-" + k }))),
       ...[...new Set(list.map((m) => localDay(m.kickoff)))].flatMap((d) => [el("h2", {}, day(d)), el("div", { class: "cards" }, list.filter((m) => localDay(m.kickoff) === d).map(match))]),
       el("p", { class: "muted" }, data.note)];
@@ -137,9 +176,7 @@ function createBetting(o) {
     }) : null;
     return el("article", { class: "card" },
       el("div", { class: "top" }, el("span", {}, o.stakeText(c), el("span", { class: "muted" }, ` · kurs ${num(Coupon.totalOdds(c.legs))}`)), status(c.status)),
-      c.legs.map((l) => el("div", { class: "leg" }, el("div", { class: "match" }, `${l.home} – ${l.away}`, l.score ? ` ${l.score}` : ""),
-        el("div", { class: "muted" }, time(l.kickoff, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), l.status === "open" ? "" : ` · ${STATUS[l.status]}`),
-        el("div", { class: "pick" }, el("span", {}, pickLabel(l, l.sel)), el("b", {}, num(l.odds))))),
+      couponLegs(c.legs),
       el("p", {}, o.outcome(c, data)),
       c.status === "open" ? el("p", { class: "muted" }, can ? `Edycja do ${lockTime(c.legs)}` : "Edycja zamknięta") : null,
       can ? el("div", { class: "filters actions" }, button("Edytuj", () => startEdit(c)), cancel) : null);
@@ -148,5 +185,5 @@ function createBetting(o) {
     if (!data.coupons.length) return [empty("Nie masz jeszcze kuponów", "Wybierz typy w zakładce Mecze i kliknij Postaw.")];
     return [...(o.summary?.(data.coupons) ?? []), el("div", { class: "cards" }, data.coupons.map(card)), el("p", { class: "muted" }, o.foot)];
   }
-  return { show, reset };
+  return { show, reset, fill };
 }

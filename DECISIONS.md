@@ -15,10 +15,11 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 
 ## Model i backtest
 - **Model końcowy** to regresja logistyczna (sklearn) na kursach, Dixon-Coles, Elo i formie z 5 meczów. Kalibracja: temperature scaling.
-- **Podział dla sezonu S:** uczenie na sezonach przed S-1, kalibracja na S-1, test na S. Na żywo działa ta sama procedura.
-- **„Ostatnie 3 sezony” to trzy ostatnie pełne sezony**; trwający nie wchodzi do backtestu. Sezon 2018/19 służy tylko do rozgrzania ratingów.
+- **Podział dla sezonu S:** kalibracja na S-1 modelem z sezonów przed S-1, potem uczenie na wszystkich sezonach przed S. Na żywo działa ta sama procedura.
+- **„Ostatnie 3 sezony” to trzy ostatnie pełne sezony**; trwający nie wchodzi do backtestu. Sezon 2010/11 służy tylko do rozgrzania ratingów.
 - **Dixon-Coles jest przeliczany raz w tygodniu**, na meczach sprzed poniedziałku.
-- **Parametry wybrano z góry i nie strojono ich pod wynik backtestu.**
+- **Ulepszenia modelu wybrano na sezonach 2017–2022, a potwierdzono jednorazowo na 2023–2025.** Weszły: historia od 2010 roku i uczenie także na ostatnim sezonie. Log loss 1X2 spadł z 0,9654 do 0,9648. To mała poprawa; model jest nadal niemal tak dokładny jak same kursy.
+- **Sprawdzone i odrzucone, bo nie pomogły:** siła drużyn ze strzałów celnych, osobne poprawki dla lig, drzewa decyzyjne, inny sposób usuwania marży.
 - **Backtest uruchamia się ręcznie**, a jego wynik jest w repo. Codzienny automat go nie liczy.
 
 ## Kupony
@@ -30,6 +31,11 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Limit 10 dziennie dotyczy łącznie singli i kuponów podwójnych.**
 - **„Kurs meczu 1.8-2.2” dotyczy każdego pojedynczego typu**, także wewnątrz kuponu podwójnego.
 - **Zapisanych typów nie da się zmienić**: pilnują tego wyzwalacze w SQLite. Rozliczenia są w osobnej tabeli.
+
+## Kupon AI na dziś
+- **1–3 typy z różnych meczów, łączny kurs 1,85–2,20, największa szansa trafienia.** Gdy nic nie pasuje, zakres to 1,60–2,60. Typy z kursem poniżej 1,25 odpadają.
+- **Kupon bywa singlem.** Wymuszenie co najmniej 2 typów dało na sezonach 2017–2022 ROI -13%, a wersja 1–3 typy około -1%.
+- **Obejmuje mecze z dzisiejszego dnia w Polsce i nie zmienia się po ułożeniu.**
 
 ## Własne kupony użytkownika
 - **Zapis w przeglądarce (localStorage)**, bo strona nie ma serwera ani kont. Są osobno od kuponów i statystyk modelu.
@@ -44,8 +50,8 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Przy edycji zostawione typy trzymają stary kurs**, a nowe biorą bieżący.
 - **Kupon to 1 punkt i liczy się w rankingu jako jeden wynik.** Zysk to łączny kurs minus 1. W kuponie jest najwyżej jeden typ na mecz i 20 typów. Dwóch identycznych kuponów nie można mieć.
 - **Tydzień liczy się od poniedziałku, sezon od 1 lipca**, według ostatniego meczu kuponu i czasu polskiego.
-- **Konto Model stawia osobny kupon na każdy mecz z najbliższej doby, zawsze podpowiedź ze strony**, a nie rzadkie typy z przewagą 1.05. Inaczej prawie nigdy nie miałoby 20 kuponów. W backteście taka zasada dała ROI -3,5%.
-- **Gracze nie widzą cudzych kuponów**, tylko wyniki w rankingu.
+- **Konto Model stawia jeden kupon dziennie (kupon AI)**, ten sam, który widać na stronie. Do 26.12.2026 stawiało osobny kupon na każdy mecz; te kupony zostały.
+- **Wszyscy gracze widzą nawzajem swoje kupony od razu po postawieniu**, także przed meczem. Formularz rejestracji o tym informuje. E-maile nie są nikomu pokazywane.
 - **Kody zaproszeń są w bazie tylko jako skrót SHA-256**, a tabele są zamknięte dla przeglądarki.
 
 ## Menu

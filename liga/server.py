@@ -246,15 +246,44 @@ def cancel(coupon_id: UUID, player: Player, conn: Db) -> None:
         conn.commit()
 
 
-@app.get("/api/coupons")
-def my_coupons(player: Player, conn: Db) -> list[dict]:
+def coupons_where(conn, where: str, args: tuple, limit: int = 200) -> list[dict]:
     return conn.execute(
-        """select c.id, c.created_at as created, c.status, c.profit::float as profit,
+        f"""select c.id, c.created_at as created, c.status, c.profit::float as profit, u.id as player_id, u.nick, u.is_model,
                   jsonb_agg(jsonb_build_object('id', m.id, 'league', m.league, 'home', m.home, 'away', m.away,
                     'date', m.match_date, 'kickoff', m.kickoff, 'sel', p.sel, 'odds', p.odds, 'prob', m.probs -> p.sel,
                     'status', p.status, 'score', m.score) order by m.kickoff, m.home) as legs
-           from liga.coupons c join liga.picks p on p.coupon_id = c.id join liga.matches m on m.id = p.match_id
-           where c.player_id = %s group by c.id order by c.created_at desc limit 200""", (player["id"],)).fetchall()
+           from liga.coupons c join liga.players u on u.id = c.player_id
+             join liga.picks p on p.coupon_id = c.id join liga.matches m on m.id = p.match_id
+           where {where} group by c.id, u.id order by c.created_at desc limit {limit}""", args).fetchall()
+
+
+@app.get("/api/coupons")
+def my_coupons(player: Player, conn: Db) -> list[dict]:
+    return coupons_where(conn, "c.player_id = %s", (player["id"],))
+
+
+@app.get("/api/feed")
+def feed(player: Player, conn: Db, when: Literal["today", "tomorrow", "all"] = "today") -> list[dict]:
+    """Kupony wszystkich graczy; dziś i jutro według dnia meczu w Polsce."""
+    if when == "all":
+        return coupons_where(conn, "true", (), 100)
+    day = datetime.now(WARSAW).date() + timedelta(days=when == "tomorrow")
+    return coupons_where(conn, """exists (select 1 from liga.picks x join liga.matches y on y.id = x.match_id
+                                  where x.coupon_id = c.id and (y.kickoff at time zone 'Europe/Warsaw')::date = %s)""", (day,))
+
+
+@app.get("/api/players/{player_id}")
+def profile(player_id: UUID, player: Player, conn: Db) -> dict:
+    """Profil widoczny dla całej ligi: bez e-maila i uprawnień."""
+    row = conn.execute(
+        """select u.id, u.nick, u.is_model, u.created_at as joined,
+                  count(*) filter (where c.status = 'open')::int as open, count(*) filter (where c.status = 'won')::int as won,
+                  count(*) filter (where c.status in ('won', 'lost'))::int as settled,
+                  coalesce(sum(c.profit), 0)::float as profit, (max(c.profit) filter (where c.status = 'won'))::float as best
+           from liga.players u left join liga.coupons c on c.player_id = u.id where u.id = %s group by u.id""", (player_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Nie ma takiego gracza.")
+    return row | {"me": player_id == player["id"], "coupons": coupons_where(conn, "c.player_id = %s", (player_id,))}
 
 
 def period_start(period: str, now: datetime) -> datetime:
@@ -281,7 +310,7 @@ def ranking(player: Player, conn: Db, period: Literal["week", "season"] = "seaso
                      ) p on p.player_id = u.id
            group by u.id order by profit desc, settled desc, lower(u.nick)""", (since,)).fetchall()
     for r in rows:
-        r["me"] = r.pop("id") == player["id"]
+        r["me"] = r["id"] == player["id"]
         r["roi_ranked"] = r["settled"] >= MIN_FOR_ROI
     return {"since": since.date().isoformat(), "min_for_roi": MIN_FOR_ROI, "players": rows}
 

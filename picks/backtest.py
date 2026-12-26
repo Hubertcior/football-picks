@@ -7,7 +7,7 @@ import pandas as pd
 
 from . import config, features, history
 from .model import VARIANTS, Models, is_over, outcome, usable
-from .selection import best_pick, leg_status, make_coupons, payout
+from .selection import best_pick, daily_coupon, leg_status, make_coupons, payout
 
 
 def summarize(coupons: list[dict]) -> dict:
@@ -51,6 +51,18 @@ def simulate(df: pd.DataFrame, p: pd.DataFrame) -> dict:
     return {"singles": summarize(singles), "doubles": summarize(doubles)}
 
 
+def daily_coupons(df: pd.DataFrame, p: pd.DataFrame) -> dict:
+    """Jeden kupon dziennie o kursie około 2.0, tak jak konto Model w lidze."""
+    bets = []
+    for _, day in df.join(p).groupby("date", sort=True):
+        legs = daily_coupon([r | {"price": {k: r[f"odds_{k}"] for k in "hdaou"}, "probs": {k: r[f"p_{k}"] for k in "hdaou"}}
+                             for r in day.to_dict("records")])
+        if legs:
+            paid = payout(config.STAKE, [(leg_status(s, m["hg"], m["ag"]), m["price"][s]) for m, s in legs])[1]
+            bets.append({"stake": config.STAKE, "payout": paid})
+    return summarize(bets)
+
+
 def bet_everything(df: pd.DataFrame) -> dict:
     """Punkt odniesienia: stawianie każdego kursu 1.8-2.2 bez żadnego modelu."""
     bets = [{"stake": config.STAKE, "payout": payout(config.STAKE, [(leg_status(k, r["hg"], r["ag"]), r[f"odds_{k}"])])[1]}
@@ -86,6 +98,7 @@ def run(today: date) -> dict:
         p = pd.concat(preds[v])
         result["variants"].append({"key": v, "name": name, "quality": quality(df, p), **simulate(df, p)})
         if v == "final":
+            result["daily"] = daily_coupons(df, p)
             result["calibration"] = calibration(df, p)
             result["by_season"] = [{"season": n, "quality": quality(t, q), **simulate(t, q)}
                                    for n, t, q in zip(result["seasons"], tests, preds[v])]
@@ -104,5 +117,7 @@ def print_table(result: dict) -> None:
         for label, c in (("single", s), ("podwójne", d)):
             ci = "" if not c["roi_ci"] else f" [{pct(c['roi_ci'][0])}, {pct(c['roi_ci'][1])}]"
             print(f"    {label:9} n={c['n']:5} skut. {pct(c['hit'])} ROI {pct(c['roi'])}{ci} obsunięcie {c['drawdown']:.0f} zł")
+    d = result["daily"]
+    print(f"Kupon dnia (kurs ok. 2.0): n={d['n']} skut. {pct(d['hit'])} ROI {pct(d['roi'])} [{pct(d['roi_ci'][0])}, {pct(d['roi_ci'][1])}]")
     b = result["bet_everything"]
     print(f"Wszystkie kursy 1.8-2.2 bez modelu: n={b['n']} ROI {pct(b['roi'])}")

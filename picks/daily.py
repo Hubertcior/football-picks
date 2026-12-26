@@ -121,6 +121,7 @@ def run(now: datetime | None = None) -> int:
 
     report.export(db, now, today_count, odds["remaining"], warnings)
     report.export_offers(matches, len(fixtures) - len(matches), odds["fetched_at"])
+    print(f"Typów w kuponie AI na dziś: {len(report.export_daily(matches, now))}")
     report.export_results(scores.with_scores(hist), now)
     print(f"Oferta na 7 dni: {len(matches)} meczów")
     db.close()

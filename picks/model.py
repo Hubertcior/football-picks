@@ -1,8 +1,7 @@
 """Modele prawdopodobieństw. Każdy wariant zwraca kolumny p_h, p_d, p_a, p_o, p_u."""
 import numpy as np
 import pandas as pd
-from sklearn.calibration import CalibratedClassifierCV
-from sklearn.frozen import FrozenEstimator
+from scipy.optimize import minimize_scalar
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -43,20 +42,33 @@ def usable(df) -> pd.Series:
     return df[["mk_h", "mk_o", "dc_h", "dc_o"]].notna().all(axis=1)
 
 
-def _calibrated(x, y, x_cal, y_cal):
-    base = make_pipeline(StandardScaler(), LogisticRegression(alpha=10.0, max_iter=1000)).fit(x, y)
-    return CalibratedClassifierCV(FrozenEstimator(base), method="temperature").fit(x_cal, y_cal)
+def _sharpen(p, power):
+    q = np.clip(p, EPS, 1) ** power
+    return q / q.sum(axis=1, keepdims=True)
+
+
+class Calibrated:
+    """Kalibracja temperaturą na sezonie, którego model nie widział. Potem model uczy się na całości."""
+
+    def __init__(self, x, y, x_cal, y_cal):
+        fit = lambda a, b: make_pipeline(StandardScaler(), LogisticRegression(alpha=10.0, max_iter=1000)).fit(a, b)
+        seen, rows = fit(x, y).predict_proba(x_cal), np.arange(len(y_cal))
+        self.power = minimize_scalar(lambda t: -_log(_sharpen(seen, t)[rows, y_cal]).mean(), bounds=(.5, 2), method="bounded").x
+        self.model = fit(np.vstack([x, x_cal]), np.concatenate([y, y_cal]))
+
+    def predict_proba(self, x):
+        return _sharpen(self.model.predict_proba(x), self.power)
 
 
 class Models:
-    """Uczenie na sezonach < S-1, kalibracja na sezonie S-1, użycie w sezonie S."""
+    """Użycie w sezonie S: kalibracja na S-1 modelem z sezonów < S-1, potem uczenie na wszystkich < S."""
 
     def __init__(self, feats: pd.DataFrame, season: int):
         done = feats[feats.hg.notna() & usable(feats) & (feats.season >= config.FIRST_TRAIN_SEASON)]
         train, cal = done[done.season < season - 1], done[done.season == season - 1]
         self.train_max_date, self.cal_max_date = train.date.max(), cal.date.max()
-        self.result = _calibrated(_x_result(train), outcome(train), _x_result(cal), outcome(cal))
-        self.goals = _calibrated(_x_goals(train), is_over(train), _x_goals(cal), is_over(cal))
+        self.result = Calibrated(_x_result(train), outcome(train), _x_result(cal), outcome(cal))
+        self.goals = Calibrated(_x_goals(train), is_over(train), _x_goals(cal), is_over(cal))
         past = done[done.season < season]
         self.elo = LogisticRegression().fit(past[["elo_diff"]].to_numpy() / 400, outcome(past))
         self.over_rate = is_over(past).mean()

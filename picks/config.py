@@ -23,8 +23,8 @@ LEAGUES = {
     "F1": ("soccer_france_ligue_one", "Ligue 1"),
 }
 
-FIRST_SEASON = 2018      # sezon 2018/19 służy tylko do rozgrzania ratingów
-FIRST_TRAIN_SEASON = 2019
+FIRST_SEASON = 2010      # sezon 2010/11 służy tylko do rozgrzania ratingów
+FIRST_TRAIN_SEASON = 2011
 BACKTEST_SEASONS = 3
 
 STAKE = 100.0
@@ -39,6 +39,10 @@ WINDOW_HOURS = 26        # typujemy mecze z najbliższej doby (z zapasem na opó
 OFFER_HOURS = 7 * 24     # mecze, które użytkownik może sam obstawić na stronie
 SUGGEST_MIN_ODDS = 1.5   # niższe kursy to zwykle oczywisty faworyt
 RESULTS_DAYS = 200       # wyniki udostępniane stronie do rozliczania kuponów użytkownika
+
+DAILY_ODDS = ((1.85, 2.2), (1.6, 2.6))  # łączny kurs kuponu dnia; drugi zakres tylko, gdy w pierwszym nic nie ma
+DAILY_MIN_LEG = 1.25     # bez groszowych kursów w kuponie dnia
+DAILY_MAX_LEGS = 3
 
 TAX_THRESHOLD = 2280.0
 TAX_RATE = 0.10
