@@ -73,12 +73,12 @@ const Fx = (() => {
   }
   function placed({ legs, label, value, note, onList }) {
     buzz([20, 40, 30]);
-    dialog("Kupon postawiony", [ticket(legs, label, value), el("p", { class: "muted" }, note)], [["Wróć do meczów", null, { class: "primary" }], ["Zobacz moje kupony", onList]]);
+    dialog("Kupon postawiony", [ticket(legs, label, value), el("p", { class: "muted" }, note)], [["Wróć do meczów", null, { class: "primary" }], ["Udostępnij", () => Share.open({ legs, status: "open" })], ["Zobacz moje kupony", onList]]);
   }
   // Wyniki od ostatniej wizyty. Suma obejmuje też przegrane, żeby jedno trafienie ich nie zasłaniało.
   function won({ coupon, title, value, note, onList }) {
     buzz([30, 50, 30, 50, 60]);
-    dialog(title, [ticket(coupon.legs, "Zysk", value), el("p", {}, note)], [["Zobacz rozliczone", onList, { class: "primary" }], ["Zamknij", null]],
+    dialog(title, [ticket(coupon.legs, "Zysk", value), el("p", {}, note)], [["Zobacz rozliczone", onList, { class: "primary" }], ["Udostępnij", () => Share.open(coupon)], ["Zamknij", null]],
       ["#ffd21f", "#1f43e0", ...coupon.legs.flatMap((l) => Kits.pair(l.home, l.away).flatMap((k) => k.slice(0, 2)))]);
   }
 

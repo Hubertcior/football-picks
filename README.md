@@ -67,6 +67,9 @@ Przełącznik nad meczami wybiera tryb: **Liga (punkty)** albo **Prywatnie (zł)
 - Kartki, rzuty rożne i faule w meczu z przesuwaną linią: **kurs modelu**, też bez kredytów. Kartki to żółte i czerwone, po 1. Rozliczają się dopiero, gdy football-data.co.uk poda statystyki, zwykle po kilku dniach; do tego czasu kupon jest w grze. Gdy statystyk nie ma po 30 dniach, typ jest zwracany.
 - Nie ma strzelców, spalonych ani goli głową: brakuje do nich danych.
 
+## Udostępnianie kuponu
+W „Moich kuponach” oraz w oknie po postawieniu lub trafieniu kuponu kliknij „Udostępnij”. Zobaczysz obrazek z biletem, który wyślesz np. na WhatsApp, pobierzesz albo zastąpisz samym tekstem z linkiem do aplikacji.
+
 ## Kopia kuponów prywatnych
 
 „Moje kupony” → „Prywatnie” → „Eksportuj” zapisuje kupony do pliku JSON, a „Importuj z pliku” dokłada brakujące na innym urządzeniu. Kupony ligi są na serwerze i nie wymagają kopii.

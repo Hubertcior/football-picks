@@ -318,7 +318,7 @@ function createBetting(o) {
       couponLegs(c.legs),
       el("p", { class: "outcome" }, o.outcome(c, data)),
       c.status === "open" ? el("p", { class: "muted" }, can ? `Edycja do ${lockTime(c.legs)}` : "Edycja zamknięta") : null,
-      can ? el("div", { class: "filters actions" }, button("Edytuj", () => startEdit(c)), cancel) : null, Reactions.bar(c));
+      el("div", { class: "filters actions" }, can ? [button("Edytuj", () => startEdit(c)), cancel] : null, button("Udostępnij", () => Share.open(c))), Reactions.bar(c));
   }
   function mineView() {
     const tools = o.tools?.((fn) => act(async () => { const text = await fn(); data = await o.load(); message = text ?? ""; }), data.coupons.length) ?? null;

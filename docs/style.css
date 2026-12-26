@@ -138,7 +138,7 @@ input[type=range]{min-height:44px;padding:0;border:0;background:none;accent-colo
 .bill .top::before,.bill .top::after{content:"";position:absolute;top:50px;width:9px;height:18px;background:var(--bg)}
 .bill .top{min-height:46px}.bill .top::before{left:0;border-radius:0 9px 9px 0}.bill .top::after{right:0;border-radius:9px 0 0 9px}
 .bill.lost .duo{opacity:.55}
-.outcome{font-weight:700}.actions{margin:12px 0 0}.actions>*{flex:1}.copy{width:100%;color:var(--navy);background:var(--yellow);border-color:var(--yellow)}
+.outcome{font-weight:700}.actions{margin:12px 0 0}.actions>*{flex:1 1 auto}.copy{width:100%;color:var(--navy);background:var(--yellow);border-color:var(--yellow)}
 .tools{margin-top:16px}
 
 /* Chwila po postawieniu i po trafieniu */
@@ -187,6 +187,9 @@ nav a{position:relative}nav .badge{position:absolute;top:5px;left:calc(50% + 6px
 /* Kilka typów z jednego meczu */
 .leg.combo{align-items:flex-start}.combo-picks{margin:0;padding:0;list-style:none;min-width:0}.combo-picks li+li{margin-top:3px}.combo-picks small{display:block}.combo-picks .mark{font-weight:700}
 .ticket-leg strong{display:block}.combo-picks .lost strong{text-decoration:line-through}.combo-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.combo-row strong{min-width:0}.combo-note{margin:0 0 10px;font-size:.88rem}
+
+/* Udostępnianie: podgląd obrazka */
+.moment-in>h2:not(.stamp){margin:0}.share-image{display:grid;place-items:center;min-height:120px}.share-image img{display:block;max-width:100%;max-height:46dvh;border-radius:12px}
 
 /* Odznaki: naklejki w albumie */
 .stickers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px}.sticker{display:grid;justify-items:center;align-content:start;gap:6px;padding:6px 2px;border-color:transparent;font-size:.84rem;line-height:1.15;color:var(--muted)}

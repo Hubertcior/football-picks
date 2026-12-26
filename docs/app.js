@@ -19,6 +19,12 @@ const status = (s) => el("span", { class: "status " + s }, STATUS[s]);
 const button = (text, onclick, attrs = {}) => { const b = el("button", { type: "button", ...attrs }, text); b.onclick = onclick; return b; };
 const DONE = ["Kupon postawiony.", "Zmiany zapisane.", "Kupon anulowany.", "Kopia gotowa.", "Wyzwanie wysłane.", "Wyzwanie przyjęte.", "Typy zapisane.", "Powiadomienia włączone.", "Powiadomienia wyłączone.", "Drużyna zapisana.", "Drużyna usunięta."]; // te komunikaty to potwierdzenia, nie ostrzeżenia
 const notice = (text) => el("div", { class: DONE.includes(text) || /^(Dodano kupony|Rozliczone od)/.test(text) ? "warn ok" : "warn", role: "status" }, text);
+// Zapisuje plik na urządzeniu.
+function saveFile(file) {
+  const a = el("a", { href: URL.createObjectURL(file), download: file.name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+}
 const localDay = (iso) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
 const STAT_NAMES = { k: "Kartki", r: "Rzuty rożne", f: "Faule" };
 const pickLabel = (m, sel) => (Coupon.statLine(sel) !== null ? `${STAT_NAMES[sel[0]]} ${sel[1] === "o" ? "powyżej" : "poniżej"} ${num(Coupon.statLine(sel), 1)}`

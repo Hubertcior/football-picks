@@ -23,9 +23,7 @@ const Bet = (() => {
       try { await navigator.share({ files: [file] }); return "Kopia gotowa."; }
       catch (e) { if (e.name === "AbortError") return null; console.warn(e); } // inny błąd: zwykłe pobranie
     }
-    const a = el("a", { href: URL.createObjectURL(file), download: name });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+    saveFile(file);
     return "Kopia gotowa.";
   }
   async function importFile(file) {

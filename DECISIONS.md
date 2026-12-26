@@ -131,6 +131,11 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **„Lepszy wynik niż AI”** porównuje punkty z zakończonego tygodnia (od poniedziałku), gdy obie strony mają wszystko rozliczone, a gracz co najmniej 3 kupony. Tydzień bez kuponu AI się nie liczy.
 - **Inni widzą tylko zdobyte odznaki**, brakujące widzi sam gracz.
 
+## Udostępnianie kuponu
+- **Obrazek powstaje w przeglądarce** (`docs/share.js`, canvas), bez serwera i bez publicznej strony kuponu. Link prowadzi na stronę główną.
+- **Na obrazku nie ma nicku, stawki ani kwot**, tylko typy, kurs i wynik. Jest też dopisek, że to zabawa za wirtualne punkty, żeby nikt nie wziął go za kupon od bukmachera.
+- **Najpierw podgląd, potem „Wyślij”.** Telefon pozwala otworzyć okno udostępniania tylko od razu po kliknięciu, więc obrazek musi być gotowy wcześniej. Gdzie nie da się wysłać pliku, zostaje pobranie i skopiowanie tekstu.
+
 ## Reakcje
 - **Pięć gotowych emotek zamiast komentarzy,** więc nie trzeba niczego moderować. Jedna reakcja na gracza; zmiana jej zastępuje poprzednią.
 - **Na własny kupon nie można reagować,** a na bitwę tylko będąc jej uczestnikiem.
