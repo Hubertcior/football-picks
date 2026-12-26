@@ -69,5 +69,6 @@ Klucz do The Odds API musi być w pliku `.env` jako `ODDS_API_KEY=...`. Przed r�
 - Wyniki pojawiają się z opóźnieniem do kilku dni.
 - Mecz bez kompletu kursów jest pomijany.
 - Model nie zna kontuzji ani składów.
+- Stan na 26.12.2026: workflow sprawdzono ręcznie, ale przebieg z harmonogramu jeszcze się nie odbył. Nie powstał też żaden prawdziwy kupon, więc zapis i rozliczanie kuponów sprawdziły tylko testy na sztucznych danych.
 
 Powody wyborów projektowych opisuje [DECISIONS.md](DECISIONS.md).
