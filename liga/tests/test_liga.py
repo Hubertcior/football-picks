@@ -18,7 +18,7 @@ os.environ.update(LIGA_DATABASE_URL=URL, SUPABASE_URL="https://test.invalid", SU
 from liga import server, sync  # noqa: E402
 
 KEY, OTHER = ec.generate_private_key(ec.SECP256R1()), ec.generate_private_key(ec.SECP256R1())
-SQL = next((Path(__file__).parents[2] / "supabase" / "migrations").glob("*_liga.sql")).read_text(encoding="utf-8")
+SQL = "\n".join(f.read_text(encoding="utf-8") for f in sorted((Path(__file__).parents[2] / "supabase" / "migrations").glob("*.sql")))
 NOW = datetime.now(timezone.utc)
 
 
@@ -172,6 +172,16 @@ def test_blokada_po_rozpoczeciu(api, conn):
         with pytest.raises(psycopg.Error, match="rozpoczął"):               # nawet z pominięciem serwera
             conn.execute(q)
     assert float(conn.execute("select odds from liga.picks").fetchone()[0]) == 2.1
+
+
+def test_usuniecie_konta_kasuje_typy(api, conn):
+    assert api.post("/api/register", json=reg(invite(conn))).status_code == 201
+    uid = conn.execute("select id from liga.players where nick = 'Ola'").fetchone()[0]
+    match(conn)
+    conn.execute("insert into liga.picks (player_id, match_id, sel, odds) values (%s, 'm1', 'h', 2)", (uid,))
+    start(conn)
+    conn.execute("delete from liga.players where id = %s", (uid,))
+    assert conn.execute("select count(*) from liga.picks").fetchone()[0] == 0
 
 
 def test_usuwanie_i_cudze_typy(api, conn):

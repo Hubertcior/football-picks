@@ -1,0 +1,7 @@
+# Tylko ustawienia, które świadomie zmieniamy względem domyślnych.
+project_id = "liga-typerow"
+
+[auth]
+enable_signup = false # konto zakłada wyłącznie serwer ligi, po sprawdzeniu zaproszenia
+site_url = "https://hubertcior.github.io/football-picks/"
+minimum_password_length = 8
