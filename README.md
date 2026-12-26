@@ -1,0 +1,73 @@
+# football-picks
+
+Codzienne typy na mecze pięciu najlepszych lig (Anglia, Hiszpania, Włochy, Niemcy, Francja). **Kupony są wyłącznie wirtualne**: program nie loguje się do bukmachera i nie stawia pieniędzy.
+
+**Strona:** ADRES_STRONY
+
+## Czy model ma przewagę?
+
+**Nie ma na to dowodu.** Backtest walk-forward objął sezony 2023/24–2025/26, czyli 5256 meczów.
+
+| Model | Log loss 1X2 | Brier 1X2 | Singli | ROI singli | Przedział 95% |
+|---|---|---|---|---|---|
+| Baseline (same kursy) | 0,9660 | 0,5743 | 0 | – | – |
+| Dixon-Coles | 0,9861 | 0,5878 | 1068 | -8,1% | -13,9% do -2,0% |
+| Elo | 0,9849 | 0,5873 | 1181 | -5,4% | -11,1% do +0,4% |
+| **Model końcowy** | **0,9654** | **0,5741** | **88** | **+3,8%** | **-17,1% do +25,0%** |
+
+- Model końcowy prognozuje praktycznie tak samo dobrze jak same kursy. Różnica jest znikoma.
+- ROI +3,8% pochodzi tylko z 88 typów, a przedział obejmuje zero. To może być przypadek.
+- Dixon-Coles i Elo bez kursów są słabsze od rynku. Dixon-Coles wyraźnie traci.
+- ROI jest liczone **bez podatku 12% od stawki**. Z podatkiem wynik byłby ujemny.
+- **Typów będzie mało**: w backteście około 30 singli na sezon. Większość dni będzie pusta i to jest zamierzone.
+
+Pełne wyniki są na stronie w zakładce Backtest.
+
+## Co musisz jeszcze zrobić
+
+Na co dzień nic: GitHub Actions uruchamia się sam około 7:17 zimą i 8:17 latem. Warto pamiętać, że:
+
+- jeśli przebieg się nie uda, GitHub wyśle Ci e-mail, a szczegóły będą w zakładce Actions;
+- po awansach drużyn latem mogą pojawić się nowe nazwy. Strona pokaże wtedy ostrzeżenie „Niedopasowana drużyna”, a nazwę dopisuje się w `picks/teams.py`;
+- po zmianie klucza trzeba poprawić `.env` i wykonać `gh secret set -f .env`.
+
+## Uruchomienie na komputerze
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python -m picks run        # rozlicz, pobierz, wytypuj, zapisz
+.venv\Scripts\python -m picks backtest   # przelicz backtest
+.venv\Scripts\python -m picks serve      # strona pod http://localhost:8000
+.venv\Scripts\python -m pytest -n 4      # testy
+```
+
+Klucz do The Odds API musi być w pliku `.env` jako `ODDS_API_KEY=...`. Przed ręcznym przebiegiem zrób `git pull`, bo bazę zmienia też automat.
+
+## Jak to działa
+
+1. **Wyniki** z football-data.co.uk rozliczają otwarte kupony.
+2. **Kursy** z The Odds API są pobierane raz dziennie i tylko dla lig, które grają.
+3. **Model** łączy kursy, Dixon-Coles, Elo i formę, a potem kalibruje prawdopodobieństwa.
+4. **Typ powstaje**, gdy kurs mieści się w 1.8–2.2, a prawdopodobieństwo × kurs przekracza 1.05.
+5. **Zapis** trafia do `data/picks.sqlite`, `raport.md` i na stronę.
+
+| Plik | Rola |
+|---|---|
+| `picks/config.py` | wszystkie ustawienia |
+| `picks/daily.py` | codzienny przebieg |
+| `picks/features.py`, `dixon_coles.py`, `model.py` | cechy i modele |
+| `picks/selection.py` | zasady wyboru typów i wypłat |
+| `picks/store.py`, `settle.py` | baza i rozliczenia |
+| `picks/backtest.py` | backtest |
+| `docs/` | strona |
+
+## Znane braki
+
+- Betclic w API to wersja francuska i nie podaje kursów na gole. Typy powyżej/poniżej 2.5 używają mediany rynku.
+- Backtest używa średnich kursów rynkowych, a typy 1X2 na żywo kursu Betclic, więc wyniki nie będą w pełni porównywalne.
+- Wyniki pojawiają się z opóźnieniem do kilku dni.
+- Mecz bez kompletu kursów jest pomijany.
+- Model nie zna kontuzji ani składów.
+
+Powody wyborów projektowych opisuje [DECISIONS.md](DECISIONS.md).
