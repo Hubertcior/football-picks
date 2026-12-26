@@ -17,8 +17,8 @@ const time = (iso, opts) => new Date(iso).toLocaleString("pl-PL", { timeZone: "E
 const day = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });
 const status = (s) => el("span", { class: "status " + s }, STATUS[s]);
 const button = (text, onclick, attrs = {}) => { const b = el("button", { type: "button", ...attrs }, text); b.onclick = onclick; return b; };
-const DONE = ["Kupon postawiony.", "Zmiany zapisane.", "Kupon anulowany."]; // te komunikaty to potwierdzenia, nie ostrzeżenia
-const notice = (text) => el("div", { class: DONE.includes(text) ? "warn ok" : "warn", role: "status" }, text);
+const DONE = ["Kupon postawiony.", "Zmiany zapisane.", "Kupon anulowany.", "Kopia gotowa."]; // te komunikaty to potwierdzenia, nie ostrzeżenia
+const notice = (text) => el("div", { class: DONE.includes(text) || text.startsWith("Dodano kupony:") ? "warn ok" : "warn", role: "status" }, text);
 const localDay = (iso) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
 const STAT_NAMES = { k: "Kartki", r: "Rzuty rożne", f: "Faule" };
 const pickLabel = (m, sel) => (Coupon.statLine(sel) !== null ? `${STAT_NAMES[sel[0]]} ${sel[1] === "o" ? "powyżej" : "poniżej"} ${num(Coupon.statLine(sel), 1)}`

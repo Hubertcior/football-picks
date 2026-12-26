@@ -68,6 +68,35 @@ const Coupon = (() => {
     return { ...c, legs, status: "won", payout: winnings(c.stake, legs, rules.tax) };
   }
 
+  // Kopia kuponów prywatnych. Z pliku bierzemy tylko znane pola i tylko poprawne wartości; zły plik daje null.
+  const FORMAT = "football-picks";
+  const exportText = (coupons) => JSON.stringify({ format: FORMAT, version: 1, coupons }, null, 1);
+  function parseImport(text) {
+    let file;
+    try { file = JSON.parse(text); } catch { return null; }
+    if (file?.format !== FORMAT || file.version !== 1 || !Array.isArray(file.coupons)) return null;
+    const str = (x) => typeof x === "string" && x.length > 0 && x.length <= 200, date = (x) => str(x) && !Number.isNaN(Date.parse(x));
+    const number = (x, min, max) => typeof x === "number" && x >= min && x <= max, state = (x) => ["open", "won", "lost", "void"].includes(x);
+    const known = (sel) => str(sel) && (Object.hasOwn(RESULT, sel) || goalLine(sel) !== null || statLine(sel) !== null);
+    const leg = (l) => {
+      if (![l?.id, l?.league, l?.home, l?.away].every(str) || !date(l.date) || !date(l.kickoff) || !known(l.sel) || !number(l.odds, 1, 1000) || !number(l.prob, 0, 1) || !state(l.status)) return null;
+      const stats = l.stats && STATS.every((k) => number(l.stats[k], 0, 200)) ? { stats: Object.fromEntries(STATS.map((k) => [k, l.stats[k]])) } : {};
+      return { id: l.id, league: l.league, home: l.home, away: l.away, date: l.date, kickoff: l.kickoff, sel: l.sel, odds: l.odds, prob: l.prob, status: l.status, score: str(l.score) ? l.score : null, ...stats };
+    };
+    const coupons = file.coupons.map((c) => {
+      const legs = Array.isArray(c?.legs) ? c.legs.map(leg) : [];
+      if (!str(c?.id) || !date(c.created) || !number(c.stake, 0.01, 1e6) || !state(c.status) || !legs.length || legs.includes(null) || new Set(legs.map((l) => l.id)).size < legs.length) return null;
+      if (c.status !== "open" && !number(c.payout, 0, Number.MAX_VALUE)) return null;
+      return { id: c.id, created: c.created, stake: c.stake, legs, status: c.status, payout: c.status === "open" ? null : c.payout };
+    });
+    return coupons.includes(null) ? null : coupons;
+  }
+  // Dokłada brakujące kupony. Te, które już są na urządzeniu, zostają bez zmian.
+  function merge(mine, imported) {
+    const ids = new Set(mine.map((c) => c.id)), added = imported.filter((c) => !ids.has(c.id) && ids.add(c.id));
+    return { added: added.length, coupons: [...mine, ...added].sort((a, b) => Date.parse(b.created) - Date.parse(a.created)) };
+  }
+
   function stats(coupons) {
     const done = coupons.filter((c) => c.status === "won" || c.status === "lost");
     const stake = done.reduce((s, c) => s + c.stake, 0), profit = done.reduce((s, c) => s + c.payout - c.stake, 0);
@@ -114,6 +143,6 @@ const Coupon = (() => {
     return [...players].sort((a, b) => { const x = key(a), y = key(b), i = x.findIndex((v, k) => v !== y[k]); return i < 0 ? a.nick.localeCompare(b.nick, "pl") : x[i] - y[i]; });
   };
 
-  return { STATS, goalLine, statLine, modelOdds, won, rank, profile, LOCK, locksAt, editable, toggle, totalOdds, chance, winnings, parseStake, settle, stats };
+  return { STATS, goalLine, statLine, modelOdds, won, rank, profile, LOCK, locksAt, editable, toggle, totalOdds, chance, winnings, parseStake, settle, stats, exportText, parseImport, merge };
 })();
 if (typeof module !== "undefined") module.exports = Coupon;

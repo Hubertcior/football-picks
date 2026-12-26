@@ -111,3 +111,23 @@ test("kartki: wynik od razu, rozliczenie dopiero ze statystykami", () => {
   assert.equal(C.settle(c, [[...score, 4, 9, 24]], now, rules).status, "lost");
   assert.equal(C.settle(c, [score], now + 40 * 864e5, rules).status, "void"); // statystyki nie przyszły: zwrot
 });
+
+test("eksport i import: ta sama treść, złe pliki odrzucone", () => {
+  const leg = { id: "m", league: "E0", home: "A", away: "B", date: "2026-08-20", kickoff: "2026-08-20T18:00:00Z", sel: "ko45", odds: 2, prob: .5, status: "won", score: "1:0", stats: { k: 5, r: 9, f: 24 } };
+  const one = { id: "1", created: "2026-08-19T10:00:00Z", stake: 10, legs: [leg], status: "won", payout: 20 };
+  const two = { ...one, id: "2", created: "2026-08-20T10:00:00Z", status: "open", payout: null, legs: [{ ...leg, sel: "h", status: "open", score: null, stats: undefined }] };
+  const back = C.parseImport(C.exportText([two, one]));
+  assert.deepEqual(back, JSON.parse(JSON.stringify([two, one])));
+  assert.deepEqual(C.parseImport(C.exportText([])), []);
+  const bad = (change) => C.parseImport(C.exportText([{ ...one, ...change }]));
+  for (const x of ["", "[]", "null", '{"format":"inny","version":1,"coupons":[]}']) assert.equal(C.parseImport(x), null);
+  for (const x of [{ id: 5 }, { stake: "10" }, { stake: -1 }, { status: "x" }, { payout: null }, { legs: [] }, { legs: [null] }, { legs: [leg, leg] }, { legs: [{ ...leg, sel: "toString" }] },
+    { legs: [{ ...leg, odds: "2" }] }, { legs: [{ ...leg, kickoff: "kiedyś" }] }]) assert.equal(bad(x), null, JSON.stringify(x));
+  assert.equal("zly" in C.parseImport(C.exportText([{ ...one, zly: 1 }]))[0], false); // nieznane pola odpadają
+});
+
+test("import nie nadpisuje i nie dubluje kuponów", () => {
+  const a = { id: "1", created: "2026-08-19T10:00:00Z", stake: 10 }, b = { id: "2", created: "2026-08-20T10:00:00Z", stake: 5 };
+  const r = C.merge([a], [{ ...a, stake: 999 }, b, b]);
+  assert.equal(r.added, 1); assert.deepEqual(r.coupons, [b, a]);
+});

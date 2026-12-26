@@ -53,6 +53,10 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Administrator może w ten sposób wejść na konto gracza.** W lidze znajomych to akceptujemy; kont innych administratorów to nie dotyczy.
 - **Urządzenia zalogowane przed zmianą hasła mogą pozostać zalogowane.**
 
+## Eksport i import
+- **Tylko kupony prywatne.** Kupony ligi są na serwerze, a ich import pozwalałby dopisać kupon po meczu.
+- **Import tylko dokłada:** kupon, który już jest na urządzeniu, zostaje bez zmian. Plik z choć jednym błędnym kuponem jest odrzucany w całości.
+
 ## Wygląd
 - **Karta meczu pokazuje trzy wyniki i podpowiedź AI, reszta jest w działach** (gole, podwójna szansa, kartki, rożne, faule), z których widać jeden naraz.
 - **Na telefonie menu jest na dole,** a pasek kuponu tuż nad nim.

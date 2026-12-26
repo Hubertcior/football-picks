@@ -241,13 +241,14 @@ function createBetting(o) {
       can ? el("div", { class: "filters actions" }, button("Edytuj", () => startEdit(c)), cancel) : null);
   }
   function mineView() {
-    if (!data.coupons.length) return [empty("Nie masz jeszcze kuponów", "Wybierz typy w zakładce Mecze i kliknij Postaw.")];
+    const tools = o.tools?.((fn) => act(async () => { const text = await fn(); data = await o.load(); message = text ?? ""; }), data.coupons.length) ?? null;
+    if (!data.coupons.length) return [empty("Nie masz jeszcze kuponów", "Wybierz typy w zakładce Mecze i kliknij Postaw."), tools];
     const open = data.coupons.filter((c) => c.status === "open"), done = data.coupons.filter((c) => c.status !== "open");
     const view = shown ?? (open.length ? "open" : "done"), list = view === "open" ? open : done;
     return [...(o.summary?.(data.coupons) ?? []),
       el("div", { class: "filters" }, [["open", `W grze (${open.length})`], ["done", `Rozliczone (${done.length})`]].map(([k, n]) => button(n, () => { shown = k; render("mk-" + k); }, { "aria-pressed": String(k === view), "data-key": "mk-" + k }))),
       list.length ? el("div", { class: "cards" }, list.map(card)) : empty(view === "open" ? "Nic teraz nie gra" : "Jeszcze nic nie rozliczono", view === "open" ? "Wybierz typy w zakładce Mecze." : "Wyniki pojawiają się po północy."),
-      el("p", { class: "muted" }, o.foot)];
+      el("p", { class: "muted" }, o.foot), tools];
   }
   return { show, reset, fill };
 }

@@ -93,3 +93,4 @@ nav a,nav a[aria-current]{flex:1 1 0;display:grid;justify-items:center;gap:2px;p
 .mini{padding-block:2px;margin-bottom:14px}.mini>summary{font-weight:600}.mini .ai-coupon{margin-bottom:12px}.mini .ai-coupon h2{display:none}.mini .card{padding:0}
 .help{margin-bottom:14px}.help ol{margin:8px 0 0;padding-left:20px}.outcome{font-weight:600}
 .cards>*{min-width:0}.tiles+.filters{margin-top:14px}.warn.ok{border-color:var(--accent)}
+.tools{margin-top:14px}.tools .filters{margin-bottom:0}

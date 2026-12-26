@@ -66,6 +66,10 @@ Przełącznik nad meczami wybiera tryb: **Liga (punkty)** albo **Prywatnie (zł)
 - Kartki, rzuty rożne i faule w meczu z przesuwaną linią: **kurs modelu**, też bez kredytów. Kartki to żółte i czerwone, po 1. Rozliczają się dopiero, gdy football-data.co.uk poda statystyki, zwykle po kilku dniach; do tego czasu kupon jest w grze. Gdy statystyk nie ma po 30 dniach, typ jest zwracany.
 - Nie ma strzelców, spalonych ani goli głową: brakuje do nich danych.
 
+## Kopia kuponów prywatnych
+
+„Moje kupony” → „Prywatnie” → „Eksportuj” zapisuje kupony do pliku JSON, a „Importuj z pliku” dokłada brakujące na innym urządzeniu. Kupony ligi są na serwerze i nie wymagają kopii.
+
 ## Nowe hasło
 
 Administrator otwiera profil gracza, wybiera „Gracz nie pamięta hasła” i wysyła mu link (działa raz, 24 godziny). Administrator, który sam zapomniał hasła, tworzy kod poleceniem `python -m liga.sync reset NICK` i otwiera stronę z końcówką `#haslo/KOD`.
