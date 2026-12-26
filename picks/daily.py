@@ -1,0 +1,96 @@
+"""Codzienny przebieg: rozlicz, pobierz kursy, wytypuj, zapisz, wyeksportuj."""
+from datetime import datetime, timezone
+
+import pandas as pd
+
+from . import config, features, history, odds_api, report, store
+from .model import Models, usable
+from .selection import best_pick, make_coupons
+from .settle import settle
+from .teams import map_team
+
+
+def to_fixtures(odds: dict, hist: pd.DataFrame, now: datetime) -> tuple[list[dict], list[str]]:
+    """Mecze z kursów z nazwami drużyn jak w historii oraz lista niedopasowanych."""
+    season = config.season_of(now.astimezone(config.WARSAW).date())
+    rows, missing = [], []
+    for league, events in odds["leagues"].items():
+        h = hist[hist.league == league]
+        known = set(h.home) | set(h.away)
+        for e in events:
+            kickoff = odds_api.parse_time(e["kickoff"])
+            if not odds_api.in_window(kickoff, now):
+                continue
+            home, away = (map_team(league, e[k], known) for k in ("home", "away"))
+            missing += [f"{league}: {e[k]}" for k, v in (("home", home), ("away", away)) if v is None]
+            if home and away:
+                rows.append({"league": league, "season": season, "home": home, "away": away,
+                             "date": pd.Timestamp(kickoff.astimezone(config.LONDON).date()),
+                             "kickoff": kickoff.astimezone(timezone.utc).isoformat(),
+                             "price": e["price"], "source": e["source"],
+                             **{f"odds_{s}": e["average"].get(s) for s in "hdaou"}})
+    return rows, missing
+
+
+def predict(hist: pd.DataFrame, fixtures: list[dict]) -> list[dict]:
+    """Najlepszy typ dla każdego meczu, o ile spełnia zasady."""
+    data = pd.concat([hist, pd.DataFrame(fixtures)], ignore_index=True)
+    data[[f"odds_{s}" for s in "hdaou"]] = data[[f"odds_{s}" for s in "hdaou"]].astype(float)
+    feats = features.build(data)
+    todo = feats[feats.kickoff.notna() & usable(feats)]
+    if todo.empty:
+        return []
+    probs = Models(feats[feats.kickoff.isna()], int(todo.season.iloc[0])).predict(todo)
+    picks = []
+    for i, r in todo.iterrows():
+        best = best_pick({s: float(probs.at[i, f"p_{s}"]) for s in "hdaou"}, r["price"])
+        if best:
+            picks.append(best | {"league": r.league, "home": r.home, "away": r.away, "kickoff": r.kickoff,
+                                 "match_date": r.date.date().isoformat(), "source": r["source"][best["sel"]],
+                                 "market_prob": float(r[f"mk_{best['sel']}"])})
+    return picks
+
+
+def run(now: datetime | None = None) -> int:
+    now = now or datetime.now(timezone.utc)
+    today = now.astimezone(config.WARSAW).date()
+    odds_api.load_env()
+    warnings = []
+
+    fresh = history.download(today)
+    hist = history.load()
+    db = store.connect()
+    print(f"Rozliczono kuponów: {settle(db, hist, now)}")
+
+    odds = odds_api.fetch(now)
+    warnings += [f"Nie pobrano kursów: {e}" for e in odds["errors"]]
+    # bez świeżych wyników forma i Elo byłyby nieaktualne, więc takiej ligi nie typujemy
+    stale = [lg for lg, ev in odds["leagues"].items() if ev and lg not in fresh]
+    warnings += [f"Pominięto {lg}: brak świeżych wyników bieżącego sezonu" for lg in stale]
+    odds["leagues"] = {lg: ev for lg, ev in odds["leagues"].items() if lg not in stale}
+
+    fixtures, missing = to_fixtures(odds, hist, now)
+    if missing:
+        warnings += [f"Niedopasowana drużyna: {m}" for m in missing]
+        with config.UNMAPPED_PATH.open("a", encoding="utf-8") as f:
+            f.writelines(f"{today} {m}\n" for m in missing)
+
+    if store.has_coupons(db, today.isoformat()):
+        print("Kupony na dziś już istnieją; nic nie dopisuję.")
+    elif fixtures:
+        used = store.used_matches(db)
+        picks = [p for p in predict(hist, fixtures)
+                 if (p["league"], p["home"], p["away"], p["match_date"]) not in used]
+        coupons = make_coupons(picks)
+        store.save(db, coupons, now.isoformat(timespec="seconds"), today.isoformat())
+        print(f"Meczów: {len(fixtures)}, typów z przewagą: {len(picks)}, kuponów: {len(coupons)}")
+    else:
+        print("Brak meczów w najbliższej dobie.")
+
+    report.export(db, now, len(fixtures), odds["remaining"], warnings)
+    db.close()
+    print(f"Pozostało kredytów API: {odds['remaining']}")
+    for w in warnings:
+        print(f"UWAGA: {w}")
+    # kod 1 = automat pokaże błąd na czerwono, ale rozliczenia i strona są już zapisane
+    return 1 if odds["errors"] else 0

@@ -1,0 +1,35 @@
+# Decyzje projektowe
+
+Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i zapisujemy je tutaj.
+
+## Dane
+- **Kursy zamknięcia nie są używane.** Pliki football-data.co.uk zawierają kursy przedmeczowe (`AvgH`) i zamknięcia (`AvgCH`). Tych drugich nie znamy w chwili typowania, więc nie są ani cechą, ani ceną zakładu.
+- **Backtest liczy wypłaty po kursie średnim (`Avg`)**, nie maksymalnym. Kurs maksymalny zawyżałby ROI.
+- **Wyniki do rozliczeń pochodzą z football-data.co.uk**, a nie z płatnego endpointu wyników The Odds API. Pojawiają się z opóźnieniem, więc typ może przez kilka dni mieć status „w grze”.
+- **Niedopasowana drużyna oznacza pominięcie meczu i wpis w logu.** Program nigdy nie zgaduje nazwy.
+- **Kurs typu:** 1X2 po kursie Betclic (`betclic_fr`, jedyny Betclic w API). Betclic nie podaje tam rynku goli, więc powyżej/poniżej 2.5 idzie po medianie rynku. Źródło kursu widać przy każdym typie.
+- **Mecz bez kompletu kursów (1X2 i linia 2.5) jest pomijany.** Model potrzebuje obu rynków.
+- **Darmowa lista meczów jest sprawdzana przed płatnym pobraniem kursów.** Liga bez meczów w najbliższej dobie nie kosztuje kredytów; liga z meczami kosztuje 2.
+- **Typujemy mecze z najbliższych 26 godzin**, które jeszcze się nie zaczęły. Zapas chroni przed opóźnieniem harmonogramu GitHuba.
+
+## Model i backtest
+- **Model końcowy** to regresja logistyczna (sklearn) na kursach, Dixon-Coles, Elo i formie z 5 meczów. Kalibracja: temperature scaling.
+- **Podział dla sezonu S:** uczenie na sezonach przed S-1, kalibracja na S-1, test na S. Na żywo działa ta sama procedura.
+- **„Ostatnie 3 sezony” to trzy ostatnie pełne sezony**; trwający nie wchodzi do backtestu. Sezon 2018/19 służy tylko do rozgrzania ratingów.
+- **Dixon-Coles jest przeliczany raz w tygodniu**, na meczach sprzed poniedziałku.
+- **Parametry wybrano z góry i nie strojono ich pod wynik backtestu.**
+- **Backtest uruchamia się ręcznie**, a jego wynik jest w repo. Codzienny automat go nie liczy.
+
+## Kupony
+- **Do 7 singli i do 3 podwójnych.** Podwójne powstają z rozłącznych par najlepszych singli, więc te same mecze są w obu grupach.
+- **Jeden typ na mecz**, bo typy z tego samego meczu są od siebie zależne.
+- **Jeśli kupony na dany dzień już istnieją, kolejny przebieg nic nie dopisuje.**
+- **Mecz przełożony o więcej niż dzień albo bez wyniku przez 30 dni to zwrot stawki**, poza skutecznością i ROI.
+- **Bankroll startowy to 10 000 wirtualnych zł.** Specyfikacja go nie podaje.
+- **Limit 10 dziennie dotyczy łącznie singli i kuponów podwójnych.**
+- **„Kurs meczu 1.8-2.2” dotyczy każdego pojedynczego typu**, także wewnątrz kuponu podwójnego.
+- **Zapisanych typów nie da się zmienić**: pilnują tego wyzwalacze w SQLite. Rozliczenia są w osobnej tabeli.
+
+## Podatek
+- Zgodnie ze specyfikacją ROI jest liczone bez podatku 12% od stawki.
+- 10% jest potrącane od wygranej powyżej 2280 zł. Przy stawce 100 zł i kursach do 2.2 ten próg nie jest osiągany, ale reguła jest zaimplementowana i przetestowana.

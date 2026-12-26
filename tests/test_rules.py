@@ -1,0 +1,69 @@
+import numpy as np
+import pytest
+
+from picks import dixon_coles
+from picks.backtest import summarize
+from picks.selection import best_pick, leg_status, make_coupons, payout
+
+
+def pick(name, edge=1.1):
+    return {"home": name, "edge": edge, "odds": 2.0, "prob": edge / 2, "sel": "h"}
+
+
+def test_przewaga_musi_byc_wieksza_niz_105():
+    assert best_pick({"h": .525}, {"h": 2.0}) is None       # dokładnie 1.05
+    assert best_pick({"h": .53}, {"h": 2.0})["sel"] == "h"
+
+
+@pytest.mark.parametrize("odds,ok", [(1.79, False), (1.8, True), (2.2, True), (2.21, False)])
+def test_zakres_kursu(odds, ok):
+    assert (best_pick({"h": .9}, {"h": odds}) is not None) == ok
+
+
+def test_jeden_typ_na_mecz_najlepszy():
+    assert best_pick({"h": .55, "o": .6}, {"h": 2.0, "o": 2.0})["sel"] == "o"
+
+
+def test_limit_i_brak_dobijania():
+    assert make_coupons([]) == []
+    assert len(make_coupons([pick("A")])) == 1
+    coupons = make_coupons([pick(f"T{i:02}", 1.1 + i / 100) for i in range(20)])
+    assert len(coupons) == 10
+    doubles = [c for c in coupons if len(c) == 2]
+    assert len(doubles) == 3 and all(a["home"] != b["home"] for a, b in doubles)
+
+
+def test_wyniki_typow():
+    assert [leg_status(s, 2, 1) for s in "hdaou"] == ["won", "lost", "lost", "won", "lost"]
+    assert [leg_status(s, 1, 1) for s in "hdaou"] == ["lost", "won", "lost", "lost", "won"]
+
+
+def test_wyplaty():
+    assert payout(100, [("won", 2.0)]) == ("won", 200)
+    assert payout(100, [("won", 2.0), ("won", 2.1)]) == ("won", 420)
+    assert payout(100, [("won", 2.0), ("lost", 2.0)]) == ("lost", 0)
+    assert payout(100, [("won", 2.0), ("void", 2.0)]) == ("won", 200)
+    assert payout(100, [("void", 2.0)]) == ("void", 100)
+
+
+def test_podatek_tylko_powyzej_2280():
+    assert payout(100, [("won", 22.8)])[1] == 2280
+    assert payout(100, [("won", 23.0)])[1] == 2070
+
+
+def test_metryki_backtestu():
+    s = summarize([{"stake": 100, "payout": p} for p in (200, 0, 0, 200)])
+    assert (s["n"], s["hit"], s["roi"], s["drawdown"]) == (4, .5, 0, 200)
+
+
+def test_dixon_coles_odtwarza_sile_druzyn():
+    rng = np.random.default_rng(0)
+    teams = np.array(["slaba", "srednia", "mocna"])
+    h = rng.integers(0, 3, 3000)
+    a = (h + rng.integers(1, 3, 3000)) % 3
+    s = np.array([-.4, 0, .4])
+    fit = dixon_coles.fit(teams[h], teams[a], rng.poisson(np.exp(.3 + s[h] - s[a])).astype(float),
+                          rng.poisson(np.exp(.1 + s[a] - s[h])).astype(float), np.zeros(3000))
+    p = fit.probs("mocna", "slaba")
+    assert p[0] > .7 and sum(p[:3]) == pytest.approx(1) and 0 < p[3] < 1
+    assert fit.home == pytest.approx(.2, abs=.08)
