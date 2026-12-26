@@ -39,11 +39,13 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 
 ## Liga znajomych
 - **Strona zostaje na GitHub Pages, a serwer FastAPI działa osobno na Vercel.** Hasła obsługuje Supabase Auth; nasz serwer ich nie zapisuje.
-- **Blokady po rozpoczęciu meczu pilnuje wyzwalacz w bazie**, według jej zegara. Kurs też wstawia baza, więc przeglądarka nie może go podmienić.
-- **Jeden typ na rynek:** w meczu można mieć osobno 1X2 i gole. Zmiana typu bierze bieżący kurs.
-- **Tydzień liczy się od poniedziałku, sezon od 1 lipca**, według daty meczu i czasu polskiego.
-- **Konto Model typuje każdy mecz z najbliższej doby podpowiedzią ze strony**, a nie rzadkimi typami z przewagą 1.05. Inaczej prawie nigdy nie miałoby 20 typów. W backteście taka zasada dała ROI -3,5%.
-- **Gracze nie widzą cudzych typów**, tylko wyniki w rankingu.
+- **Zasad pilnują wyzwalacze w bazie**, według jej zegara. Kurs też wstawia baza, więc przeglądarka nie może go podmienić.
+- **Edycja całego kuponu zamyka się 10 minut przed jego pierwszym meczem.** Nowy kupon można postawić do rozpoczęcia meczu, ale postawiony później niż 10 minut przed nim nie da się już zmienić.
+- **Przy edycji zostawione typy trzymają stary kurs**, a nowe biorą bieżący.
+- **Kupon to 1 punkt i liczy się w rankingu jako jeden wynik.** Zysk to łączny kurs minus 1. W kuponie jest najwyżej jeden typ na mecz i 20 typów. Dwóch identycznych kuponów nie można mieć.
+- **Tydzień liczy się od poniedziałku, sezon od 1 lipca**, według ostatniego meczu kuponu i czasu polskiego.
+- **Konto Model stawia osobny kupon na każdy mecz z najbliższej doby, zawsze podpowiedź ze strony**, a nie rzadkie typy z przewagą 1.05. Inaczej prawie nigdy nie miałoby 20 kuponów. W backteście taka zasada dała ROI -3,5%.
+- **Gracze nie widzą cudzych kuponów**, tylko wyniki w rankingu.
 - **Kody zaproszeń są w bazie tylko jako skrót SHA-256**, a tabele są zamknięte dla przeglądarki.
 
 ## Podatek

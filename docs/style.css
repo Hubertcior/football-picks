@@ -58,3 +58,4 @@ label{display:block;margin-bottom:4px;font-size:.9rem}
 #view-liga>details{margin:8px 0 14px}#view-liga>details input{margin:10px 0}#view-liga>.filters{margin-top:12px}
 #view-liga[aria-busy]{opacity:.6}
 .float{position:sticky;top:52px;z-index:2}.float .warn{background:var(--raised)}
+.actions{margin:12px 0 0}button:disabled{opacity:.45;cursor:default}

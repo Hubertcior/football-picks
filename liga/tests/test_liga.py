@@ -18,7 +18,8 @@ os.environ.update(LIGA_DATABASE_URL=URL, SUPABASE_URL="https://test.invalid", SU
 from liga import server, sync  # noqa: E402
 
 KEY, OTHER = ec.generate_private_key(ec.SECP256R1()), ec.generate_private_key(ec.SECP256R1())
-SQL = "\n".join(f.read_text(encoding="utf-8") for f in sorted((Path(__file__).parents[2] / "supabase" / "migrations").glob("*.sql")))
+FILES = sorted((Path(__file__).parents[2] / "supabase" / "migrations").glob("*.sql"))
+SQL = "\n".join(f.read_text(encoding="utf-8") for f in FILES)
 NOW = datetime.now(timezone.utc)
 
 
@@ -66,8 +67,24 @@ def start(conn, mid="m1"):
     conn.execute("update liga.matches set kickoff = now() - interval '1 second' where id = %s", (mid,))
 
 
-def put(api, h, sel="h", mid="m1", **extra):
-    return api.put("/api/picks", headers=h, json={"match_id": mid, "sel": sel, **extra})
+def leg(sel="h", mid="m1", odds=None):
+    return {"match_id": mid, "sel": sel, "odds": odds or {"h": 2.1, "d": 3.4, "a": 3.6, "o": 1.9, "u": 1.95}[sel]}
+
+
+def put(api, h, *legs):
+    return api.post("/api/coupons", headers=h, json={"legs": list(legs) or [leg()]})
+
+
+def edit(api, h, cid, *legs):
+    return api.put(f"/api/coupons/{cid}", headers=h, json={"legs": list(legs)})
+
+
+def coupons(api, h):
+    return api.get("/api/coupons", headers=h).json()
+
+
+def kick(conn, minutes, mid="m1"):
+    conn.execute("update liga.matches set kickoff = now() + make_interval(secs => %s) where id = %s", (minutes * 60, mid))
 
 
 def invite(conn, **kw):
@@ -126,7 +143,7 @@ def test_dostep_wymaga_waznego_tokenu_i_konta_w_lidze(api, conn):
     bad = ["", "Bearer", "Bearer abc", "Bearer " + token(uid, OTHER), "Bearer " + token(uid, exp=time.time() - 5),
            "Bearer " + token(uid, aud="anon"), "Bearer " + token(uid, iss="https://zly.invalid"),
            "Bearer " + jwt.encode({"sub": str(uid), "aud": "authenticated", "exp": time.time() + 99}, None, algorithm="none")]
-    for path in ("me", "matches", "picks", "ranking"):
+    for path in ("me", "matches", "coupons", "ranking"):
         for value in bad:
             assert api.get(f"/api/{path}", headers={"Authorization": value}).status_code == 401, (path, value[:20])
         assert api.get(f"/api/{path}").status_code == 401
@@ -143,64 +160,106 @@ def test_zaprasza_tylko_admin(api, conn):
     assert conn.execute("select is_admin from liga.players where nick = 'Ola'").fetchone()[0] is False
 
 
-# --- typy ---
-def test_kurs_bierze_serwer(api, conn):
+# --- kupony ---
+def test_laczony_kupon_i_kurs_z_serwera(api, conn):
+    h, _ = player(conn)
+    match(conn), match(conn, "m2")
+    assert put(api, h, leg(odds=99)).status_code == 409                      # podmieniony albo nieaktualny kurs
+    assert coupons(api, h) == []
+    assert put(api, h, leg(), leg("o", "m2")).status_code == 201
+    (c,) = coupons(api, h)
+    assert {(x["id"], x["sel"], x["odds"]) for x in c["legs"]} == {("m1", "h", 2.1), ("m2", "o", 1.9)}
+
+
+def test_zle_kupony(api, conn):
     h, _ = player(conn)
     match(conn)
-    assert put(api, h, "h", odds=99).json() == {"sel": "h", "odds": 2.1}
-    conn.execute("""update liga.matches set odds = '{"h":1.5,"d":4,"a":6,"o":1.9,"u":1.95}'""")
-    assert api.get("/api/picks", headers=h).json()[0]["odds"] == 2.1       # zapisany kurs się nie rusza
-    assert put(api, h, "a").json() == {"sel": "a", "odds": 6.0}            # zmiana typu bierze bieżący kurs
-    assert put(api, h, "o").status_code == 200                             # drugi rynek to osobny typ
-    assert len(api.get("/api/picks", headers=h).json()) == 2
+    for bad in ([], [leg(), leg("o")], [leg()] * 21, [{"match_id": "m1", "sel": "x", "odds": 2}]):
+        assert api.post("/api/coupons", headers=h, json={"legs": bad}).status_code == 422
+    assert put(api, h, leg("h", "nie-ma")).status_code == 404
+    assert put(api, h).status_code == 201
+    assert put(api, h).status_code == 409                                    # identyczny kupon
+    assert put(api, h, leg("d")).status_code == 201
 
 
-def test_blokada_po_rozpoczeciu(api, conn):
-    h, uid = player(conn)
-    match(conn)
-    match(conn, "m2")
-    put(api, h, "h")
-    start(conn)
-    start(conn, "m2")
-    assert put(api, h, "a").status_code == 409
-    assert put(api, h, "h").status_code == 409
-    assert put(api, h, "h", "m2").status_code == 409
-    assert api.delete("/api/picks", params={"match_id": "m1", "market": "1x2"}, headers=h).status_code == 409
-    assert api.get("/api/matches", headers=h).json() == []
-    for q in ("update liga.picks set sel = 'a'", "update liga.picks set odds = 50", "delete from liga.picks",
-              "update liga.picks set sel = 'a', status = 'won', profit = 9"):
-        with pytest.raises(psycopg.Error, match="rozpoczął"):               # nawet z pominięciem serwera
+def test_edycja_calego_kuponu(api, conn):
+    h, _ = player(conn)
+    for m in ("m1", "m2", "m3"):
+        match(conn, m)
+    cid = put(api, h, leg(), leg("o", "m2")).json()["id"]
+    conn.execute("""update liga.matches set odds = '{"h":1.5,"d":4,"a":6,"o":1.7,"u":2.2}'""")
+    assert edit(api, h, cid, leg(), leg("u", "m2", 2.2), leg("a", "m3", 6)).status_code == 200
+    (c,) = coupons(api, h)                                                   # zostawiony typ trzyma stary kurs
+    assert {(x["id"], x["sel"], x["odds"]) for x in c["legs"]} == {("m1", "h", 2.1), ("m2", "u", 2.2), ("m3", "a", 6)}
+    assert edit(api, h, cid, leg("d", "m1", 3)).status_code == 409           # zły kurs cofa całą zmianę
+    assert len(coupons(api, h)[0]["legs"]) == 3
+
+
+def test_blokada_calego_kuponu_10_minut_przed_pierwszym_meczem(api, conn):
+    h, _ = player(conn)
+    for m in ("m1", "m2", "m3"):
+        match(conn, m)
+    cid = put(api, h, leg(), leg("o", "m2")).json()["id"]
+    kick(conn, 10.2)
+    assert edit(api, h, cid, leg(), leg("u", "m2")).status_code == 200       # chwilę przed blokadą
+    kick(conn, 9.9)
+    for legs in ([leg(), leg("d", "m2")], [leg("u", "m2")], [leg(), leg("u", "m2"), leg("h", "m3")], [leg("h", "m3")]):
+        assert edit(api, h, cid, *legs).status_code == 409, legs             # późniejszych meczów też nie da się ruszyć
+    assert api.delete(f"/api/coupons/{cid}", headers=h).status_code == 409
+    for q in ("delete from liga.picks where match_id = 'm2'", "delete from liga.coupons", "update liga.coupons set signature = 'x'",
+              "insert into liga.picks (coupon_id, match_id, sel, odds) select id, 'm3', 'h', 9 from liga.coupons",
+              "update liga.picks set odds = 50", "update liga.picks set sel = 'a'"):
+        with pytest.raises(psycopg.Error, match="zamknięta|nie można"):      # nawet z pominięciem serwera
             conn.execute(q)
-    assert float(conn.execute("select odds from liga.picks").fetchone()[0]) == 2.1
+    assert {(x["id"], x["sel"]) for x in coupons(api, h)[0]["legs"]} == {("m1", "h"), ("m2", "u")}
 
 
-def test_usuniecie_konta_kasuje_typy(api, conn):
-    assert api.post("/api/register", json=reg(invite(conn))).status_code == 201
-    uid = conn.execute("select id from liga.players where nick = 'Ola'").fetchone()[0]
-    match(conn)
-    conn.execute("insert into liga.picks (player_id, match_id, sel, odds) values (%s, 'm1', 'h', 2)", (uid,))
+def test_nowy_kupon_do_poczatku_meczu(api, conn):
+    h, _ = player(conn)
+    match(conn), match(conn, "m2"), match(conn, "m3")
+    kick(conn, 5)
+    assert put(api, h, leg(), leg("h", "m2")).status_code == 201             # postawić można do rozpoczęcia
+    cid = put(api, h, leg("h", "m2")).json()["id"]
+    assert edit(api, h, cid, leg("h", "m2"), leg()).status_code == 409       # ale nie dopisać meczu tuż przed startem
     start(conn)
-    conn.execute("delete from liga.players where id = %s", (uid,))
-    assert conn.execute("select count(*) from liga.picks").fetchone()[0] == 0
+    assert put(api, h, leg("d"), leg("h", "m3")).status_code == 409
+    assert len(coupons(api, h)) == 2
 
 
-def test_usuwanie_i_cudze_typy(api, conn):
+def test_anulowanie_i_cudze_kupony(api, conn):
     a, _ = player(conn)
     b, _ = player(conn, "Bob")
     match(conn)
-    put(api, a)
-    assert api.delete("/api/picks", params={"match_id": "m1", "market": "1x2"}, headers=b).status_code == 404
-    assert api.get("/api/matches", headers=b).json()[0]["mine"] == {}
-    assert api.get("/api/matches", headers=a).json()[0]["mine"]["1x2"]["sel"] == "h"
-    assert api.delete("/api/picks", params={"match_id": "m1", "market": "1x2"}, headers=a).status_code == 204
-    assert api.get("/api/picks", headers=a).json() == []
+    cid = put(api, a).json()["id"]
+    assert coupons(api, b) == []
+    assert edit(api, b, cid, leg("d")).status_code == 404
+    assert api.delete(f"/api/coupons/{cid}", headers=b).status_code == 404
+    assert api.delete(f"/api/coupons/{cid}", headers=a).status_code == 204
+    assert coupons(api, a) == [] and conn.execute("select count(*) from liga.picks").fetchone()[0] == 0
 
 
-def test_zle_dane(api, conn):
-    h, _ = player(conn)
+def test_usuniecie_konta_kasuje_kupony(api, conn):
+    assert api.post("/api/register", json=reg(invite(conn))).status_code == 201
+    uid = conn.execute("select id from liga.players where nick = 'Ola'").fetchone()[0]
     match(conn)
-    assert put(api, h, "h", "nie-ma").status_code == 404
-    assert put(api, h, "x").status_code == 422
+    put(api, {"Authorization": "Bearer " + token(uid)})
+    start(conn)
+    conn.execute("delete from liga.players where id = %s", (uid,))
+    assert conn.execute("select (select count(*) from liga.picks) + (select count(*) from liga.coupons)").fetchone()[0] == 0
+
+
+def test_migracja_zachowuje_dotychczasowe_typy(conn):
+    conn.execute("drop schema liga cascade")
+    for f in FILES[:2]:
+        conn.execute(f.read_text(encoding="utf-8"))
+    _, uid = player(conn)
+    match(conn), match(conn, "m2")
+    for m, s in (("m1", "h"), ("m1", "o"), ("m2", "d")):
+        conn.execute("insert into liga.picks (player_id, match_id, sel, odds) values (%s, %s, %s, 2)", (uid, m, s))
+    start(conn)
+    conn.execute(FILES[2].read_text(encoding="utf-8"))
+    rows = conn.execute("select c.player_id, p.match_id, p.sel, p.odds::float from liga.picks p join liga.coupons c on c.id = p.coupon_id").fetchall()
+    assert sorted(rows, key=str) == sorted([(uid, "m1", "h", 2.1), (uid, "m1", "o", 1.9), (uid, "m2", "d", 3.4)], key=str)
 
 
 # --- rozliczenia ---
@@ -214,29 +273,36 @@ def dict_conn():
     return sync.connect()
 
 
-def test_rozliczanie_za_1_punkt_i_powtorka(api, conn):
+def test_rozliczanie_kuponow(api, conn):
     h, _ = player(conn)
-    match(conn)
-    match(conn, "m2", home="C", away="D")
-    put(api, h, "h"), put(api, h, "u"), put(api, h, "h", "m2")
-    start(conn), start(conn, "m2")
+    match(conn), match(conn, "m2", home="C", away="D"), match(conn, "m3", home="E", away="F")
+    put(api, h, leg(), leg("o", "m2")), put(api, h, leg("d"), leg("h", "m3")), put(api, h, leg("h"), leg("h", "m3")), put(api, h, leg("u"))
     day = conn.execute("select match_date from liga.matches where id = 'm1'").fetchone()[0]
+    for m in ("m1", "m2", "m3"):
+        start(conn, m)
     with dict_conn() as c:
-        assert sync.settle(c, results((day, "A", "B", 2, 1)), NOW) == 2
+        assert sync.settle(c, results((day, "A", "B", 2, 0), (day, "C", "D", 3, 1)), NOW) == 3
     with dict_conn() as c:
-        assert sync.settle(c, results((day, "A", "B", 0, 5)), NOW) == 0     # poprawka wyniku nie zmienia historii
-    got = {(p["match_id"], p["sel"]): (p["status"], p["profit"], p["score"]) for p in api.get("/api/picks", headers=h).json()}
-    assert got == {("m1", "h"): ("won", 1.1, "2:1"), ("m1", "u"): ("lost", -1, "2:1"), ("m2", "h"): ("open", None, None)}
+        assert sync.settle(c, results((day, "A", "B", 0, 5), (day, "C", "D", 0, 0)), NOW) == 0  # poprawka wyniku nie zmienia historii
+    got = {tuple(x["sel"] + x["id"] for x in c["legs"]): (c["status"], c["profit"]) for c in coupons(api, h)}
+    assert got[("hm1", "om2")] == ("won", 2.99)                              # 2.1 * 1.9 - 1
+    assert got[("um1",)] == ("won", .95)
+    assert got[("dm1", "hm3")] == ("lost", -1)                               # przegrana kończy kupon przed ostatnim meczem
+    assert got[("hm1", "hm3")] == ("open", None)
+    later = NOW + timedelta(days=40)
+    with dict_conn() as c:
+        assert sync.settle(c, results(("2020-01-01", "E", "F", 1, 0)), later) == 1
+    assert {c["profit"] for c in coupons(api, h)} == {2.99, .95, -1, 1.1}    # nierozegrany mecz ma kurs 1
 
 
-def test_mecz_nierozegrany_to_zwrot(api, conn):
+def test_sam_mecz_nierozegrany_to_zwrot(api, conn):
     h, _ = player(conn)
     match(conn)
     put(api, h)
     start(conn)
     with dict_conn() as c:
         sync.settle(c, results(("2020-01-01", "A", "B", 1, 0)), NOW + timedelta(days=40))
-    assert api.get("/api/picks", headers=h).json()[0]["status"] == "void"
+    assert [(c["status"], c["profit"]) for c in coupons(api, h)] == [("void", 0)]
     assert next(p for p in api.get("/api/ranking", headers=h).json()["players"] if p["me"])["settled"] == 0
 
 
@@ -267,9 +333,9 @@ def test_ranking(api, conn):
     def add(uid, i, won, ago):
         mid = f"{uid}{i}"
         match(conn, mid)
-        conn.execute("insert into liga.picks (player_id, match_id, sel, odds) values (%s, %s, 'h', 2)", (uid, mid))
+        put(api, {"Authorization": "Bearer " + token(uid)}, leg("h", mid))
         conn.execute("update liga.matches set kickoff = %s where id = %s", (ago, mid))
-        conn.execute("update liga.picks set status = %s, profit = %s where match_id = %s", ("won" if won else "lost", 1.1 if won else -1, mid))
+        conn.execute("update liga.coupons set status = %s, profit = %s where signature = %s", ("won" if won else "lost", 1.1 if won else -1, mid + ":h"))
     now = datetime.now(timezone.utc)
     week = server.period_start("week", now)
     for i in range(20):
@@ -277,7 +343,7 @@ def test_ranking(api, conn):
     for i in range(3):
         add(ub, i, True, week + timedelta(seconds=i))
     match(conn, "open")
-    put(api, b, "h", "open")
+    put(api, b, leg("h", "open"))
     season = {p["nick"]: p for p in api.get("/api/ranking", headers=a).json()["players"]}
     assert set(season) == {"Ala", "Bob", "Model"} and season["Model"]["is_model"]
     assert season["Ala"]["profit"] == pytest.approx(1) and season["Ala"]["roi"] == pytest.approx(.05)
@@ -308,5 +374,5 @@ def test_baza_zamknieta_dla_przegladarki(conn):
 
 
 def test_cors_tylko_dla_naszej_strony(api):
-    ask = lambda o: api.options("/api/picks", headers={"Origin": o, "Access-Control-Request-Method": "PUT"}).headers.get("access-control-allow-origin")
+    ask = lambda o: api.options("/api/coupons", headers={"Origin": o, "Access-Control-Request-Method": "PUT"}).headers.get("access-control-allow-origin")
     assert ask("https://hubertcior.github.io") == "https://hubertcior.github.io" and ask("https://zla.example") is None

@@ -1,0 +1,150 @@
+"use strict";
+// Wspólny ekran obstawiania: mecze, pasek kuponu, edycja i lista kuponów.
+// Zakładki „Obstaw” i „Liga” podają tylko, skąd brać dane i jak je zapisać.
+class UserError extends Error { constructor(text, status = 0) { super(text); this.status = status; } }
+
+function createBetting(o) {
+  let data = null, slip = [], editing = null, tab = "mecze", league = "all", stakeText = "", message = "", open = false;
+  let busy = false, next = null;
+  const expanded = new Set();
+  const started = (x) => new Date(x.kickoff) <= new Date();
+  const find = (id) => data.matches.find((m) => m.id === id);
+
+  function render(focus) {
+    if (o.active && !o.active()) return; // wylogowanie w trakcie wczytywania
+    if (!data) { o.root().replaceChildren(message ? notice(message) : empty("Wczytuję mecze…", "Pierwsze połączenie może potrwać kilka sekund."), message ? button("Spróbuj ponownie", () => start()) : ""); return; }
+    const tabs = [["mecze", "Mecze"], ["moje", `Moje kupony (${data.coupons.length})`], ...(o.extra ? [[o.extra.key, o.extra.name]] : [])];
+    const body = tab === "mecze" ? matchesView() : tab === "moje" ? mineView() : o.extra.view();
+    o.root().replaceChildren(...[...(o.header?.() ?? []),
+      el("div", { class: "filters" }, tabs.map(([k, n]) => button(n, () => go(k), { "aria-pressed": String(tab === k), "data-key": "t-" + k }))),
+      message && !(open && panelVisible()) ? el("div", { class: "float" }, notice(message)) : null, ...body, slipPanel()].filter(Boolean));
+    if (focus) [...o.root().querySelectorAll("[data-key]")].find((n) => n.dataset.key === focus)?.focus({ preventScroll: focus !== "stake" });
+  }
+
+  // Wykonuje akcję i pokazuje błąd. W trakcie innej zmiana zakładki czeka, a drugie kliknięcie „Postaw” przepada.
+  async function act(fn, focus, wait = false) {
+    if (busy) { if (wait) next = [fn, focus]; return; }
+    busy = true; message = ""; o.root().setAttribute("aria-busy", "true");
+    try { await fn(); }
+    catch (e) {
+      if (!(e instanceof UserError)) console.error(e);
+      message = e instanceof UserError ? e.message : "Coś poszło nie tak. Odśwież stronę.";
+      if (o.onError?.(e)) { busy = false; next = null; reset(); return; }
+    }
+    busy = false; o.root().removeAttribute("aria-busy");
+    render(focus);
+    if (next) { const [f, x] = next; next = null; await act(f, x); }
+  }
+  const go = (k) => act(async () => { if (o.extra?.key === k) await o.extra.load(); else data = await o.load(); tab = k; }, "t-" + k, true);
+  const start = () => act(async () => { data = await o.load(); });
+  function reset() { data = null; slip = []; editing = null; tab = "mecze"; message = ""; open = false; o.root().removeAttribute("aria-busy"); }
+
+  // W edycji typ, który już był w kuponie, zachowuje swój kurs.
+  function legOf(m, sel) {
+    const kept = editing?.legs.find((l) => l.id === m.id && l.sel === sel);
+    return kept ?? { id: m.id, league: m.league, home: m.home, away: m.away, date: m.date, kickoff: m.kickoff, sel, ...m.picks[sel], status: "open", score: null };
+  }
+  function pickButton(m, sel, best) {
+    const leg = legOf(m, sel), on = slip.some((x) => x.id === m.id && x.sel === sel), key = `${m.id}|${sel}`;
+    const b = button("", () => { slip = Coupon.toggle(slip, leg); message = ""; render(key); }, { class: best ? "bet best" : "bet", "aria-pressed": String(on), "data-key": key });
+    b.append(el("span", {}, pickLabel(m, sel), el("small", {}, `szansa wg modelu ${pct(leg.prob)}`)), el("b", {}, num(leg.odds)));
+    return b;
+  }
+  function match(m) {
+    const more = el("details", expanded.has(m.id) ? { open: "" } : {}, el("summary", {}, "Inne typy"),
+      el("div", { class: "bets" }, ["h", "d", "a", "o", "u"].filter((s) => s !== m.best).map((s) => pickButton(m, s, false))));
+    more.ontoggle = () => (more.open ? expanded.add(m.id) : expanded.delete(m.id));
+    return el("article", { class: "card" }, el("div", { class: "match" }, `${m.home} – ${m.away}`),
+      el("div", { class: "muted" }, `${m.league_name} · ${time(m.kickoff, { hour: "2-digit", minute: "2-digit" })}`),
+      el("div", { class: "muted hint" }, "Najlepiej dopasowany typ"), pickButton(m, m.best, true), more);
+  }
+  function matchesView() {
+    const all = data.matches.filter((m) => !started(m));
+    if (!all.length) return [empty("Brak meczów do obstawienia", "Nowe mecze pojawią się po porannej aktualizacji.")];
+    const leagues = [...new Map(all.map((m) => [m.league, m.league_name]))];
+    if (!leagues.some(([k]) => k === league)) league = "all";
+    const list = all.filter((m) => league === "all" || m.league === league);
+    return [
+      el("div", { class: "filters" }, [["all", "Wszystkie"], ...leagues].map(([k, n]) => button(n, () => { league = k; render("lg-" + k); }, { "aria-pressed": String(league === k), "data-key": "lg-" + k }))),
+      ...[...new Set(list.map((m) => localDay(m.kickoff)))].flatMap((d) => [el("h2", {}, day(d)), el("div", { class: "cards" }, list.filter((m) => localDay(m.kickoff) === d).map(match))]),
+      el("p", { class: "muted" }, data.note)];
+  }
+
+  // Kurs mógł się zmienić, a mecz zacząć, odkąd strona jest otwarta.
+  function refreshSlip() {
+    slip = slip.flatMap((l) => {
+      if (editing?.legs.some((x) => x.id === l.id && x.sel === l.sel)) return [l];
+      const m = find(l.id);
+      return m && !started(m) ? [legOf(m, l.sel)] : [];
+    });
+  }
+  function submit() {
+    let stake = 1;
+    if (o.stake) {
+      stake = Coupon.parseStake(stakeText);
+      if (stake === null) { message = "Wpisz stawkę, np. 20 albo 12,50."; open = true; render("stake"); return; }
+    }
+    act(async () => {
+      try { await (editing ? o.change(editing, slip, stake) : o.place(slip, stake)); }
+      catch (e) { if (e instanceof UserError && e.status === 409) { data = await o.load(); refreshSlip(); } throw e; }
+      const text = editing ? "Zmiany zapisane." : "Kupon postawiony.";
+      endSlip(); tab = "moje"; data = await o.load(); message = text;
+      scrollTo(0, 0);
+    });
+  }
+  function endSlip() { slip = []; editing = null; stakeText = ""; open = false; }
+  function startEdit(c) {
+    editing = c; slip = [...c.legs]; stakeText = o.stake ? String(c.stake).replace(".", ",") : ""; open = true; tab = "mecze"; message = "";
+    render("slip"); scrollTo(0, 0);
+  }
+
+  const panelVisible = () => slip.length > 0 || editing;
+  function slipPanel() {
+    if (!panelVisible()) return null;
+    const win = el("b", { id: "win" }), head = `${editing ? "Edytujesz kupon" : "Kupon"} (${slip.length}) · kurs ${num(Coupon.totalOdds(slip))} ${open ? "▾" : "▴"}`;
+    const refresh = () => { const s = o.stake ? Coupon.parseStake(stakeText) : 1; win.textContent = s === null || !slip.length ? "–" : o.win(s, slip, data); };
+    let input = null;
+    if (o.stake) {
+      input = el("input", { id: "stake", "data-key": "stake", inputmode: "decimal", autocomplete: "off", placeholder: "wpisz kwotę", maxlength: "12" });
+      input.value = stakeText; input.oninput = () => { stakeText = input.value; refresh(); };
+    }
+    const form = el("form", {}, input ? el("label", { for: "stake" }, "Wirtualna stawka (zł)") : el("div", { class: "pick" }, el("span", {}, "Stawka"), el("b", {}, "1 pkt")), input,
+      el("div", { class: "pick" }, el("span", {}, o.stake ? "Możliwa wygrana" : "Możliwy zysk"), win),
+      el("p", { class: "muted" }, slip.length ? `Szansa całego kuponu wg modelu: ${pct(Coupon.chance(slip))}. ${Coupon.editable({ status: "open", legs: slip }) ? `Edycja do ${lockTime(slip)}.` : "Pierwszy mecz jest za mniej niż 10 minut, więc nie zmienisz już tego kuponu."}` : "Dodaj typ albo porzuć zmiany."),
+      el("button", { class: "primary", disabled: slip.length ? null : "" }, editing ? "Zapisz zmiany" : "Postaw"),
+      editing ? button("Porzuć zmiany", () => { endSlip(); tab = "moje"; message = ""; render(); }) : null);
+    form.onsubmit = (e) => { e.preventDefault(); submit(); };
+    refresh();
+    return el("aside", { class: "slip", "aria-label": "Twój kupon" },
+      button(head, () => { open = !open; render("slip"); }, { class: "slip-head", "aria-expanded": String(open), "data-key": "slip" }),
+      open ? el("div", { class: "slip-body" }, slip.map((l) => el("div", { class: "leg pick" },
+        el("span", {}, el("strong", {}, pickLabel(l, l.sel)), el("div", { class: "muted" }, `${l.home} – ${l.away}`)),
+        el("span", { class: "right" }, el("b", {}, num(l.odds)), button("Usuń", () => { slip = Coupon.toggle(slip, l); message = ""; render("slip"); }, { "aria-label": `Usuń ${l.home} – ${l.away}` })))),
+        message ? notice(message) : null, form) : null);
+  }
+  const lockTime = (legs) => {
+    const t = new Date(Coupon.locksAt(legs)).toISOString();
+    return time(t, { ...(localDay(t) !== localDay(new Date().toISOString()) && { day: "numeric", month: "short" }), hour: "2-digit", minute: "2-digit" });
+  };
+
+  function card(c) {
+    const can = Coupon.editable(c);
+    const cancel = can ? button("Anuluj kupon", (e) => {
+      if (e.target.dataset.sure) act(async () => { await o.cancel(c); data = await o.load(); message = "Kupon anulowany."; });
+      else { e.target.dataset.sure = "1"; e.target.textContent = "Na pewno anulować?"; }
+    }) : null;
+    return el("article", { class: "card" },
+      el("div", { class: "top" }, el("span", {}, o.stakeText(c), el("span", { class: "muted" }, ` · kurs ${num(Coupon.totalOdds(c.legs))}`)), status(c.status)),
+      c.legs.map((l) => el("div", { class: "leg" }, el("div", { class: "match" }, `${l.home} – ${l.away}`, l.score ? ` ${l.score}` : ""),
+        el("div", { class: "muted" }, time(l.kickoff, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), l.status === "open" ? "" : ` · ${STATUS[l.status]}`),
+        el("div", { class: "pick" }, el("span", {}, pickLabel(l, l.sel)), el("b", {}, num(l.odds))))),
+      el("p", {}, o.outcome(c, data)),
+      c.status === "open" ? el("p", { class: "muted" }, can ? `Edycja do ${lockTime(c.legs)}` : "Edycja zamknięta") : null,
+      can ? el("div", { class: "filters actions" }, button("Edytuj", () => startEdit(c)), cancel) : null);
+  }
+  function mineView() {
+    if (!data.coupons.length) return [empty("Nie masz jeszcze kuponów", "Wybierz typy w zakładce Mecze i kliknij Postaw.")];
+    return [...(o.summary?.(data.coupons) ?? []), el("div", { class: "cards" }, data.coupons.map(card)), el("p", { class: "muted" }, o.foot)];
+  }
+  return { start, act, render, reset, reload: async () => { data = await o.load(); }, loaded: () => data !== null };
+}

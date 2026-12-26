@@ -38,19 +38,22 @@ def upsert_matches(conn, offers: dict) -> int:
 
 
 def add_model_picks(conn) -> int:
-    """Model typuje każdy mecz z najbliższej doby podpowiedzią ze strony. Gotowych typów nie zmienia."""
-    return conn.execute(
-        """insert into liga.picks (player_id, match_id, sel, odds)
-           select %s, id, best, 2 from liga.matches m
-           where status = 'open' and kickoff > now() and kickoff <= now() + make_interval(hours => %s)
-             and not exists (select 1 from liga.picks p where p.match_id = m.id and p.player_id = %s)
-           on conflict do nothing""", (MODEL, config.WINDOW_HOURS, MODEL)).rowcount
+    """Model stawia pojedynczy kupon na każdy mecz z najbliższej doby (podpowiedź ze strony). Gotowych nie zmienia."""
+    todo = conn.execute(
+        """select id, best from liga.matches m
+           where status = 'open' and kickoff > now() + interval '1 minute' and kickoff <= now() + make_interval(hours => %s)
+             and not exists (select 1 from liga.picks p join liga.coupons c on c.id = p.coupon_id
+                             where p.match_id = m.id and c.player_id = %s)""", (config.WINDOW_HOURS, MODEL)).fetchall()
+    for m in todo:
+        c = conn.execute("insert into liga.coupons (player_id, signature) values (%s, %s) returning id",
+                         (MODEL, f"{m['id']}:{m['best']}")).fetchone()
+        conn.execute("insert into liga.picks (coupon_id, match_id, sel, odds) values (%s, %s, %s, 2)", (c["id"], m["id"], m["best"]))
+    return len(todo)
 
 
 def settle(conn, results, now: datetime) -> int:
     """Te same reguły co w kuponach modelu. Ponowne uruchomienie niczego nie zmienia."""
     from picks.settle import leg_result
-    count = 0
     for m in conn.execute("select * from liga.matches where status = 'open' and kickoff <= now()").fetchall():
         leg = {"league": m["league"], "home": m["home"], "away": m["away"], "match_date": m["match_date"].isoformat(), "selection": "h"}
         found = leg_result(leg, results, now)
@@ -60,15 +63,20 @@ def settle(conn, results, now: datetime) -> int:
         hg, ag = map(int, score.split(":")) if score else (0, 0)
         conn.execute("update liga.matches set status = %s, score = %s where id = %s",
                      ("finished" if score else "void", score, m["id"]))
-        count += conn.execute(
-            """update liga.picks set
-                 status = case when %(void)s then 'void' when sel = any(%(won)s) then 'won' else 'lost' end,
-                 profit = case when %(void)s then 0 when sel = any(%(won)s) then odds - 1 else -1 end
+        conn.execute(
+            """update liga.picks set status = case when %(void)s then 'void' when sel = any(%(won)s) then 'won' else 'lost' end
                where match_id = %(id)s and status = 'open'""",
             {"void": score is None, "id": m["id"],
-             "won": [w for w, ok in {"h": hg > ag, "d": hg == ag, "a": hg < ag, "o": hg + ag > 2.5, "u": hg + ag < 2.5}.items() if ok]}
-        ).rowcount
-    return count
+             "won": [w for w, ok in {"h": hg > ag, "d": hg == ag, "a": hg < ag, "o": hg + ag > 2.5, "u": hg + ag < 2.5}.items() if ok]})
+    # jedna przegrana kończy kupon; zwrócony mecz ma kurs 1
+    return conn.execute(
+        """update liga.coupons c set status = r.status,
+             profit = case r.status when 'lost' then -1 when 'void' then 0 else round(r.odds, 2) - 1 end
+           from (select coupon_id, exp(coalesce(sum(ln(odds)) filter (where status = 'won'), 0)) as odds,
+                   case when bool_or(status = 'lost') then 'lost' when bool_or(status = 'open') then 'open'
+                        when bool_and(status = 'void') then 'void' else 'won' end as status
+                 from liga.picks group by coupon_id) r
+           where r.coupon_id = c.id and c.status = 'open' and r.status <> 'open'""").rowcount
 
 
 def main() -> int:
@@ -86,7 +94,7 @@ def main() -> int:
         n = 0 if night else upsert_matches(conn, offers)
         settled = settle(conn, scores.with_scores(history.load()), datetime.now(timezone.utc))
         model = 0 if night else add_model_picks(conn)
-    print(f"Liga: meczów {n}, rozliczonych typów {settled}, nowych typów modelu {model}")  # bez nicków: log jest publiczny
+    print(f"Liga: meczów {n}, rozliczonych kuponów {settled}, nowych kuponów modelu {model}")  # bez nicków: log jest publiczny
     return 0
 
 

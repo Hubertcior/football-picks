@@ -1,7 +1,7 @@
 "use strict";
 // Logika kuponów użytkownika, bez wyglądu. Zasady jak w picks/settle.py i picks/selection.py.
 const Coupon = (() => {
-  const DAY = 864e5;
+  const DAY = 864e5, LOCK = 10 * 60e3;
   const won = { h: (h, a) => h > a, d: (h, a) => h === a, a: (h, a) => h < a, o: (h, a) => h + a > 2.5, u: (h, a) => h + a < 2.5 };
 
   // Dodaje typ, zamienia inny typ z tego samego meczu albo usuwa kliknięty ponownie.
@@ -9,6 +9,10 @@ const Coupon = (() => {
     const rest = slip.filter((x) => x.id !== leg.id);
     return slip.some((x) => x.id === leg.id && x.sel === leg.sel) ? rest : [...rest, leg];
   }
+
+  // Cały kupon zamyka się 10 minut przed najwcześniejszym meczem.
+  const locksAt = (legs) => Math.min(...legs.map((l) => Date.parse(l.kickoff))) - LOCK;
+  const editable = (c, now = Date.now()) => c.status === "open" && c.legs.length > 0 && c.legs.every((l) => l.status === "open") && now < locksAt(c.legs);
 
   const totalOdds = (legs) => legs.reduce((x, l) => x * (l.status === "void" ? 1 : l.odds), 1);
   const chance = (legs) => legs.reduce((x, l) => x * l.prob, 1);
@@ -55,6 +59,6 @@ const Coupon = (() => {
       hit: done.length ? wins / done.length : null, roi: stake ? profit / stake : null };
   }
 
-  return { toggle, totalOdds, chance, winnings, parseStake, settle, stats };
+  return { LOCK, locksAt, editable, toggle, totalOdds, chance, winnings, parseStake, settle, stats };
 })();
 if (typeof module !== "undefined") module.exports = Coupon;

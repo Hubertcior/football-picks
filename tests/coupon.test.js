@@ -58,3 +58,11 @@ test("statystyki pomijają zwroty i kupony w grze", () => {
     { stake: 9, payout: 9, status: "void" }, { stake: 9, payout: null, status: "open" }]);
   assert.deepEqual([s.settled, s.open, s.profit, s.hit], [2, 1, -50, 0.5]);
 });
+
+test("kupon od 16:00 zamyka się o 15:50, nawet gdy inne mecze są później", () => {
+  const c = coupon([leg({ kickoff: "2026-12-27T19:00:00+01:00" }), leg({ id: "y", kickoff: "2026-12-26T16:00:00+01:00" })]);
+  assert.equal(new Date(C.locksAt(c.legs)).toISOString(), "2026-12-26T14:50:00.000Z");
+  assert.equal(C.editable(c, Date.parse("2026-12-26T15:49:59+01:00")), true);
+  assert.equal(C.editable(c, Date.parse("2026-12-26T15:50:00+01:00")), false);
+  assert.equal(C.editable({ ...c, status: "won" }, 0), false);
+});

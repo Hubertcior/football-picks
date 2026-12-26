@@ -52,15 +52,15 @@ W zakładce **Obstaw** są mecze na 7 dni do przodu. Przy każdym widać jeden n
 
 - Kupony są zapisane **tylko w tej przeglądarce**. Telefon i komputer mają osobne listy, a wyczyszczenie danych przeglądarki je usuwa.
 - Rozliczają się przy otwarciu strony, gdy automat pobierze wyniki.
-- Kupon można anulować, dopóki nie zaczął się pierwszy mecz.
+- Kupon można edytować albo anulować do 10 minut przed pierwszym meczem.
 
 ## Liga znajomych
 
-Zakładka **Liga** to konta i ranking. Każdy typ (1X2 albo gole 2.5) ma stawkę 1 punktu. Nie ma pieniędzy, wpłat ani nagród.
+Zakładka **Liga** to konta i ranking. Typy łączy się w kupon i stawia przyciskiem „Postaw”. Kupon kosztuje 1 punkt bez względu na liczbę typów. Nie ma pieniędzy, wpłat ani nagród.
 
 - Konto zakłada się tylko z jednorazowym linkiem, ważnym 7 dni. Tworzy go administrator w „Zaproś znajomego”.
-- Kurs zapisuje serwer w chwili dodania typu. Po rozpoczęciu meczu typu nie da się dodać, zmienić ani usunąć.
-- Wyniki rozlicza codzienny automat. Ranking ma filtr tydzień/sezon, a ROI jest liczone od 20 rozliczonych typów.
+- Kurs zapisuje serwer. Cały kupon można zmienić albo anulować do 10 minut przed jego pierwszym meczem.
+- Kupony rozlicza automat po północy. Ranking ma filtr tydzień/sezon, a ROI jest liczone od 20 rozliczonych kuponów.
 - Serwer: `liga/server.py` (FastAPI na Vercel). Baza i logowanie: Supabase. Schemat: `supabase/migrations/`.
 - Testy: `python -m pytest liga/tests` z adresem **pustej, testowej** bazy w `LIGA_TEST_DB` (testy kasują schemat `liga`).
 

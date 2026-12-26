@@ -2,9 +2,11 @@
 import hashlib
 import os
 import secrets
+from contextlib import contextmanager
 from datetime import datetime, time, timedelta
 from functools import lru_cache
 from typing import Annotated, Literal
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -13,10 +15,11 @@ import psycopg
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from psycopg.rows import dict_row
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 SITE = os.environ.get("LIGA_SITE", "https://hubertcior.github.io")
 MIN_FOR_ROI = 20
+MAX_LEGS = 20
 WARSAW = ZoneInfo("Europe/Warsaw")
 
 app = FastAPI(title="Liga typerów", docs_url=None, redoc_url=None, openapi_url=None)
@@ -145,59 +148,113 @@ def me(player: Player) -> dict:
 def invite(player: Player, conn: Db) -> dict:
     if not player["is_admin"]:
         raise HTTPException(403, "Zapraszać może tylko administrator.")
-    return {"code": create_invite(conn, player["id"])}
+    code = create_invite(conn, player["id"])
+    conn.commit()
+    return {"code": code}
 
 
 @app.get("/api/matches")
 def matches(player: Player, conn: Db) -> list[dict]:
-    """Mecze do obstawienia (7 dni) z moimi typami."""
+    """Mecze do obstawienia (7 dni)."""
     return conn.execute(
-        """select m.id, m.league, m.league_name, m.home, m.away, m.kickoff, m.odds, m.probs, m.best, m.odds_at,
-                  coalesce((select jsonb_object_agg(p.market, jsonb_build_object('sel', p.sel, 'odds', p.odds))
-                            from liga.picks p where p.match_id = m.id and p.player_id = %s), '{}') as mine
-           from liga.matches m where m.status = 'open' and m.kickoff > now() order by m.kickoff, m.home""",
-        (player["id"],)).fetchall()
+        """select id, league, league_name, home, away, match_date as date, kickoff, odds, probs, best, odds_at
+           from liga.matches where status = 'open' and kickoff > now() order by kickoff, home""").fetchall()
 
 
-class PickIn(BaseModel):
+class LegIn(BaseModel):
     match_id: str = Field(max_length=200)
     sel: Literal["h", "d", "a", "o", "u"]
+    odds: float  # kurs widoczny na ekranie; służy tylko do wykrycia, że się zmienił
 
 
-def _guarded(conn, query, params):
+class CouponIn(BaseModel):
+    legs: list[LegIn] = Field(min_length=1, max_length=MAX_LEGS)
+
+    @field_validator("legs")
+    @classmethod
+    def one_per_match(cls, legs):
+        if len({x.match_id for x in legs}) != len(legs):
+            raise ValueError("jeden typ na mecz")
+        return legs
+
+
+ERRORS = {"LG001": (409, "Edycja tego kuponu jest już zamknięta (10 minut przed pierwszym meczem)."),
+          "LG002": (409, "Tego kuponu nie można już zmienić."), "LG003": (404, "Nie ma takiego meczu."),
+          "LG004": (409, "Jeden z meczów już się zaczął albo zaraz się zacznie. Usuń go z kuponu."),
+          "23505": (409, "Masz już taki sam kupon.")}
+
+
+@contextmanager
+def rules():
+    """Zamienia odmowę bazy na zrozumiały komunikat."""
     try:
-        return conn.execute(query, params).fetchone()
+        yield
     except psycopg.Error as e:
-        if e.sqlstate == "LG001":
-            raise HTTPException(409, "Mecz już się rozpoczął. Typu nie można dodać ani zmienić.") from None
-        if e.sqlstate == "LG003":
-            raise HTTPException(404, "Nie ma takiego meczu.") from None
-        raise
+        if e.sqlstate not in ERRORS:
+            raise
+        status, text = ERRORS[e.sqlstate]
+        raise HTTPException(status, text) from None
 
 
-@app.put("/api/picks")
-def put_pick(data: PickIn, player: Player, conn: Db) -> dict:
-    """Dodaje typ albo zmienia go w obrębie rynku. Kurs wstawia baza (parametr 2 to wypełniacz)."""
-    row = _guarded(conn, """insert into liga.picks (player_id, match_id, sel, odds) values (%s, %s, %s, 2)
-        on conflict (player_id, match_id, market) do update set sel = excluded.sel, updated_at = clock_timestamp()
-        returning sel, odds""", (player["id"], data.match_id, data.sel))
-    return {"sel": row["sel"], "odds": float(row["odds"])}
+def signature(legs: list[LegIn]) -> str:
+    return " + ".join(sorted(f"{x.match_id}:{x.sel}" for x in legs))
 
 
-@app.delete("/api/picks", status_code=204)
-def delete_pick(match_id: str, market: Literal["1x2", "ou"], player: Player, conn: Db) -> None:
-    if not _guarded(conn, "delete from liga.picks where player_id = %s and match_id = %s and market = %s returning id",
-                    (player["id"], match_id, market)):
-        raise HTTPException(404, "Nie masz takiego typu.")
+def add_legs(conn, coupon_id, legs: list[LegIn]) -> None:
+    for x in sorted(legs, key=lambda x: x.match_id):  # stała kolejność blokad
+        row = conn.execute("insert into liga.picks (coupon_id, match_id, sel, odds) values (%s, %s, %s, 2) returning odds",
+                           (coupon_id, x.match_id, x.sel)).fetchone()
+        if abs(float(row["odds"]) - x.odds) > 0.001:
+            raise HTTPException(409, "Kurs się zmienił. Sprawdź kupon i zatwierdź ponownie.")
 
 
-@app.get("/api/picks")
-def my_picks(player: Player, conn: Db) -> list[dict]:
+@app.post("/api/coupons", status_code=201)
+def place(data: CouponIn, player: Player, conn: Db) -> dict:
+    with rules():
+        row = conn.execute("insert into liga.coupons (player_id, signature) values (%s, %s) returning id",
+                           (player["id"], signature(data.legs))).fetchone()
+        add_legs(conn, row["id"], data.legs)
+        conn.commit()
+    return row
+
+
+@app.put("/api/coupons/{coupon_id}")
+def change(coupon_id: UUID, data: CouponIn, player: Player, conn: Db) -> dict:
+    """Podmienia cały kupon. Typy, które zostają, zachowują swój kurs."""
+    with rules():
+        # ten update najpierw blokuje wiersz i sprawdza, czy edycja jest otwarta
+        if not conn.execute("update liga.coupons set signature = %s, updated_at = clock_timestamp() "
+                            "where id = %s and player_id = %s returning id",
+                            (signature(data.legs), coupon_id, player["id"])).fetchone():
+            raise HTTPException(404, "Nie masz takiego kuponu.")
+        old = {(r["match_id"], r["sel"]) for r in
+               conn.execute("select match_id, sel from liga.picks where coupon_id = %s", (coupon_id,)).fetchall()}
+        new = {(x.match_id, x.sel) for x in data.legs}
+        for match_id, _ in old - new:
+            conn.execute("delete from liga.picks where coupon_id = %s and match_id = %s", (coupon_id, match_id))
+        add_legs(conn, coupon_id, [x for x in data.legs if (x.match_id, x.sel) not in old])
+        conn.commit()
+    return {"id": coupon_id}
+
+
+@app.delete("/api/coupons/{coupon_id}", status_code=204)
+def cancel(coupon_id: UUID, player: Player, conn: Db) -> None:
+    with rules():
+        if not conn.execute("delete from liga.coupons where id = %s and player_id = %s returning id",
+                            (coupon_id, player["id"])).fetchone():
+            raise HTTPException(404, "Nie masz takiego kuponu.")
+        conn.commit()
+
+
+@app.get("/api/coupons")
+def my_coupons(player: Player, conn: Db) -> list[dict]:
     return conn.execute(
-        """select m.id as match_id, m.league_name, m.home, m.away, m.kickoff, m.score, p.sel, p.odds::float as odds,
-                  p.status, p.profit::float as profit
-           from liga.picks p join liga.matches m on m.id = p.match_id
-           where p.player_id = %s order by m.kickoff desc, m.home limit 300""", (player["id"],)).fetchall()
+        """select c.id, c.created_at as created, c.status, c.profit::float as profit,
+                  jsonb_agg(jsonb_build_object('id', m.id, 'league', m.league, 'home', m.home, 'away', m.away,
+                    'date', m.match_date, 'kickoff', m.kickoff, 'sel', p.sel, 'odds', p.odds, 'prob', m.probs -> p.sel,
+                    'status', p.status, 'score', m.score) order by m.kickoff, m.home) as legs
+           from liga.coupons c join liga.picks p on p.coupon_id = c.id join liga.matches m on m.id = p.match_id
+           where c.player_id = %s group by c.id order by c.created_at desc limit 200""", (player["id"],)).fetchall()
 
 
 def period_start(period: str, now: datetime) -> datetime:
@@ -212,15 +269,16 @@ def period_start(period: str, now: datetime) -> datetime:
 
 @app.get("/api/ranking")
 def ranking(player: Player, conn: Db, period: Literal["week", "season"] = "season") -> dict:
-    """O okresie decyduje data meczu. Zwroty i typy w grze nie liczą się do wyniku."""
+    """Kupon to 1 punkt. O okresie decyduje jego ostatni mecz. Zwroty i kupony w grze się nie liczą."""
     since = period_start(period, datetime.now(WARSAW))
     rows = conn.execute(
         """select u.id, u.nick, u.is_model, count(p.id)::int as settled, coalesce(sum(p.profit), 0)::float as profit,
                   (sum(p.profit) / nullif(count(p.id), 0))::float as roi,
                   (avg((p.status = 'won')::int))::float as hit
            from liga.players u
-           left join (select p.* from liga.picks p join liga.matches m on m.id = p.match_id
-                      where p.status in ('won', 'lost') and m.kickoff >= %s) p on p.player_id = u.id
+           left join (select c.* from liga.coupons c where c.status in ('won', 'lost') and %s <=
+                        (select max(m.kickoff) from liga.picks x join liga.matches m on m.id = x.match_id where x.coupon_id = c.id)
+                     ) p on p.player_id = u.id
            group by u.id order by profit desc, settled desc, lower(u.nick)""", (since,)).fetchall()
     for r in rows:
         r["me"] = r.pop("id") == player["id"]
