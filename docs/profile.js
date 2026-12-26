@@ -15,7 +15,7 @@ const Profile = (() => {
         const slot = (W - L - R) / days.length, w = Math.min(24, slot - 4), unit = (H - T - B) / (up + down), zero = T + up * unit;
         const x = (i) => L + slot * (i + 0.5);
         const step = Math.ceil(niceStep(Math.max(up, down) / 2));
-        for (let v = -Math.floor(down / step) * step; v <= up; v += step) if (v) s.append(svg("line", { x1: L, x2: W - R, y1: zero - v * unit, y2: zero - v * unit, stroke: "#333" }), svg("text", { x: L - 8, y: zero - v * unit + 4, "text-anchor": "end" }, String(Math.abs(v))));
+        for (let v = -Math.floor(down / step) * step; v <= up; v += step) if (v) s.append(svg("line", { x1: L, x2: W - R, y1: zero - v * unit, y2: zero - v * unit, stroke: "var(--line)" }), svg("text", { x: L - 8, y: zero - v * unit + 4, "text-anchor": "end" }, String(Math.abs(v))));
         const bars = days.map((d, i) => {
           const g = svg("g", {}), l = x(i) - w / 2, r = Math.min(4, unit / 2);
           const bar = (n, dir, color) => { // zaokrąglony tylko koniec z daną
@@ -23,11 +23,11 @@ const Profile = (() => {
             const y0 = zero - dir, y1 = zero - dir * n * unit;
             g.append(svg("path", { d: `M${l} ${y0}V${y1 + dir * r}Q${l} ${y1} ${l + r} ${y1}H${l + w - r}Q${l + w} ${y1} ${l + w} ${y1 + dir * r}V${y0}Z`, fill: color }));
           };
-          bar(d.won, 1, "#338ced"); bar(d.lost, -1, "#eb6263");
+          bar(d.won, 1, "var(--link)"); bar(d.lost, -1, "var(--lost)");
           s.append(g);
           return g;
         });
-        s.append(svg("line", { x1: L, x2: W - R, y1: zero, y2: zero, stroke: "#777" }));
+        s.append(svg("line", { x1: L, x2: W - R, y1: zero, y2: zero, stroke: "var(--muted)" }));
         const every = Math.ceil(44 / slot);
         days.forEach((d, i) => { if ((days.length - 1 - i) % every === 0) s.append(svg("text", { x: x(i), y: H - 6, "text-anchor": "middle" }, shortDay(d.day))); });
         return { x, mark: (k) => bars.forEach((g, i) => g.setAttribute("opacity", k === null || k === i ? 1 : 0.45)) };
@@ -66,7 +66,7 @@ const Profile = (() => {
     const cards = el("div", { class: "cards" }, done.slice(0, PAGE).map(card));
     const more = done.length > PAGE ? button(`Pokaż wszystkie (${done.length})`, () => { cards.append(...done.slice(PAGE).map(card)); more.remove(); }) : null;
     return [
-      el("div", { class: "who" }, el("span", { class: p.is_model ? "avatar ai" : "avatar", "aria-hidden": "true" }, p.is_model ? "AI" : [...p.nick][0].toUpperCase()),
+      el("div", { class: "who" }, Kits.player(p.nick, p.is_model ? "AI" : [...p.nick][0].toUpperCase(), p.is_model),
         el("div", {}, el("h2", {}, p.nick + (p.is_model ? " (AI)" : p.me ? " (Ty)" : "")),
           el("p", { class: "muted" }, p.is_model ? "Codziennie rano stawia jeden kupon o kursie około 2,0" : `W lidze od ${day(localDay(p.joined))}`))),
       s.form.length ? el("div", { class: "form", role: "img", "aria-label": `Ostatnie kupony, od najstarszego: ${s.form.map((w) => (w ? "trafiony" : "przegrany")).join(", ")}` },

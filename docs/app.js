@@ -18,14 +18,14 @@ const day = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("pl-PL", { day:
 const status = (s) => el("span", { class: "status " + s }, STATUS[s]);
 const button = (text, onclick, attrs = {}) => { const b = el("button", { type: "button", ...attrs }, text); b.onclick = onclick; return b; };
 const DONE = ["Kupon postawiony.", "Zmiany zapisane.", "Kupon anulowany.", "Kopia gotowa."]; // te komunikaty to potwierdzenia, nie ostrzeżenia
-const notice = (text) => el("div", { class: DONE.includes(text) || text.startsWith("Dodano kupony:") ? "warn ok" : "warn", role: "status" }, text);
+const notice = (text) => el("div", { class: DONE.includes(text) || /^(Dodano kupony|Rozliczone od)/.test(text) ? "warn ok" : "warn", role: "status" }, text);
 const localDay = (iso) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
 const STAT_NAMES = { k: "Kartki", r: "Rzuty rożne", f: "Faule" };
 const pickLabel = (m, sel) => (Coupon.statLine(sel) !== null ? `${STAT_NAMES[sel[0]]} ${sel[1] === "o" ? "powyżej" : "poniżej"} ${num(Coupon.statLine(sel), 1)}`
   : Coupon.goalLine(sel) !== null ? `Gole ${sel[0] === "o" ? "powyżej" : "poniżej"} ${num(Coupon.goalLine(sel), 1)}`
   : { h: `Wygra ${m.home}`, d: "Remis", a: `Wygra ${m.away}`, hd: `${m.home} lub remis`, da: `Remis lub ${m.away}`, ha: `${m.home} lub ${m.away}, bez remisu`,
     by: "Obie drużyny strzelą", bn: "Nie strzelą obie" }[sel]);
-const empty = (title, text) => el("div", { class: "empty" }, el("strong", {}, title), el("p", { class: "muted" }, text));
+const empty = (title, text, action = null) => el("div", { class: "empty" }, el("strong", {}, title), el("p", { class: "muted" }, text), action);
 
 function coupon(c) {
   return el("article", { class: "card" },
@@ -115,12 +115,12 @@ function lineChart(points, { name, format, axis, minRange, left }) {
       const lo = Math.floor(Math.min(...vals) / step) * step, hi = Math.max(Math.ceil(Math.max(...vals) / step) * step, lo + step);
       const x = (i) => left + (i / (points.length - 1)) * (W - left - R), y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
       for (let v = lo; v <= hi + step / 2; v += step) {
-        s.append(svg("line", { x1: left, x2: W - R, y1: y(v), y2: y(v), stroke: Math.abs(v - vals[0]) < step / 1e6 ? "#777" : "#333" }), svg("text", { x: left - 8, y: y(v) + 4, "text-anchor": "end" }, axis(v)));
+        s.append(svg("line", { x1: left, x2: W - R, y1: y(v), y2: y(v), stroke: Math.abs(v - vals[0]) < step / 1e6 ? "var(--muted)" : "var(--line)" }), svg("text", { x: left - 8, y: y(v) + 4, "text-anchor": "end" }, axis(v)));
       }
       const label = (p) => (p.date ? shortDay(p.date) : "start"), last = points.length - 1;
       s.append(svg("text", { x: left, y: H - 6 }, label(points[0])), svg("text", { x: W - R, y: H - 6, "text-anchor": "end" }, label(points[last])),
-        svg("path", { d: points.map((p, i) => `${i ? "L" : "M"}${x(i)} ${y(p.value)}`).join(""), fill: "none", stroke: "#338ced", "stroke-width": 2, "stroke-linejoin": "round" }));
-      const line = svg("line", { y1: T, y2: H - B, stroke: "#a3a3a3", visibility: "hidden" }), dot = svg("circle", { r: 5, fill: "#338ced", stroke: "#191919", "stroke-width": 2 });
+        svg("path", { d: points.map((p, i) => `${i ? "L" : "M"}${x(i)} ${y(p.value)}`).join(""), fill: "none", stroke: "var(--link)", "stroke-width": 3, "stroke-linejoin": "round" }));
+      const line = svg("line", { y1: T, y2: H - B, stroke: "var(--muted)", visibility: "hidden" }), dot = svg("circle", { r: 5, fill: "var(--link)", stroke: "var(--paper)", "stroke-width": 2 });
       s.append(line, dot);
       const mark = (i) => {
         const k = i ?? last;

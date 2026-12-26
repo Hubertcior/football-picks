@@ -143,6 +143,12 @@ const Coupon = (() => {
     return [...players].sort((a, b) => { const x = key(a), y = key(b), i = x.findIndex((v, k) => v !== y[k]); return i < 0 ? a.nick.localeCompare(b.nick, "pl") : x[i] - y[i]; });
   };
 
-  return { STATS, goalLine, statLine, modelOdds, won, rank, profile, LOCK, locksAt, editable, toggle, totalOdds, chance, winnings, parseStake, settle, stats, exportText, parseImport, merge };
+  // Miejsce gracza i najbliższy rywal przed nim. AI nie ma numeru, więc się nie liczy.
+  function standing(players) {
+    const people = rank(players).filter((r) => !r.is_model), i = people.findIndex((r) => r.me);
+    return i < 0 || !people[i].settled ? null : { place: i + 1, of: people.length, me: people[i], ahead: people[i - 1] ?? null };
+  }
+
+  return { STATS, standing, goalLine, statLine, modelOdds, won, rank, profile, LOCK, locksAt, editable, toggle, totalOdds, chance, winnings, parseStake, settle, stats, exportText, parseImport, merge };
 })();
 if (typeof module !== "undefined") module.exports = Coupon;

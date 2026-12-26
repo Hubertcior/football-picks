@@ -3,22 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <meta name="description" content="Wirtualne typy piłkarskie i uczciwy backtest modelu">
 <title>Typy piłkarskie – kupony wirtualne</title>
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#e7ecf6">
 <meta name="apple-mobile-web-app-title" content="Typy">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+// Motyw przed pierwszym rysowaniem, żeby ekran nie mignął: wybór z przełącznika, a bez niego ustawienie systemu.
+(() => {
+  const KEY = "football-picks:motyw", dark = matchMedia("(prefers-color-scheme: dark)");
+  let own = null;
+  try { own = localStorage.getItem(KEY); } catch (e) { console.error(e); }
+  const apply = () => {
+    const theme = own ?? (dark.matches ? "dark" : "light");
+    document.documentElement.dataset.theme = theme;
+    document.querySelector("meta[name=theme-color]").content = theme === "dark" ? "#0f1533" : "#e7ecf6";
+    document.getElementById("motyw")?.setAttribute("aria-pressed", String(theme === "dark"));
+  };
+  dark.addEventListener("change", apply);
+  addEventListener("DOMContentLoaded", () => {
+    document.getElementById("motyw").onclick = () => {
+      own = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      try { localStorage.setItem(KEY, own); } catch (e) { console.error(e); }
+      apply();
+    };
+    apply();
+  });
+  apply();
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-48.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/sofia-xc.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=dev">
 </head>
 <body>
 <header>
-  <div class="top"><h1>Typy piłkarskie</h1><a class="pill" href="#ai">Kupon AI na dziś</a></div>
-  <p class="muted">Kupony wirtualne · <span id="meta">wczytuję dane…</span></p>
+  <h1>Typy</h1>
+  <div class="corner">
+    <button type="button" id="motyw" aria-label="Ciemny motyw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500Z"/></svg></button>
+    <a id="konto" class="pill" href="#konto">Zaloguj się</a>
+  </div>
+  <div id="tryb" class="switch" role="group" aria-label="Tryb gry">
+    <button type="button" data-mode="liga">Liga (punkty)</button><button type="button" data-mode="prywatnie">Prywatnie (zł)</button>
+  </div>
 </header>
 <nav aria-label="Widoki">
   <a href="#mecze"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5 4 3-1.5 4.5h-5L8 11Zm0-5v5m4 3 4.6-1.5M14.500 15.500l2.800 3.800M9.500 15.500l-2.800 3.800M8 11 3.400 9.500"/></svg>Mecze</a>
@@ -29,9 +60,6 @@
 <main>
   <div id="warnings"></div>
   <section id="view-gra" aria-label="Obstawianie">
-    <div id="tryb" class="switch" role="group" aria-label="Tryb gry">
-      <button type="button" data-mode="liga">Liga (punkty)</button><button type="button" data-mode="prywatnie">Prywatnie (zł)</button>
-    </div>
     <div id="view-liga"></div>
     <div id="view-obstaw" hidden></div>
   </section>
@@ -44,10 +72,12 @@
     <div id="view-backtest" hidden></div>
   </section>
 </main>
-<footer class="muted">Projekt edukacyjny. Nikt tu nie stawia prawdziwych pieniędzy, a typy nie są poradą. Hazard uzależnia.</footer>
+<footer class="muted"><p id="meta">Wczytuję dane…</p>Projekt edukacyjny. Nikt tu nie stawia prawdziwych pieniędzy, a typy nie są poradą. Hazard uzależnia.</footer>
 <script src="config.js?v=dev"></script>
 <script src="coupon.js?v=dev"></script>
 <script src="app.js?v=dev"></script>
+<script src="kits.js?v=dev"></script>
+<script src="fx.js?v=dev"></script>
 <script src="betting.js?v=dev"></script>
 <script src="profile.js?v=dev"></script>
 <script src="bet.js?v=dev"></script>

@@ -46,7 +46,13 @@ const Bet = (() => {
   }
 
   const ui = createBetting({
-    root: () => $("view-obstaw"), stake: true,
+    root: () => $("view-obstaw"), stake: true, name: "prywatnie",
+    profit: (c) => c.payout - c.stake, money: (x) => (x > 0 ? "+" : "") + zl(x),
+    home(d) {
+      const s = Coupon.stats(d.coupons);
+      if (s.settled) return el("div", { class: "quick" }, el("a", { href: "#kupony" }, "Twój bilans"), el("b", { class: "big" }, (s.profit > 0 ? "+" : "") + zl(s.profit)), el("span", { class: "muted" }, `trafione ${s.wins} z ${s.settled}`));
+      return Liga.loggedIn() ? null : el("div", { class: "quick" }, el("strong", {}, "Liga znajomych"), el("span", { class: "muted" }, "Typuj za punkty i zajmij miejsce w rankingu."), el("a", { class: "pill", href: "#liga" }, "Wejdź do ligi"));
+    },
     async load() {
       if (!offers) [offers, results] = await Promise.all([load("offers"), load("results")])
         .catch((e) => { offers = null; console.error(e); throw new UserError("Nie udało się wczytać meczów. Twoje kupony są bezpieczne."); });

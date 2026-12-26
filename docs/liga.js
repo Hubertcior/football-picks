@@ -9,8 +9,21 @@ const Liga = (() => {
   const pts = (x) => (x > 0 ? "+" : "") + num(x, 2) + " pkt";
 
   function save(s) {
-    session = s;
+    session = s && { nick: session?.nick, ...s };
     try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch (e) { console.error(e); }
+    account();
+  }
+  // Prawy górny róg: logowanie albo własny profil.
+  function account() {
+    const a = $("konto"), name = session?.nick;
+    a.classList.toggle("primary", !session);
+    a.replaceChildren(...(!session ? ["Zaloguj się"] : name ? [Kits.player(name, [...name][0].toUpperCase()), el("span", {}, name)] : ["Mój profil"]));
+    if (name) a.setAttribute("aria-label", `Mój profil: ${name}`); else a.removeAttribute("aria-label");
+  }
+  async function loadMe() {
+    if (me) return;
+    me = await api("GET", "me");
+    if (session.nick !== me.nick) save({ ...session, nick: me.nick });
   }
 
   async function auth(grant, body) {
@@ -48,12 +61,13 @@ const Liga = (() => {
   }
 
   const ui = createBetting({
-    root: () => $("view-liga"), stake: false, active: () => Boolean(session),
+    root: () => $("view-liga"), stake: false, name: "liga", profit: (c) => c.profit, money: (x) => pts(x), home, active: () => Boolean(session),
     async load() {
-      me ??= await api("GET", "me");
-      const [m, coupons] = await Promise.all([api("GET", "matches"), api("GET", "coupons")]);
+      await loadMe();
+      const [m, coupons, table] = await Promise.all([api("GET", "matches"), api("GET", "coupons"),
+        api("GET", "ranking?period=season").catch((e) => { console.warn(e); return null; })]); // bez rankingu nadal można obstawiać
       const matches = m.map((x) => ({ ...x, picks: Object.fromEntries(Object.keys(x.odds).map((s) => [s, { odds: x.odds[s], prob: x.probs[s] }])) }));
-      return { matches, coupons, note: "Każdy kupon kosztuje 1 punkt, bez względu na liczbę typów. Kursy są odświeżane raz dziennie, rano." };
+      return { matches, coupons, standing: table && Coupon.standing(table.players), players: table?.players.length ?? 0, note: "Każdy kupon kosztuje 1 punkt, bez względu na liczbę typów. Kursy są odświeżane raz dziennie, rano." };
     },
     summary: () => [el("p", {}, el("a", { class: "pill", href: "#gracz/" + me.id }, "Mój profil i wykresy"))],
     place: (legs) => api("POST", "coupons", body(legs)),
@@ -65,6 +79,13 @@ const Liga = (() => {
     outcome: (c) => (c.profit === null ? `Możliwy zysk: ${pts(Coupon.totalOdds(c.legs) - 1)}` : `Wynik: ${pts(c.profit)}`),
     foot: "Cały kupon możesz zmienić albo anulować do 10 minut przed pierwszym meczem. Twoje kupony widzą inni gracze ligi.",
   });
+  // Kafelek przy meczach: miejsce w lidze i kto jest tuż przed Tobą.
+  function home(d) {
+    if (!d.players) return null;
+    const s = d.standing;
+    return el("div", { class: "quick" }, el("a", { href: "#ranking" }, s ? "Twoje miejsce" : "Ranking ligi"), s ? el("b", { class: "big" }, `${s.place}.`) : null,
+      el("span", { class: "muted" }, !s ? "Wejdziesz do niego po pierwszym rozliczonym kuponie." : s.ahead ? `przed Tobą: ${s.ahead.nick}` : "prowadzisz w lidze"));
+  }
   const body = (legs) => ({ legs: legs.map((l) => ({ match_id: l.id, sel: l.sel, odds: l.odds })) });
 
   function field(label, name, attrs) {
@@ -99,7 +120,7 @@ const Liga = (() => {
         message = err instanceof UserError ? err.message : "Coś poszło nie tak. Odśwież stronę.";
       }
       busy = false; $(place).removeAttribute("aria-busy");
-      if (session) { Nav.setMode("liga"); Nav.route(); return; }
+      if (session) { Nav.setMode("liga"); location.hash === "#konto" ? Nav.go("mecze") : Nav.route(); return; }
       forms();
       for (const n of ["nick", "email"]) if (v[n] && $("liga-" + n)) $("liga-" + n).value = v[n]; // nie każ wpisywać od nowa
     };
@@ -159,21 +180,35 @@ const Liga = (() => {
   function playerCoupon(c, withNick) {
     const mine = c.nick === me.nick, odds = `kurs ${num(Coupon.totalOdds(c.legs))}`;
     return couponCard(c, { copy: !mine, note: Profile.couponNote(c),
-      title: withNick ? [el("a", { href: "#gracz/" + c.player_id }, nick({ ...c, me: mine })), el("span", { class: "muted" }, " · " + odds)] : odds });
+      title: withNick ? [el("a", { href: "#gracz/" + c.player_id }, nick({ ...c, me: mine })), el("span", { class: "muted" }, ", " + odds)] : odds });
   }
-  const profileView = () => [el("p", {}, el("a", { href: "#gracze" }, "← Kupony graczy")), ...Profile.view(profile), resetBox()].filter(Boolean);
+  const profileView = () => [el("p", {}, el("a", { href: "#gracze" }, "Wróć do kuponów graczy")), ...Profile.view(profile), resetBox()].filter(Boolean);
 
+  // Wynik gracza: współczynnik od 20 kuponów, wcześniej punkty.
+  const score = (r) => (r.roi_ranked ? pct(r.roi, true) : pts(r.profit));
+  function myCard(rows) {
+    const s = Coupon.standing(rows), min = ranking.min_for_roi;
+    if (!s) return el("div", { class: "mycard" }, Kits.player(me.nick, "?"), el("div", {}, el("strong", {}, "Jeszcze bez miejsca"), el("p", {}, "Dostaniesz numer po pierwszym rozliczonym kuponie z tego okresu.")), el("a", { class: "pill", href: "#mecze" }, "Wybierz mecz"));
+    const next = s.ahead ? `Przed Tobą: ${s.ahead.nick} (${score(s.ahead)}).` : "Prowadzisz w lidze.";
+    return el("a", { class: "mycard", href: "#gracz/" + me.id }, Kits.player(me.nick, String(s.place)),
+      el("div", {}, el("strong", {}, `${s.place}. miejsce z ${s.of}`), el("p", {}, next + (s.me.roi_ranked ? "" : ` Masz ${s.me.settled} z ${min} kuponów potrzebnych do współczynnika.`))), el("b", { class: "big" }, score(s.me)));
+  }
   function rankingView() {
-    const min = ranking.min_for_roi;
-    let place = 0;
+    const min = ranking.min_for_roi, rows = Coupon.rank(ranking.players), ai = rows.filter((r) => r.is_model), people = rows.filter((r) => !r.is_model).map((r, i) => ({ ...r, place: i + 1 }));
+    const podium = people.length >= 3 && people[2].settled ? people.slice(0, 3) : [];
+    const hits = (r) => (r.settled ? `trafione ${Math.round(r.hit * r.settled)} z ${r.settled}` : "bez rozliczonych kuponów");
+    const row = (r) => el("li", {}, el("a", { class: r.me ? "rank me" : "rank", href: "#gracz/" + r.id }, Kits.player(r.nick, r.is_model ? "AI" : r.settled ? String(r.place) : "–", r.is_model),
+      el("span", { class: "rank-name" }, el("strong", {}, nick(r)), el("small", {}, hits(r))),
+      el("span", { class: "rank-score" }, el("b", {}, r.settled ? score(r) : "–"), el("small", {}, r.roi_ranked ? pts(r.profit) : `${r.settled} z ${min} kuponów`))));
     return [
+      myCard(rows),
       switcher([["week", "Ten tydzień"], ["season", "Sezon"]], period, (k) => run(async () => { const r = await api("GET", "ranking?period=" + k); ranking = r; period = k; }, "p-" + k), "p-"),
-      table(["Gracz", "Współcz.", "Punkty", "Trafione"], Coupon.rank(ranking.players).map((r) => ({ main: r.me, cells: [
-        el("a", { href: "#gracz/" + r.id }, `${r.is_model ? "★" : ++place + "."} ${nick(r)}`),
-        r.roi_ranked ? pct(r.roi, true) : `${r.settled}/${min}`, (r.profit > 0 ? "+" : "") + num(r.profit), r.settled ? `${Math.round(r.hit * r.settled)} z ${r.settled}` : "–"] }))),
-      el("p", {}, "Trafiony kupon z kursem 2,50 daje +1,50 pkt, a każdy przegrany −1 pkt."),
-      el("p", { class: "muted" }, `Współcz. (współczynnik) to punkty podzielone przez liczbę kuponów, więc samo stawianie wielu kuponów nie pomaga. Liczy się od ${min} rozliczonych kuponów; wcześniej gracz jest niżej, a o kolejności decydują punkty. ` +
-        `AI jest zawsze na górze, poza numeracją. Okres od ${day(ranking.since)}, według ostatniego meczu kuponu; zwroty się nie liczą.`)];
+      podium.length ? el("ol", { class: "podium" }, podium.map((r) => el("li", { class: "p" + r.place }, el("a", { href: "#gracz/" + r.id }, Kits.player(r.nick, String(r.place)), el("strong", {}, nick(r)), el("span", { class: "step" }, el("b", {}, score(r)), el("small", {}, hits(r))))))) : null,
+      el("ol", { class: "ranks" }, [...ai, ...people.slice(podium.length)].map(row)),
+      el("details", { class: "card" }, el("summary", {}, "Jak liczymy ranking"),
+        el("p", {}, "Trafiony kupon z kursem 2,50 daje +1,50 pkt, a każdy przegrany −1 pkt."),
+        el("p", {}, `Procent to współczynnik: punkty podzielone przez liczbę kuponów. Samo stawianie wielu kuponów nic nie daje. Współczynnik liczy się od ${min} rozliczonych kuponów; wcześniej gracz jest niżej, a o kolejności decydują punkty.`),
+        el("p", {}, `AI to punkt odniesienia, więc stoi na górze listy bez numeru. Okres od ${day(ranking.since)}, według ostatniego meczu kuponu; zwroty się nie liczą.`))].filter(Boolean);
   }
 
   function inviteBox() {
@@ -190,11 +225,11 @@ const Liga = (() => {
   function renderRanking(focus) {
     if (!session) return;
     $("view-ranking").replaceChildren(...[
-      me && el("div", { class: "top" }, el("span", {}, "Grasz jako ", el("a", { href: "#gracz/" + me.id }, me.nick)), button("Wyloguj", logout)),
-      me && page === "ranking" && inviteBox(),
-      page !== "gracz" && el("div", { class: "filters" }, [["ranking", "Tabela"], ["gracze", "Kupony graczy"]].map(([k, n]) => el("a", { class: "pill", href: "#" + k, "aria-current": k === page ? "page" : null }, n))),
+      page !== "gracz" && el("div", { class: "switch" }, [["ranking", "Tabela"], ["gracze", "Kupony graczy"]].map(([k, n]) => el("a", { href: "#" + k, "aria-current": k === page ? "page" : null }, n))),
       message && notice(message),
-      ...(me && { ranking, gracze: feed, gracz: profile }[page] ? { ranking: rankingView, gracze: feedView, gracz: profileView }[page]() : message ? [button("Spróbuj ponownie", () => showRanking(page, playerId))] : [empty("Wczytuję…", "Pierwsze połączenie może potrwać kilka sekund.")])].filter(Boolean));
+      ...(me && { ranking, gracze: feed, gracz: profile }[page] ? { ranking: rankingView, gracze: feedView, gracz: profileView }[page]() : message ? [button("Spróbuj ponownie", () => showRanking(page, playerId))] : [empty("Wczytuję…", "Pierwsze połączenie może potrwać kilka sekund.")]),
+      me && page === "ranking" && inviteBox(),
+      me && page !== "gracze" && el("div", { class: "account" }, el("span", {}, `Grasz jako ${me.nick}`), button("Wyloguj", logout))].filter(Boolean));
     if (focus) [...$("view-ranking").querySelectorAll("[data-key]")].find((n) => n.dataset.key === focus)?.focus({ preventScroll: true });
   }
   let queued = null;
@@ -225,12 +260,17 @@ const Liga = (() => {
   }
   function showRanking(name = "ranking", id = null) {
     place = "view-ranking"; message = "";
+    if (name === "konto" && session) { // własny profil; jego adres znamy dopiero po odpowiedzi serwera
+      page = "gracz"; playerId = profile = null; renderRanking();
+      run(async () => { await loadMe(); if (location.hash === "#konto") location.replace("#gracz/" + me.id); });
+      return;
+    }
     if (name !== page || id !== playerId) profile = null;
     page = name; playerId = id;
     if (!session) { forms(); return; }
     renderRanking();
     run(async () => {
-      me ??= await api("GET", "me");
+      await loadMe();
       if (page === "gracz") { const p = await api("GET", "players/" + encodeURIComponent(playerId)); if (p.id === playerId) profile = p; }
       else if (page === "gracze") feed = await api("GET", "feed?when=" + when);
       else ranking = await api("GET", "ranking?period=" + period);
@@ -239,6 +279,7 @@ const Liga = (() => {
   function invite(code) { if (!session) { inviteCode = code; mode = "join"; } }
 
   try { session = JSON.parse(localStorage.getItem(KEY)); } catch (e) { console.error(e); }
-  addEventListener("storage", (e) => { if (e.key === KEY) { session = JSON.parse(e.newValue); me = ranking = feed = profile = null; ui.reset(); Nav.route(); } });
-  return { show, showRanking, fill: (legs) => ui.fill(legs), invite, reset, loggedIn: () => Boolean(session) };
+  addEventListener("storage", (e) => { if (e.key === KEY) { session = JSON.parse(e.newValue); me = ranking = feed = profile = null; ui.reset(); account(); Nav.route(); } });
+  account();
+  return { show, showRanking, fill: (legs) => ui.fill(legs), draft: () => ui.draft(), invite, reset, loggedIn: () => Boolean(session) };
 })();

@@ -131,3 +131,11 @@ test("import nie nadpisuje i nie dubluje kuponów", () => {
   const r = C.merge([a], [{ ...a, stake: 999 }, b, b]);
   assert.equal(r.added, 1); assert.deepEqual(r.coupons, [b, a]);
 });
+
+test("miejsce w lidze: bez AI w numeracji, z najbliższym rywalem", () => {
+  const r = (nick, settled, profit, more) => ({ nick, settled, profit, is_model: false, roi: settled ? profit / settled : null, roi_ranked: settled >= 20, ...more });
+  const s = C.standing([r("AI", 30, 9, { is_model: true }), r("Ola", 25, 5), r("Ja", 25, 2, { me: true }), r("Jan", 3, 9)]);
+  assert.equal(s.place, 2); assert.equal(s.of, 3); assert.equal(s.ahead.nick, "Ola");
+  assert.equal(C.standing([r("Ja", 5, 2, { me: true })]).ahead, null);
+  assert.equal(C.standing([r("Ja", 0, 0, { me: true })]), null); // bez rozliczonych kuponów nie ma miejsca
+});

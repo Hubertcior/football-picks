@@ -2,7 +2,7 @@
 // Cztery zakładki: Mecze, Moje kupony, Ranking, Model. Dwie pierwsze to ten sam ekran w dwóch trybach:
 // „liga” (punkty, konto) i „prywatnie” (własna stawka, tylko ta przeglądarka).
 const Nav = (() => {
-  const KEY = "football-picks:tryb", MODEL = ["dzis", "historia", "statystyki", "backtest"], LEAGUE = ["ranking", "gracze", "gracz"];
+  const KEY = "football-picks:tryb", MODEL = ["dzis", "historia", "statystyki", "backtest"], LEAGUE = ["ranking", "gracze", "gracz", "konto"];
   let mode = localStorage.getItem(KEY) ?? (Liga.loggedIn() ? "liga" : "prywatnie");
 
   function setMode(next) {
@@ -17,11 +17,11 @@ const Nav = (() => {
     if (name === "obstaw") setMode("prywatnie");                           // starsze linki i zakładki
     const view = MODEL.includes(name) || name === "model" || name === "ai" ? "model" : name === "kupony" ? name : LEAGUE.includes(name) ? "ranking" : "mecze";
     const part = MODEL.includes(name) ? name : "dzis", game = view === "mecze" || view === "kupony";
-    $("view-gra").hidden = !game; $("view-ranking").hidden = view !== "ranking"; $("view-model").hidden = view !== "model";
+    $("view-gra").hidden = $("tryb").hidden = !game; $("view-ranking").hidden = view !== "ranking"; $("view-model").hidden = view !== "model";
     $("view-liga").hidden = mode !== "liga"; $("view-obstaw").hidden = mode === "liga";
     for (const v of MODEL) $("view-" + v).hidden = v !== part;
     const mark = (links, target) => { for (const a of links) a.hash === "#" + target ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); };
-    mark(document.querySelectorAll("nav a"), view);
+    mark(document.querySelectorAll("nav a"), name === "konto" ? "" : view);
     mark(document.querySelectorAll("#view-model .filters a"), part);
     for (const b of $("tryb").children) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
     scrollTo(0, 0);
@@ -50,7 +50,7 @@ const Nav = (() => {
   let hiddenAt = null;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
-    const draft = document.querySelector(".slip") || [...document.querySelectorAll("form input")].some((i) => i.value);
+    const draft = Liga.draft() || Bet.draft() || [...document.querySelectorAll("form input")].some((i) => i.value);
     if (hiddenAt && Date.now() - hiddenAt > 30 * 60e3 && !draft) location.reload();
   });
   return { go, route, setMode, copy };

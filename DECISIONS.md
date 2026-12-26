@@ -58,6 +58,12 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Import tylko dokłada:** kupon, który już jest na urządzeniu, zostaje bez zmian. Plik z choć jednym błędnym kuponem jest odrzucany w całości.
 
 ## Wygląd
+- **Motyw to album z naklejkami:** jasne tło, koszulki w barwach klubów (bez herbów, bo to znaki towarowe), kupon jako żółty bilet. Koszulki są w `docs/kits.js`; klub bez wpisu dostaje stałe kolory z nazwy.
+- **Na górze jest najbliższy mecz,** żeby pierwszy typ dało się wybrać bez przewijania. Koszulka stoi nad swoim kursem.
+- **Motyw jasny albo ciemny** bierze się z ustawień systemu, a przełącznik w nagłówku zapamiętuje własny wybór.
+- **Efekty (`docs/fx.js`) odpowiadają na działanie gracza:** kurs leci na kupon, po postawieniu pojawia się bilet, po trafieniu konfetti. Przy systemowym „ogranicz ruch” znikają.
+- **Zabawa bez sztuczek kasyna.** Podsumowanie po powrocie liczy też przegrane, odliczanie pokazuje prawdziwy czas meczu, a na kuponie widać szansę i możliwą stratę. Nie ma namawiania do odegrania się ani nagród za samą liczbę kuponów.
+- **Fonty Sofia Sans są w repo (licencja OFL),** więc strona nie łączy się z serwerem Google.
 - **Karta meczu pokazuje trzy wyniki i podpowiedź AI, reszta jest w działach** (gole, podwójna szansa, kartki, rożne, faule), z których widać jeden naraz.
 - **Na telefonie menu jest na dole,** a pasek kuponu tuż nad nim.
 - **Podpowiedź AI to najbardziej prawdopodobny typ z kursem od 1,25** (wcześniej 1,5). Przy wyraźnym faworycie stary próg podpowiadał typ z ok. 30% szans.
