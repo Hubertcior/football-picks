@@ -1,0 +1,78 @@
+{
+ "updated_at": "2026-12-26T13:14:41+00:00",
+ "today": "2026-12-26",
+ "fixtures": 7,
+ "credits_left": 486,
+ "warnings": [],
+ "start_bankroll": 10000.0,
+ "stats": {
+  "all": {
+   "all_time": {
+    "total": 0,
+    "open": 0,
+    "won": 0,
+    "lost": 0,
+    "void": 0,
+    "hit": null,
+    "profit": 0,
+    "roi": null
+   },
+   "last_7": {
+    "total": 0,
+    "open": 0,
+    "won": 0,
+    "lost": 0,
+    "void": 0,
+    "hit": null,
+    "profit": 0,
+    "roi": null
+   }
+  },
+  "single": {
+   "all_time": {
+    "total": 0,
+    "open": 0,
+    "won": 0,
+    "lost": 0,
+    "void": 0,
+    "hit": null,
+    "profit": 0,
+    "roi": null
+   },
+   "last_7": {
+    "total": 0,
+    "open": 0,
+    "won": 0,
+    "lost": 0,
+    "void": 0,
+    "hit": null,
+    "profit": 0,
+    "roi": null
+   }
+  },
+  "double": {
+   "all_time": {
+    "total": 0,
+    "open": 0,
+    "won": 0,
+    "lost": 0,
+    "void": 0,
+    "hit": null,
+    "profit": 0,
+    "roi": null
+   },
+   "last_7": {
+    "total": 0,
+    "open": 0,
+    "won": 0,
+    "lost": 0,
+    "void": 0,
+    "hit": null,
+    "profit": 0,
+    "roi": null
+   }
+  }
+ },
+ "bankroll": [],
+ "coupons": []
+}
