@@ -3,7 +3,7 @@ import hashlib
 import os
 import secrets
 from contextlib import contextmanager
-from datetime import datetime, time, timedelta
+from datetime import datetime, time, timedelta, timezone
 from functools import lru_cache
 from typing import Annotated, Literal
 from uuid import UUID
@@ -18,13 +18,17 @@ from psycopg.rows import dict_row
 from pydantic import BaseModel, Field, field_validator
 
 try:
+    from . import battles
     from .queries import coupons_where, profile_of
 except ImportError:  # na Vercel katalog liga/ jest katalogiem głównym
+    import battles
     from queries import coupons_where, profile_of
 
 SITE = os.environ.get("LIGA_SITE", "https://hubertcior.github.io")
 MIN_FOR_ROI = 20
 MAX_LEGS = 20
+MAX_RIVALS = 5
+BATTLES_SHOWN = 50
 MAX_INVITES = 5  # niewykorzystane linki jednego gracza; administrator nie ma limitu
 WARSAW = ZoneInfo("Europe/Warsaw")
 
@@ -173,7 +177,9 @@ def register(data: Registration, conn: Db) -> dict:
 @app.get("/api/me")
 def me(player: Player, conn: Db) -> dict:
     waiting = conn.execute("select count(*) as n from liga.friends where to_id = %s and accepted_at is null", (player["id"],)).fetchone()
-    return {"id": player["id"], "nick": player["nick"], "is_admin": player["is_admin"], "requests": waiting["n"]}
+    calls = conn.execute("""select count(*) as n from liga.battle_players p join liga.battles b on b.id = p.battle_id join liga.matches m on m.id = b.match_id
+                            where p.player_id = %s and p.result is null and not p.declined and m.status = 'open' and m.kickoff > now()""", (player["id"],)).fetchone()
+    return {"id": player["id"], "nick": player["nick"], "is_admin": player["is_admin"], "requests": waiting["n"], "battles": calls["n"]}
 
 
 @app.post("/api/invites", status_code=201)
@@ -246,6 +252,7 @@ class CouponIn(BaseModel):
 ERRORS = {"LG001": (409, "Edycja tego kuponu jest już zamknięta (10 minut przed pierwszym meczem)."),
           "LG002": (409, "Tego kuponu nie można już zmienić."), "LG003": (404, "Nie ma takiego meczu."),
           "LG004": (409, "Jeden z meczów już się zaczął albo zaraz się zacznie. Usuń go z kuponu."),
+          "LG005": (409, "Mecz już się zaczął, więc bitwa jest zamknięta."), "LG006": (409, "Tego typu nie ma w tej bitwie."),
           "23502": (409, "Tego typu nie ma już w ofercie. Usuń go z kuponu."),
           "23505": (409, "Masz już taki sam kupon.")}
 
@@ -376,6 +383,75 @@ def unfriend(player_id: UUID, player: Player, conn: Db) -> None:
     conn.execute("delete from liga.friends where (from_id = %(a)s and to_id = %(b)s) or (from_id = %(b)s and to_id = %(a)s)",
                  {"a": player["id"], "b": player_id})
     conn.commit()
+
+
+class BattlePicks(BaseModel):
+    result: Literal["h", "d", "a"]
+    goals: str = Field(pattern=r"^[ou]([01345]5)?$")
+    both: Literal["by", "bn"]
+    guess: tuple[Annotated[int, Field(ge=0, le=15)], Annotated[int, Field(ge=0, le=15)]]
+
+
+class BattleIn(BattlePicks):
+    match_id: str = Field(max_length=200)
+    rivals: list[UUID] = Field(min_length=1, max_length=MAX_RIVALS)
+    total: float  # suma kursów z ekranu; służy tylko do wykrycia, że się zmieniły
+
+
+def save_picks(conn, battle_id, player_id, x: BattlePicks) -> bool:
+    """Komplet typów gracza zaproszonego do bitwy. Typy można poprawiać do początku meczu."""
+    return conn.execute("""update liga.battle_players set result = %s, goals = %s, both_score = %s, guess_home = %s, guess_away = %s, declined = false
+                           where battle_id = %s and player_id = %s""", (x.result, x.goals, x.both, *x.guess, battle_id, player_id)).rowcount == 1
+
+
+@app.get("/api/battles")
+def my_battles(player: Player, conn: Db) -> dict:
+    mine = battles.load(conn, player["id"], datetime.now(timezone.utc))
+    return {"battles": mine[:BATTLES_SHOWN], "record": battles.record(mine)}
+
+
+@app.post("/api/battles", status_code=201)
+def challenge(data: BattleIn, player: Player, conn: Db) -> dict:
+    """Wyzwanie znajomych na jeden mecz, od razu z typami wyzywającego."""
+    rivals = set(data.rivals)
+    ok = conn.execute("""select count(*) as n from liga.friends where accepted_at is not null
+                         and ((from_id = %(me)s and to_id = any(%(r)s)) or (to_id = %(me)s and from_id = any(%(r)s)))""",
+                      {"me": player["id"], "r": list(rivals)}).fetchone()
+    if ok["n"] != len(rivals):
+        raise HTTPException(403, "Wyzwać możesz tylko znajomych.")
+    if not conn.execute("select 1 from liga.matches where id = %s", (data.match_id,)).fetchone():
+        raise HTTPException(404, "Nie ma takiego meczu.")
+    with rules():
+        b = conn.execute("insert into liga.battles (match_id, created_by) values (%s, %s) on conflict do nothing returning id, odds",
+                         (data.match_id, player["id"])).fetchone()
+        if not b:
+            raise HTTPException(409, "Masz już bitwę na ten mecz. Znajdziesz ją w zakładce Bitwy.")
+        for pid in [player["id"], *rivals]:
+            conn.execute("insert into liga.battle_players (battle_id, player_id) values (%s, %s)", (b["id"], pid))
+        save_picks(conn, b["id"], player["id"], data)
+        if abs(sum(float(b["odds"][s]) for s in (data.result, data.goals, data.both)) - data.total) > 0.005:
+            raise HTTPException(409, "Kursy się zmieniły. Sprawdź typy i wyślij ponownie.")
+        conn.commit()
+    return {"id": b["id"]}
+
+
+@app.put("/api/battles/{battle_id}", status_code=204)
+def battle_picks(battle_id: UUID, data: BattlePicks, player: Player, conn: Db) -> None:
+    with rules():
+        if not save_picks(conn, battle_id, player["id"], data):
+            raise HTTPException(404, "Nie bierzesz udziału w tej bitwie.")
+        conn.commit()
+
+
+@app.delete("/api/battles/{battle_id}", status_code=204)
+def leave_battle(battle_id: UUID, player: Player, conn: Db) -> None:
+    """Autor odwołuje całą bitwę, a pozostali tylko swój udział. Po rozpoczęciu meczu nie da się uciec."""
+    with rules():
+        if not conn.execute("delete from liga.battles where id = %s and created_by = %s", (battle_id, player["id"])).rowcount:
+            if not conn.execute("""update liga.battle_players set declined = true, result = null, goals = null, both_score = null, guess_home = null, guess_away = null
+                                   where battle_id = %s and player_id = %s""", (battle_id, player["id"])).rowcount:
+                raise HTTPException(404, "Nie bierzesz udziału w tej bitwie.")
+        conn.commit()
 
 
 def period_start(period: str, now: datetime) -> datetime:

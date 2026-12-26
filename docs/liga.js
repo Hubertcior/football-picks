@@ -5,6 +5,8 @@ const Liga = (() => {
   let session = null, me = null, mode = "login", message = "", busy = false, inviteCode = "", resetCode = "", resetLink = null, inviteLink = "", inviteOpen = false;
   let ranking = null, period = "season";
   let page = "ranking", playerId = null, profile = null, feed = null, when = "today"; // co widać w zakładce „Ranking”
+  let flash = ""; // komunikat, który ma przetrwać przejście na inną stronę
+  let battles = null, offer = null, answering = null; // bitwy, mecze do wyzwania i bitwa, na którą odpowiadam
   let friends = null, onlyFriends = false, search = "", sure = null; // znajomi: listy z serwera, filtr, szukanie i pytanie „na pewno?”
   let place = "view-liga"; // gdzie pokazać logowanie: przy meczach albo w rankingu
   const pts = (x) => (x > 0 ? "+" : "") + num(x, 2) + " pkt";
@@ -21,8 +23,8 @@ const Liga = (() => {
     a.replaceChildren(...(!session ? ["Zaloguj się"] : name ? [Kits.player(name, [...name][0].toUpperCase()), el("span", {}, name)] : ["Mój profil"]));
     if (name) a.setAttribute("aria-label", `Mój profil: ${name}`); else a.removeAttribute("aria-label");
   }
-  async function loadMe() {
-    if (me) return;
+  async function loadMe(fresh = false) {
+    if (me && !fresh) return;
     me = await api("GET", "me");
     if (session.nick !== me.nick) save({ ...session, nick: me.nick });
     badge();
@@ -30,12 +32,14 @@ const Liga = (() => {
 
   // Liczba zaproszeń do znajomych czekających na odpowiedź.
   const waiting = () => (friends ? friends.incoming.length : me?.requests ?? 0);
+  const called = (b) => b.state === "open" && b.players.some((p) => p.me && p.status === "waiting");
+  const calls = () => me?.battles ?? 0;
   function badge() {
-    const a = document.querySelector('nav a[href="#ranking"]'), n = session ? waiting() : 0;
+    const a = document.querySelector('nav a[href="#ranking"]'), n = session ? waiting() + calls() : 0;
     a.querySelector(".badge")?.remove();
-    if (n) a.append(count(n));
+    if (n) a.append(count(n, "Czeka na Ciebie: "));
   }
-  const count = (n) => el("span", { class: "badge" }, String(n), el("span", { class: "hidden" }, n === 1 ? " nowe zaproszenie do znajomych" : " zaproszenia do znajomych"));
+  const count = (n, text) => el("span", { class: "badge" }, el("span", { class: "hidden" }, text), String(n));
 
   async function auth(grant, body) {
     let r;
@@ -72,7 +76,8 @@ const Liga = (() => {
   }
 
   const ui = createBetting({
-    root: () => $("view-liga"), stake: false, name: "liga", profit: (c) => c.profit, money: (x) => pts(x), home, active: () => Boolean(session),
+    root: () => $("view-liga"), stake: false, name: "liga", profit: (c) => c.profit, money: (x) => pts(x), home,
+    extra: (m) => (Battle.playable(Object.fromEntries(Object.entries(m.picks).map(([s, p]) => [s, p.odds]))) ? el("a", { class: "pill duel-link", href: "#bitwa/" + encodeURIComponent(m.id) }, "Wyzwij znajomych") : null), active: () => Boolean(session),
     async load() {
       await loadMe();
       const [m, coupons, table] = await Promise.all([api("GET", "matches"), api("GET", "coupons"),
@@ -218,6 +223,60 @@ const Liga = (() => {
       inviteBox()].filter(Boolean);
   }
 
+  // --- bitwy ---
+  const reload = async () => { battles = await api("GET", "battles"); me.battles = battles.battles.filter(called).length; };
+  const picksBody = (p) => ({ result: p.result, goals: p.goals, both: p.both, guess: p.guess });
+  function challengeView() { // bez meczu w adresie: najpierw wybór meczu
+    const back = () => Nav.go("bitwy");
+    if (!friends.friends.length) return [noFriends()];
+    const m = playerId && offer.find((x) => x.id === decodeURIComponent(playerId));
+    if (m) return [Battle.form({ match: m, odds: m.odds, friends: friends.friends, text: "Wyślij wyzwanie", back,
+      send: (picks, rivals, total) => keepForm(async () => { await api("POST", "battles", { ...picksBody(picks), match_id: m.id, rivals, total }); flash = "Wyzwanie wysłane."; }, back) })];
+    return [playerId ? notice("Tego meczu nie można już wybrać do bitwy.") : null, el("h2", {}, "Wybierz mecz na bitwę"), offer.length ? el("ul", { class: "ranks" }, offer.map((x) => el("li", {}, el("a", { class: "rank", href: "#bitwa/" + encodeURIComponent(x.id) }, Kits.duo(x.home, x.away),
+      el("span", { class: "rank-name" }, el("strong", {}, `${x.home} – ${x.away}`), el("small", {}, `${time(x.kickoff, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}, ${x.league_name}`)))))) : empty("Brak meczów na bitwę", "Nowe mecze pojawią się po porannej aktualizacji."), button("Wróć do bitew", back)].filter(Boolean);
+  }
+  // Błąd zapisu nie może skasować ułożonych typów, więc formularz zostaje na ekranie, a komunikat pojawia się nad nim.
+  async function keepForm(save, done) {
+    if (busy) return;
+    busy = true; $("view-ranking").setAttribute("aria-busy", "true"); $("view-ranking").querySelector(".form-error")?.remove();
+    let error = null;
+    try { await save(); } catch (e) { error = e; }
+    busy = false; $("view-ranking").removeAttribute("aria-busy");
+    if (!error) { done(); return; }
+    if (!(error instanceof UserError)) console.error(error);
+    if (signedOut(error)) return;
+    const box = notice(error instanceof UserError ? error.message : "Coś poszło nie tak. Odśwież stronę."); box.classList.add("form-error");
+    $("view-ranking").querySelector(".duel-end .primary")?.before(box);
+  }
+  function battlesView() {
+    const all = battles.battles, b = answering && all.find((x) => x.id === answering && x.state === "open");
+    const close = () => { answering = null; renderRanking(); scrollTo(0, 0); };
+    if (b) {
+      const mine = b.players.find((p) => p.me), start = mine.picks ? { result: mine.picks[0], goals: mine.picks[1], both: mine.picks[2], guess: [...mine.guess] } : {};
+      return [Battle.form({ match: b.match, odds: b.odds, by: b.mine ? "" : b.by, start, text: mine.picks ? "Zapisz typy" : "Przyjmij wyzwanie", back: close,
+        send: (picks) => keepForm(async () => { await api("PUT", "battles/" + b.id, picksBody(picks)); await reload(); message = mine.picks ? "Typy zapisane." : "Wyzwanie przyjęte."; }, close) })];
+    }
+    const leave = (x, text) => button(sure === x.id ? "Na pewno?" : text, () => { if (sure !== x.id) { sure = x.id; renderRanking("lv-" + x.id); } else run(async () => { sure = null; await api("DELETE", "battles/" + x.id); await reload(); }); }, { "data-key": "lv-" + x.id });
+    const open = (x, text, attrs) => button(text, () => run(async () => { answering = x.id; scrollTo(0, 0); }), attrs);
+    const actions = (x) => (x.state !== "open" ? [] : called(x) ? [open(x, "Typuj", { class: "primary" }), leave(x, "Odrzuć")] : [open(x, "Zmień typy"), leave(x, x.mine ? "Odwołaj bitwę" : "Zrezygnuj")]);
+    const part = (title, list) => (list.length ? [el("h2", {}, title), el("div", { class: "cards" }, list.map((x) => Battle.card(x, actions(x))))] : []);
+    const soon = (list) => [...list].sort((x, y) => Date.parse(x.match.kickoff) - Date.parse(y.match.kickoff));
+    return [el("div", { class: "mycard" }, Kits.player(me.nick, "VS"), el("div", {}, el("strong", {}, "Jeden mecz, te same kursy"), el("p", {}, "Wygrywa ten, kto lepiej go przeczyta. Bitwy nie zmieniają rankingu.")), el("a", { class: "pill", href: "#bitwa" }, "Nowa bitwa")),
+      ...part("Czekają na Twoje typy", soon(all.filter(called))), ...part("W grze", soon(all.filter((x) => (x.state === "open" && !called(x)) || x.state === "live"))),
+      ...(battles.record.length ? [el("h2", {}, "Bilans ze znajomymi"), Battle.record(battles.record)] : []),
+      ...part("Zakończone", all.filter((x) => x.state === "done" || x.state === "void")),
+      all.length ? null : empty("Nie masz jeszcze bitew", "Wybierz mecz i rzuć znajomym wyzwanie.")].filter(Boolean);
+  }
+  // Wygrane, których jeszcze nie widać było na tym urządzeniu. Przy pierwszym wejściu tylko zapamiętujemy stan.
+  function celebrate() {
+    if (page !== "bitwy" || !battles || !session) return;
+    const key = "football-picks:widziane:bitwy:" + me.id, done = battles.battles.filter((b) => b.state === "done");
+    let seen = null;
+    try { seen = JSON.parse(localStorage.getItem(key)); localStorage.setItem(key, JSON.stringify(done.map((b) => b.id))); } catch (e) { console.error(e); }
+    const fresh = Array.isArray(seen) ? done.filter((b) => !seen.includes(b.id)) : [], won = fresh.filter((b) => { const w = Battle.winners(b); return w.length === 1 && w[0].me; });
+    if (won.length) Fx.battle({ match: won[0].match, card: Battle.card(won[0]), note: fresh.length > 1 ? `Od ostatniej wizyty wygrane bitwy: ${won.length} z ${fresh.length}.` : "Rozstrzygnięta od ostatniej wizyty." });
+  }
+
   // Kupony wszystkich graczy: na dziś, na jutro albo ostatnie 100.
   function feedView() {
     return [
@@ -279,10 +338,10 @@ const Liga = (() => {
     if (!session) return;
     badge();
     $("view-ranking").replaceChildren(...[
-      page !== "gracz" && el("div", { class: "switch" }, [["ranking", "Tabela"], ["gracze", "Kupony graczy"], ["znajomi", "Znajomi"]].map(([k, n]) => el("a", { href: "#" + k, "aria-current": k === page ? "page" : null }, n, k === "znajomi" && waiting() ? count(waiting()) : null))),
+      page !== "gracz" && el("div", { class: "switch tabs" }, [["ranking", "Tabela"], ["gracze", "Kupony"], ["bitwy", "Bitwy", calls()], ["znajomi", "Znajomi", waiting()]].map(([k, n, c]) => el("a", { href: "#" + k, "aria-current": k === page || (k === "bitwy" && page === "bitwa") ? "page" : null }, n, c ? count(c, "Czeka na Ciebie: ") : null))),
       message && notice(message),
-      ...(me && friends && { ranking, gracze: feed, gracz: profile, znajomi: ranking }[page] ? { ranking: rankingView, gracze: feedView, gracz: profileView, znajomi: friendsView }[page]() : message ? [button("Spróbuj ponownie", () => showRanking(page, playerId))] : [empty("Wczytuję…", "Pierwsze połączenie może potrwać kilka sekund.")]),
-      me && !["gracze", "znajomi"].includes(page) && el("div", { class: "account" }, el("span", {}, `Grasz jako ${me.nick}`), button("Wyloguj", logout))].filter(Boolean));
+      ...(me && friends && { ranking, gracze: feed, gracz: profile, znajomi: ranking, bitwy: battles, bitwa: offer }[page] ? { ranking: rankingView, gracze: feedView, gracz: profileView, znajomi: friendsView, bitwy: battlesView, bitwa: challengeView }[page]() : message ? [button("Spróbuj ponownie", () => showRanking(page, playerId))] : [empty("Wczytuję…", "Pierwsze połączenie może potrwać kilka sekund.")]),
+      me && ["ranking", "gracz"].includes(page) && el("div", { class: "account" }, el("span", {}, `Grasz jako ${me.nick}`), button("Wyloguj", logout))].filter(Boolean));
     if (focus) [...$("view-ranking").querySelectorAll("[data-key]")].find((n) => n.dataset.key === focus)?.focus({ preventScroll: true });
   }
   let queued = null;
@@ -302,7 +361,7 @@ const Liga = (() => {
   }
 
   // Nic po poprzednim koncie nie może zostać na ekranie następnego.
-  function forget() { me = ranking = feed = profile = friends = resetLink = sure = null; inviteLink = search = ""; onlyFriends = false; badge(); }
+  function forget() { me = ranking = feed = profile = friends = battles = offer = answering = resetLink = sure = null; inviteLink = search = ""; onlyFriends = false; badge(); }
   function logout() {
     fetch(`${LIGA.supabase}/auth/v1/logout?scope=local`, { method: "POST", headers: { apikey: LIGA.key, Authorization: "Bearer " + session.access } }).catch(() => {});
     save(null); forget(); message = ""; ui.reset(); forms();
@@ -314,23 +373,28 @@ const Liga = (() => {
     if (session) ui.show(tab); else forms();
   }
   function showRanking(name = "ranking", id = null) {
-    place = "view-ranking"; message = "";
+    place = "view-ranking"; message = flash; flash = "";
     if (name === "konto" && session) { // własny profil; jego adres znamy dopiero po odpowiedzi serwera
       page = "gracz"; playerId = profile = null; renderRanking();
       run(async () => { await loadMe(); if (location.hash === "#konto") location.replace("#gracz/" + me.id); });
       return;
     }
     if (name !== page || id !== playerId) profile = null;
-    page = name; playerId = id; sure = null;
+    page = name; playerId = id; sure = answering = null;
+    if (page === "bitwa") offer = null; // formularz dopiero ze świeżymi kursami: odświeżenie skasowałoby wybrane typy
     if (!session) { forms(); return; }
+    const keep = message;
     renderRanking();
     run(async () => {
-      await loadMe();
-      friends = await api("GET", "friends");
+      message = keep;
+      const [list] = await Promise.all([api("GET", "friends"), loadMe(true)]); // świeże liczniki wyzwań i zaproszeń
+      friends = list;
       if (page === "gracz") { const p = await api("GET", "players/" + encodeURIComponent(playerId)); if (p.id === playerId) profile = p; }
+      else if (page === "bitwy") await reload();
+      else if (page === "bitwa") offer = (await api("GET", "matches")).filter((m) => Battle.playable(m.odds));
       else if (page === "gracze") feed = await getFeed(when);
       else ranking = await api("GET", "ranking?period=" + period);
-    });
+    }).then(celebrate);
   }
   function invite(code) { if (!session) { inviteCode = code; mode = "join"; } }
 

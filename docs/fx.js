@@ -81,6 +81,12 @@ const Fx = (() => {
       ["#ffd21f", "#1f43e0", ...coupon.legs.flatMap((l) => Kits.pair(l.home, l.away).flatMap((k) => k.slice(0, 2)))]);
   }
 
+  // Wygrana bitwa: tylko raz, przy pierwszym obejrzeniu wyniku.
+  function battle({ match, card, note }) {
+    buzz([30, 50, 30, 50, 60]);
+    dialog("Wygrywasz bitwę", [card, el("p", {}, note)], [["Zobacz bitwy", null, { class: "primary" }]], ["#ffd21f", "#1f43e0", ...Kits.pair(match.home, match.away).flatMap((k) => k.slice(0, 2))]);
+  }
+
   // Odliczanie do meczu; prawdziwy czas, odświeżany co pół minuty.
   function until(iso) {
     const min = Math.ceil((new Date(iso) - Date.now()) / 60e3);
@@ -90,5 +96,5 @@ const Fx = (() => {
     return time(iso, { weekday: "long" });
   }
   setInterval(() => { for (const n of document.querySelectorAll("[data-until]")) n.textContent = until(n.dataset.until); }, 30e3);
-  return { roll, fly, placed, won, until, calm };
+  return { roll, fly, placed, won, battle, until, calm };
 })();

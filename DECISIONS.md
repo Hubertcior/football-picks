@@ -97,6 +97,15 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Znajomość wymaga przyjęcia.** Jedna para to jeden wiersz w bazie, więc dwa zaproszenia wysłane naraz też kończą się znajomością. Odrzucenie i usunięcie kasują wiersz, bez powiadamiania drugiej strony.
 - **Do ligi zaprasza każdy gracz, nie tylko administrator.** Limit 5 niewykorzystanych linków chroni przed hurtowym zakładaniem kont. Rejestracja bez zaproszenia nadal jest zamknięta.
 
+## Bitwy
+- **Punkty to suma kursów trafionych typów, a nie iloczyn.** Typy z jednego meczu są powiązane, więc pomnożony kurs byłby zawyżony.
+- **Kursy zamrażają się w chwili wyzwania**, żeby wszyscy grali o to samo. Wstawia je baza.
+- **Typy rywali wydaje serwer dopiero po rozpoczęciu meczu,** więc nie da się ich podejrzeć ani skopiować. Do tego czasu każdy może zmienić swoje.
+- **Punkty i zwycięzca są liczone przy odczycie** (`liga/battles.py`) z typów i wyniku meczu. Nocne rozliczanie nie musiało się zmienić.
+- **Kto nie zdążył wytypować, nie ma porażki.** Gdy gotowa jest jedna osoba, bitwa przepada.
+- **Bez kartek, rożnych i fauli,** bo ich statystyki przychodzą po kilku dniach. Jeden gracz może rzucić jedno wyzwanie na mecz.
+- **Bitwy nie dają punktów ligi,** żeby nie dało się ich nabijać kolegom.
+
 ## Menu
 - **Cztery zakładki zamiast sześciu.** Liga i kupony prywatne miały ten sam ekran, więc łączy je przełącznik trybu, zapamiętywany w przeglądarce. Bez konta domyślny jest tryb prywatny.
 - **Ikona i pełny ekran działają przez sam manifest, bez trybu offline.** Pamięć offline mogłaby pokazywać stare kursy i starą wersję strony. Po 30 minutach w tle aplikacja wczytuje się od nowa, o ile nikt nie układa kuponu.

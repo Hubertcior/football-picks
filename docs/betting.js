@@ -181,7 +181,7 @@ function createBetting(o) {
     return el("article", { class: ["card match-card", hero && "hero", hero && !entered && "enter", mine && "picked"].filter(Boolean).join(" "), "aria-label": `${m.home} – ${m.away}` },
       hero ? el("h2", {}, "Najbliższy mecz", el("span", {}, `${dayName(localDay(m.kickoff))}, ${m.league_name}`)) : null, teams,
       el("div", { class: "bets three" }, ["h", "d", "a"].filter((s) => m.picks[s]).map((s) => pickButton(m, s, "res"))),
-      ["h", "d", "a"].includes(m.best) ? null : pickButton(m, m.best, "best"), more);
+      ["h", "d", "a"].includes(m.best) ? null : pickButton(m, m.best, "best"), el("div", { class: "card-foot" }, more, o.extra?.(m)));
   }
   const dayName = (d) => { // „Dziś, 26 grudnia”
     const at = (n) => localDay(new Date(Date.now() + n * 864e5).toISOString()), date = new Date(d + "T12:00:00Z");

@@ -83,7 +83,6 @@ footer{margin-top:36px}
 .bet.best{margin-top:8px}
 .bet.tip{background:var(--tip);border-color:var(--yellow)}
 .bet[aria-pressed=true]{background:var(--cobalt);border-color:var(--cobalt);color:#fff}.bet[aria-pressed=true] small{color:#fff}
-.match-card details{margin:4px 0 -10px}.match-card details[open]{margin-bottom:0}
 .match-card .chips{margin-block:0}.chosen{color:var(--link)}
 .group{margin-top:14px}.group>.muted{margin-bottom:6px}
 input[type=range]{min-height:44px;padding:0;border:0;background:none;accent-color:var(--link);cursor:pointer;touch-action:pan-y}
@@ -98,7 +97,7 @@ input[type=range]{min-height:44px;padding:0;border:0;background:none;accent-colo
 .hero .teams>*{position:relative}
 .hero .kit{width:104px;height:104px}.hero .side{gap:10px}.hero .side strong{font-size:1.15rem}
 .hero .when{justify-self:center;margin-top:8px;padding:12px 10px 10px;border-radius:12px;background:var(--navy);color:#fff}.hero .when b{font-size:2.3rem}.hero .when>span{color:#fff}
-.hero>.bets,.hero>.bet{margin-inline:16px}.hero>.bet{width:calc(100% - 32px)}.hero>details{margin-inline:16px}.hero .bet.res b{font-size:2.3rem}
+.hero>.bets,.hero>.bet{margin-inline:16px}.hero>.bet{width:calc(100% - 32px)}.hero .bet.res b{font-size:2.3rem}
 .enter .side:first-child .kit{animation:from-left .55s cubic-bezier(.2,.9,.3,1.15) both}.enter .side:last-child .kit{animation:from-right .55s cubic-bezier(.2,.9,.3,1.15) both}
 @keyframes from-left{from{transform:translateX(-160px) rotate(-14deg)}}@keyframes from-right{from{transform:translateX(160px) rotate(14deg)}}
 
@@ -184,6 +183,24 @@ nav a{position:relative}nav .badge{position:absolute;top:5px;left:calc(50% + 6px
 .person>a{flex:1 1 150px;display:flex;align-items:center;gap:12px;min-width:0;color:var(--ink);text-decoration:none}.person small{display:block;color:var(--muted)}
 .person-do{display:flex;gap:8px;margin-left:auto}.person-do button{min-height:44px}
 .search{margin-bottom:12px}.befriend{align-items:center;font-weight:600}
+
+/* Bitwy */
+#view-ranking>.switch+.note,#view-ranking>.switch+.warn,#view-ranking>.ranks+button{margin-top:14px}
+.card-foot{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 12px;margin-top:8px}.card-foot details{flex:1 1 0;min-width:0}.card-foot details[open]{flex-basis:100%}
+.match-card .card-foot details{margin:0}.duel-link{min-height:44px;margin-left:auto;font-size:.95rem}.hero .card-foot{margin-inline:16px}
+.switch.tabs>*{padding-inline:4px}.switch.tabs .badge{margin-left:4px}
+.duel{display:grid;gap:12px;margin-top:14px}.duel h2{margin:0 0 6px}.duel .kit{width:64px;height:64px}.duel-by{margin-top:12px;font-weight:700;text-align:center}
+.duel-q{font-weight:600;margin-bottom:6px}.duel .bets{margin-top:0}.duel .bet.res span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rivals{margin:0}.rivals button{padding:6px 14px 6px 8px}.duel .rivals .kit{width:32px;height:32px}
+.score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:center}.goals>div{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px}.goals button{width:46px;padding:0;font-size:1.4rem}.goals .big{min-width:1.3em}
+.duel-end{display:grid;gap:10px}.duel-end p{margin:0}.duel-end .warn{margin:0}
+.battle .teams{padding-top:4px}.battle .top>span:first-child{min-width:0}
+.duelists,.duel-picks{margin:0;padding:0;list-style:none}.duelists{display:grid;gap:8px;margin-top:14px}
+.duelist{padding:10px 12px;border:1.5px solid var(--line);border-radius:12px}.duelist.won{background:var(--yellow);border-color:var(--yellow);color:var(--navy);--edge:var(--navy);--muted:var(--navy)}
+.duelist-top{display:flex;align-items:center;gap:10px}.duelist .kit{width:36px;height:36px}.duelist small{display:block;color:var(--muted)}
+.duel-picks{display:grid;gap:2px;margin-top:8px;font-size:.95rem}.duel-picks li{display:flex;align-items:baseline;gap:8px}.duel-picks li>span:first-child{flex:1;min-width:0}.duel-picks b{font:800 1.2rem/1.2 var(--num)}
+.duel-picks .miss>span:first-child{text-decoration:line-through}.duel-picks .mark{width:1.2em;text-align:center;font-weight:700}.duel-picks .exact{color:var(--muted)}
+.moment .battle{padding:0;text-align:left}
 
 /* Profil i statystyki */
 .who{display:flex;align-items:center;gap:14px;margin:14px 0}.who h2{margin:0;overflow-wrap:anywhere}.who p{margin:4px 0 0}.who .kit{width:76px;height:76px}

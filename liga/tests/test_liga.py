@@ -144,7 +144,7 @@ def test_dostep_wymaga_waznego_tokenu_i_konta_w_lidze(api, conn):
     bad = ["", "Bearer", "Bearer abc", "Bearer " + token(uid, OTHER), "Bearer " + token(uid, exp=time.time() - 5),
            "Bearer " + token(uid, aud="anon"), "Bearer " + token(uid, iss="https://zly.invalid"),
            "Bearer " + jwt.encode({"sub": str(uid), "aud": "authenticated", "exp": time.time() + 99}, None, algorithm="none")]
-    for path in ("me", "matches", "coupons", "ranking", "feed", "friends", f"players/{uuid.uuid4()}"):
+    for path in ("me", "matches", "coupons", "ranking", "feed", "friends", "battles", f"players/{uuid.uuid4()}"):
         for value in bad:
             assert api.get(f"/api/{path}", headers={"Authorization": value}).status_code == 401, (path, value[:20])
         assert api.get(f"/api/{path}").status_code == 401
@@ -498,6 +498,112 @@ def test_synchronizacja_i_typy_modelu(api, conn):
         assert sync.place_daily(c, [{"id": "m1", "sel": "h"}, {"id": "m9", "sel": "h"}]) == 0  # mecz już trwa
         sync.upsert_matches(c, offers(9))                                   # rozpoczętego meczu nie da się „odblokować”
     assert [m["id"] for m in api.get("/api/matches", headers=h).json()] == ["m9"]
+
+
+# --- bitwy ---
+ODDS = {"h": 2.1, "d": 3.4, "a": 3.6, "o": 1.9, "u": 1.95, "o35": 3.0, "u35": 1.3, "by": 1.8, "bn": 2.0, "ko45": 2.0}
+
+
+def friends(conn, a, *others):
+    for b in others:
+        conn.execute("insert into liga.friends values (%s, %s, now(), now())", (a, b))
+
+
+def bet(result="h", goals="o", both="by", guess=(2, 1)):
+    return {"result": result, "goals": goals, "both": both, "guess": list(guess)}
+
+
+def call(api, h, rivals, picks=None, mid="m1", **over):
+    x = picks or bet()
+    return api.post("/api/battles", headers=h, json=x | {"match_id": mid, "rivals": [str(r) for r in rivals], "total": sum(ODDS.get(x[k], 1) for k in ("result", "goals", "both"))} | over)
+
+
+def fights(api, h):
+    return api.get("/api/battles", headers=h).json()
+
+
+def finish(conn, score, mid="m1"):
+    start(conn, mid)
+    conn.execute("update liga.matches set status = 'finished', score = %s where id = %s", (score, mid))
+
+
+def test_bitwa_od_wyzwania_do_wyniku(api, conn):
+    (a, ala), (b, bea), (c, cel) = player(conn), player(conn, "Bea"), player(conn, "Cel")
+    friends(conn, ala, bea, cel)
+    match(conn, odds=json.dumps(ODDS))
+    assert call(api, a, [bea, cel]).status_code == 201
+    [x] = fights(api, b)["battles"]
+    assert (x["state"], x["by"], x["mine"]) == ("open", "Ala", False) and "ko45" not in x["odds"]
+    assert api.get("/api/me", headers=b).json()["battles"] == 1 and api.get("/api/me", headers=a).json()["battles"] == 0
+    assert "picks" not in next(p for p in x["players"] if p["nick"] == "Ala")          # typy rywala zakryte
+    assert next(p for p in fights(api, a)["battles"][0]["players"] if p["me"])["picks"] == ["h", "o", "by"]
+    conn.execute("update liga.matches set odds = '{\"h\": 9}'")                          # późniejsza zmiana kursów bez znaczenia
+    put_ = lambda h, x_: api.put(f"/api/battles/{x['id']}", headers=h, json=x_).status_code
+    assert put_(b, bet("a", "u")) == 204 and put_(b, bet("h", "o35", "by", (3, 1))) == 204  # poprawka przed meczem
+    assert api.get("/api/me", headers=b).json()["battles"] == 0
+    start(conn)
+    assert put_(b, bet()) == 409 == put_(c, bet()) and api.delete(f"/api/battles/{x['id']}", headers=a).status_code == 409
+    [x] = fights(api, a)["battles"]
+    assert x["state"] == "live" and next(p for p in x["players"] if p["nick"] == "Bea")["picks"] == ["h", "o35", "by"]  # odkryte
+    finish(conn, "2:1")
+    got = fights(api, a)
+    assert [(p["nick"], p.get("points"), p["won"], p.get("hits")) for p in got["battles"][0]["players"]] == [
+        ("Ala", 5.8, True, [True, True, True]), ("Bea", 3.9, False, [True, False, True]), ("Cel", None, False, None)]
+    assert [(r["nick"], r["won"], r["lost"], r["drawn"]) for r in got["record"]] == [("Bea", 1, 0, 0)]  # kto nie typował, nie przegrywa
+    assert [(r["nick"], r["won"], r["lost"]) for r in fights(api, b)["record"]] == [("Ala", 0, 1)] and fights(api, c)["record"] == []
+    assert coupons(api, a) == [] and api.get("/api/ranking", headers=a).json()["players"][0]["settled"] == 0
+
+
+def test_bitwa_remis_rozstrzyga_dokladny_wynik(api, conn):
+    (a, ala), (b, bea) = player(conn), player(conn, "Bea")
+    friends(conn, bea, ala)
+    for m, guess in (("m1", (0, 0)), ("m2", (2, 1))):
+        match(conn, m, home=m, odds=json.dumps(ODDS))
+        assert call(api, a, [bea], bet(guess=(2, 1)), m).status_code == 201
+        assert api.put(f"/api/battles/{fights(api, b)['battles'][0]['id']}", headers=b, json=bet(guess=guess)).status_code == 204
+        conn.execute("update liga.matches set kickoff = kickoff - interval '1 hour'")
+    finish(conn, "3:1"), finish(conn, "3:1", "m2")
+    r = fights(api, a)["record"][0]
+    assert (r["won"], r["lost"], r["drawn"]) == (1, 0, 1)
+
+
+def test_bitwa_bez_rywala_i_odwolany_mecz(api, conn):
+    (a, ala), (b, bea) = player(conn), player(conn, "Bea")
+    friends(conn, ala, bea)
+    match(conn, odds=json.dumps(ODDS)), match(conn, "m2", home="C", odds=json.dumps(ODDS))
+    call(api, a, [bea]), call(api, a, [bea], mid="m2")
+    for x in fights(api, b)["battles"]:
+        if x["match"]["home"] == "C":
+            assert api.put(f"/api/battles/{x['id']}", headers=b, json=bet("a")).status_code == 204
+    finish(conn, "2:1")
+    start(conn, "m2"), conn.execute("update liga.matches set status = 'void' where id = 'm2'")
+    got = fights(api, a)
+    assert {x["state"] for x in got["battles"]} == {"void"} and got["record"] == []
+
+
+def test_bitwa_zasady(api, conn):
+    (a, ala), (b, bea), (c, cel) = player(conn), player(conn, "Bea"), player(conn, "Cel")
+    friends(conn, ala, bea)
+    conn.execute("insert into liga.friends (from_id, to_id) values (%s, %s)", (cel, ala))
+    match(conn, odds=json.dumps(ODDS)), match(conn, "stary", home="C", odds=json.dumps(ODDS)), match(conn, "ubogi", home="D")
+    start(conn, "stary")
+    assert call(api, a, [cel]).status_code == 403 == call(api, a, [bea, ala]).status_code  # nieprzyjęte zaproszenie, ja sam
+    assert call(api, a, []).status_code == 422 and call(api, a, [bea], bet(goals="o95"), total=1).status_code == 422
+    assert call(api, a, [bea], bet(guess=(99, 0))).status_code == 422
+    assert call(api, a, [bea], mid="brak").status_code == 404 and call(api, a, [bea], mid="stary").status_code == 409
+    assert call(api, a, [bea], mid="ubogi").status_code == 409                             # nie ma kursu na „obie strzelą”
+    assert call(api, a, [bea], total=9).status_code == 409 and fights(api, a)["battles"] == []  # nic po błędzie nie zostaje
+    assert call(api, a, [bea]).status_code == 201 and call(api, a, [bea]).status_code == 409
+    x = fights(api, a)["battles"][0]["id"]
+    assert api.put(f"/api/battles/{x}", headers=c, json=bet()).status_code == 404 == api.delete(f"/api/battles/{x}", headers=c).status_code
+    assert api.put(f"/api/battles/{x}", headers=b, json=bet(goals="o05")).status_code == 409  # linii nie ma w kursach
+    assert api.delete(f"/api/battles/{x}", headers=b).status_code == 204 and fights(api, b)["battles"] == []
+    assert {p["nick"]: p["status"] for p in fights(api, a)["battles"][0]["players"]} == {"Ala": "ready", "Bea": "declined"}
+    assert api.delete(f"/api/battles/{x}", headers=a).status_code == 204 and fights(api, a)["battles"] == []
+    call(api, a, [bea])
+    start(conn)
+    conn.execute("delete from liga.players where id = %s", (ala,))                          # konto autora można usunąć także po meczu
+    assert fights(api, b)["battles"][0]["by"] is None
 
 
 # --- ranking ---
