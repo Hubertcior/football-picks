@@ -961,3 +961,51 @@ def test_wieczorem_rozliczamy_z_powiadomieniem_a_w_nocy_bez(api, conn, pushed, m
         monkeypatch.setattr(sync.sys, "argv", ["sync", mode])
         assert sync.main() == 0 and len(pushed) == sent, mode
     assert {c["status"] for c in coupons(api, h)} == {"won"}
+
+
+# --- odznaki ---
+def slip(day, profit, status=None, legs=None, hour=15):
+    """Kupon rozliczony (albo open) z ostatnim meczem w podanym dniu grudnia 2026."""
+    return {"status": status or ("won" if profit > 0 else "lost"), "profit": profit,
+            "legs": legs or [{"id": f"m{day}", "status": "won", "kickoff": f"2026-12-{day:02d}T{hour}:00:00+00:00"}]}
+
+
+def earned(coupons, ai=(), battles_won=0, day=28):
+    from liga.badges import badges
+    got = badges(list(coupons), list(ai), battles_won, datetime(2026, 12, day, 12, tzinfo=timezone.utc))
+    return {b["id"] for b in got if b["earned"]}, {b["id"]: b["have"] for b in got}
+
+
+def test_odznaki_za_kupony_i_bitwy():
+    assert earned([]) == (set(), dict.fromkeys(("first", "streak", "odds5", "odds10", "combo", "ai", "battle", "battle5"), 0))
+    got, have = earned([slip(3, 1), slip(1, 1), slip(2, -1), slip(4, 1), slip(5, 0, "void"), slip(6, None, "open")], battles_won=2)
+    assert got == {"first", "battle"} and (have["streak"], have["battle5"]) == (2, 2)        # kolejność według meczów; zwrot nie przerywa serii
+    assert "streak" in earned([slip(3, 1), slip(4, 1), slip(5, 0, "void"), slip(6, 1), slip(7, -1)])[0]  # przegrana nie odbiera odznaki
+    assert earned([slip(1, 3.99)])[0] == {"first"} and earned([slip(1, 4)])[0] == {"first", "odds5"} and "odds10" in earned([slip(1, 9.5)], battles_won=5)[0]
+    pair = lambda *st: [{"id": "m1", "status": x, "kickoff": "2026-12-01T15:00:00+00:00"} for x in st]
+    assert "combo" in earned([slip(1, 1, legs=pair("won", "won"))])[0]
+    assert "combo" not in earned([slip(1, 1, legs=pair("won", "void")), slip(1, -1, legs=pair("won", "won", "lost"))])[0]
+
+
+def test_odznaka_za_tydzien_lepszy_niz_ai():
+    mine, ai = [slip(21, 1), slip(23, 1), slip(27, -1)], [slip(22, .9), slip(24, -.5)]        # tydzień 21–27 grudnia
+    ai[1] |= {"status": "lost"}
+    assert "ai" in earned(mine, ai)[0]
+    assert "ai" not in earned(mine, ai, day=27)[0]                                            # tydzień jeszcze trwa
+    assert "ai" not in earned(mine, [])[0] and "ai" not in earned(mine[:2], ai)[0]            # AI nie grało; za mało kuponów
+    assert "ai" not in earned(mine, [slip(22, 1)])[0]                                         # równo to nie lepiej
+    assert "ai" not in earned(mine + [slip(26, None, "open")], ai)[0] and "ai" not in earned(mine, ai + [slip(25, None, "open")])[0]
+    late = [slip(20, 1, hour=23), *mine[1:]]                                                  # 20.12 23:00 UTC to już poniedziałek w Polsce
+    assert "ai" in earned(late, ai)[0]
+
+
+def test_odznaki_na_profilu(api, conn):
+    (a, ala), (b, _) = player(conn), player(conn, "Bea")
+    match(conn), put(api, a, leg("a"))
+    day = conn.execute("select match_date from liga.matches where id = 'm1'").fetchone()[0]
+    start(conn)
+    with dict_conn() as c:
+        sync.settle(c, results((day, "A", "B", 0, 1)), NOW)
+    seen = api.get(f"/api/players/{ala}", headers=b).json()["badges"]
+    assert [x["id"] for x in seen if x["earned"]] == ["first"] and next(x for x in seen if x["id"] == "odds5")["have"] == 3.6
+    assert api.get(f"/api/players/{sync.MODEL}", headers=b).json()["badges"] is None

@@ -58,6 +58,36 @@ const Profile = (() => {
       s.settled < 20 ? el("p", { class: "muted" }, "Przy tak małej liczbie kuponów o wyniku decyduje głównie przypadek.") : null];
   }
 
+  // Odznaki jak naklejki w albumie: zdobyta jest wklejona, na resztę czeka puste miejsce. Liczy je serwer (liga/badges.py).
+  const BADGES = {
+    first: ["1", "Pierwszy trafiony", "Traf swój pierwszy kupon."],
+    streak: ["3×", "Trzy z rzędu", "Traf trzy kupony pod rząd."],
+    odds5: ["5,0", "Odważny kurs", "Traf kupon z kursem co najmniej 5."],
+    odds10: ["10", "Wielki kurs", "Traf kupon z kursem co najmniej 10."],
+    combo: ["2+", "Znawca meczu", "Traf kupon z co najmniej dwoma typami z jednego meczu."],
+    ai: ["AI", "Lepszy wynik niż AI", "Zdobądź w tygodniu więcej punktów niż AI, mając co najmniej 3 rozliczone kupony. Liczy się po zakończeniu tygodnia."],
+    battle: ["VS", "Wygrana bitwa", "Wygraj bitwę ze znajomymi."],
+    battle5: ["5×", "Pięć bitew", "Wygraj pięć bitew."],
+  };
+  function badgeBox(p) {
+    const all = (p.badges ?? []).filter((b) => BADGES[b.id]), got = all.filter((b) => b.earned), shown = p.me ? [...got, ...all.filter((b) => !b.earned)] : got;
+    if (!shown.length) return [];
+    const text = el("p", { class: "sticker-text", role: "status" }), list = el("div", { class: "stickers" });
+    const left = (b) => (b.earned ? "Zdobyta." : b.need > 1 && b.have ? (b.id.startsWith("odds") ? `Twój najwyższy trafiony kurs: ${num(b.have)}.` : `Masz ${b.have} z ${b.need}.`) : "Jeszcze przed Tobą.");
+    const pick = (b) => {
+      [...list.children].forEach((n) => n.setAttribute("aria-pressed", String(n.dataset.badge === b.id)));
+      text.replaceChildren(el("strong", {}, BADGES[b.id][1] + ": "), BADGES[b.id][2] + (p.me ? " " + left(b) : ""));
+    };
+    list.append(...shown.map((b) => {
+      const n = button("", () => pick(b), { class: b.earned ? "sticker got" : "sticker", "data-badge": b.id });
+      n.append(el("i", { "aria-hidden": "true" }, BADGES[b.id][0]), el("span", {}, BADGES[b.id][1]), el("span", { class: "hidden" }, b.earned ? " (zdobyta)" : " (do zdobycia)"));
+      return n;
+    }));
+    // na początek podpowiadamy odznakę, do której najbliżej
+    pick(p.me ? all.filter((b) => !b.earned).sort((a, b) => b.have / b.need - a.have / a.need)[0] ?? got[0] : got[0]);
+    return [el("h2", {}, p.me ? `Odznaki (${got.length} z ${all.length})` : "Odznaki"), el("div", { class: "card" }, list, text)];
+  }
+
   const couponNote = (c) => (c.profit === null ? `Możliwy zysk: ${pts(Coupon.totalOdds(c.legs) - 1)}` : `Wynik: ${pts(c.profit)}`);
   function view(p, { top = [], skip = () => false, under = null, react = null } = {}) {
     const s = Coupon.profile(p.coupons), copy = !p.me;
@@ -77,6 +107,7 @@ const Profile = (() => {
         tile("Współczynnik", pct(s.roi, true), `w grze: ${s.open}`),
         tile("Najlepszy kupon", s.best === null ? "–" : pts(s.best), !s.streak ? null : s.streak > 0 ? `seria trafień: ${s.streak}` : `seria przegranych: ${-s.streak}`),
         p.battles ? [tile("Wygrane bitwy", String(p.battles.won), p.battles.drawn ? `remisy: ${p.battles.drawn}` : null), tile("Przegrane bitwy", String(p.battles.lost))] : null),
+      ...badgeBox(p),
       ...top,
       ...(open.length ? [el("h2", {}, "W grze"), el("div", { class: "cards" }, open.map(card))] : []),
       ...charts(s),

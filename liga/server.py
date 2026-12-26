@@ -19,11 +19,13 @@ from pydantic import BaseModel, Field, field_validator
 
 try:
     from . import battles, push
+    from .badges import badges
     from .clubs import CLUBS
     from .queries import coupons_where, profile_of, with_reactions
 except ImportError:  # na Vercel katalog liga/ jest katalogiem głównym
     import battles
     import push
+    from badges import badges
     from clubs import CLUBS
     from queries import coupons_where, profile_of, with_reactions
 
@@ -383,8 +385,11 @@ def profile(player_id: UUID, player: Player, conn: Db) -> dict:
     row = profile_of(conn, player_id)
     if not row:
         raise HTTPException(404, "Nie ma takiego gracza.")
-    fights = None if row["is_model"] else battles.totals(battles.load(conn, player_id, datetime.now(timezone.utc)))
-    return row | {"me": player_id == player["id"], "battles": fights, "coupons": with_reactions(conn, row["coupons"], player["id"])}
+    now, fights, earned = datetime.now(timezone.utc), None, None
+    if not row["is_model"]:
+        fights = battles.totals(battles.load(conn, player_id, now))
+        earned = badges(row["coupons"], coupons_where(conn, "u.is_model", (), 1000), fights["won"], now)
+    return row | {"me": player_id == player["id"], "battles": fights, "badges": earned, "coupons": with_reactions(conn, row["coupons"], player["id"])}
 
 
 class Reaction(BaseModel):

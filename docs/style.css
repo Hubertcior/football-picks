@@ -188,6 +188,12 @@ nav a{position:relative}nav .badge{position:absolute;top:5px;left:calc(50% + 6px
 .leg.combo{align-items:flex-start}.combo-picks{margin:0;padding:0;list-style:none;min-width:0}.combo-picks li+li{margin-top:3px}.combo-picks small{display:block}.combo-picks .mark{font-weight:700}
 .ticket-leg strong{display:block}.combo-picks .lost strong{text-decoration:line-through}.combo-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.combo-row strong{min-width:0}.combo-note{margin:0 0 10px;font-size:.88rem}
 
+/* Odznaki: naklejki w albumie */
+.stickers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px}.sticker{display:grid;justify-items:center;align-content:start;gap:6px;padding:6px 2px;border-color:transparent;font-size:.84rem;line-height:1.15;color:var(--muted)}
+.sticker i{display:grid;place-items:center;width:54px;height:62px;border:2px dashed var(--field);border-radius:12px 12px 26px 26px;font:900 1.5rem/1 var(--num);font-variant-numeric:tabular-nums}
+.sticker.got{color:var(--ink)}.sticker.got i{border:3px solid #fff;background:var(--yellow);color:var(--navy);box-shadow:0 0 0 1.5px var(--navy);rotate:-3deg}.sticker.got:nth-child(even) i{rotate:3deg}
+.sticker[aria-pressed=true]{background:none;border-color:var(--link);color:var(--ink)}.sticker-text{margin:12px 0 0;min-height:3em}
+
 /* Wybór ulubionej drużyny */
 .club-box{margin-bottom:12px}.clubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-bottom:12px}.clubs button{display:grid;justify-items:center;align-content:start;gap:6px;padding:10px 4px;font-size:.88rem;line-height:1.15;overflow-wrap:anywhere}
 

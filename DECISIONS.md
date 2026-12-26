@@ -125,6 +125,12 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Lista klubów jest w `docs/kits.js` (barwy) i `liga/clubs.py` (co przyjmie serwer).** Test pilnuje, że są takie same. Po zmianie składu lig trzeba poprawić oba pliki; kto wybrał klub, który spadł, zachowuje go.
 - **Bilans bitew na profilu liczy całe bitwy**, a „Bilans ze znajomymi” porównuje graczy parami. Remis to równy najlepszy wynik. Widzi go cała liga.
 
+## Odznaki
+- **Nagradzają trafność, nie częstość grania.** Nie ma odznak za logowanie, serię dni ani liczbę kuponów, żeby nie zachęcać do stawiania na siłę. Nic nie dają w rankingu.
+- **Liczone przy odczycie** (`liga/badges.py`) z rozliczonych kuponów i bitew, bez tabeli w bazie. Zaliczają się więc też wcześniejsze sukcesy.
+- **„Lepszy wynik niż AI”** porównuje punkty z zakończonego tygodnia (od poniedziałku), gdy obie strony mają wszystko rozliczone, a gracz co najmniej 3 kupony. Tydzień bez kuponu AI się nie liczy.
+- **Inni widzą tylko zdobyte odznaki**, brakujące widzi sam gracz.
+
 ## Reakcje
 - **Pięć gotowych emotek zamiast komentarzy,** więc nie trzeba niczego moderować. Jedna reakcja na gracza; zmiana jej zastępuje poprzednią.
 - **Na własny kupon nie można reagować,** a na bitwę tylko będąc jej uczestnikiem.
