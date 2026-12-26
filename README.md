@@ -99,7 +99,8 @@ W trybie **Prywatnie** są mecze na 7 dni do przodu. Typ AI jest podświetlony n
 
 Tryb **Liga** wymaga konta i liczy się do rankingu. Typy łączy się w kupon i stawia przyciskiem „Postaw”. Kupon kosztuje 1 punkt bez względu na liczbę typów. Nie ma pieniędzy, wpłat ani nagród.
 
-- Konto zakłada się tylko z jednorazowym linkiem, ważnym 7 dni. Tworzy go administrator w „Zaproś znajomego”.
+- Konto zakłada się tylko z jednorazowym linkiem, ważnym 7 dni. Tworzy go każdy gracz w „Ranking” → „Znajomi” → „Zaproś kogoś spoza ligi” (do 5 niewykorzystanych naraz). Nowy gracz od razu jest znajomym zapraszającego.
+- Znajomych z ligi dodaje się w tej samej zakładce albo w profilu gracza; druga strona musi przyjąć zaproszenie. Filtr „Tylko znajomi” działa w tabeli i w kuponach graczy.
 - Kurs zapisuje serwer. Cały kupon można zmienić albo anulować do 10 minut przed jego pierwszym meczem.
 - Kupony rozlicza automat po północy. Trafiony kupon daje kurs minus 1 pkt, przegrany zabiera 1 pkt.
 - Ranking (tydzień albo sezon) ustawia graczy według współczynnika: punkty podzielone przez liczbę kuponów, od 20 rozliczonych. AI jest zawsze na górze, poza numeracją.

@@ -2,7 +2,7 @@
 // Cztery zakładki: Mecze, Moje kupony, Ranking, Model. Dwie pierwsze to ten sam ekran w dwóch trybach:
 // „liga” (punkty, konto) i „prywatnie” (własna stawka, tylko ta przeglądarka).
 const Nav = (() => {
-  const KEY = "football-picks:tryb", MODEL = ["dzis", "historia", "statystyki", "backtest"], LEAGUE = ["ranking", "gracze", "gracz", "konto"];
+  const KEY = "football-picks:tryb", MODEL = ["dzis", "historia", "statystyki", "backtest"], LEAGUE = ["ranking", "gracze", "gracz", "znajomi", "konto"];
   let mode = localStorage.getItem(KEY) ?? (Liga.loggedIn() ? "liga" : "prywatnie");
 
   function setMode(next) {

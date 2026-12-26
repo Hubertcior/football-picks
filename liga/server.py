@@ -25,6 +25,7 @@ except ImportError:  # na Vercel katalog liga/ jest katalogiem głównym
 SITE = os.environ.get("LIGA_SITE", "https://hubertcior.github.io")
 MIN_FOR_ROI = 20
 MAX_LEGS = 20
+MAX_INVITES = 5  # niewykorzystane linki jednego gracza; administrator nie ma limitu
 WARSAW = ZoneInfo("Europe/Warsaw")
 
 app = FastAPI(title="Liga typerów", docs_url=None, redoc_url=None, openapi_url=None)
@@ -145,7 +146,7 @@ class Registration(BaseModel):
 @app.post("/api/register", status_code=201)
 def register(data: Registration, conn: Db) -> dict:
     # blokada wiersza: dwie rejestracje tym samym kodem czekają na siebie
-    invite = conn.execute("select makes_admin from liga.invites where code_hash = %s and used_at is null "
+    invite = conn.execute("select makes_admin, created_by from liga.invites where code_hash = %s and used_at is null "
                           "and expires_at > now() for update", (code_hash(data.code),)).fetchone()
     if not invite:
         raise HTTPException(403, "Zaproszenie jest nieważne albo już wykorzystane.")
@@ -157,6 +158,9 @@ def register(data: Registration, conn: Db) -> dict:
                      (user_id, data.nick, invite["makes_admin"]))
         conn.execute("update liga.invites set used_at = now(), used_by = %s where code_hash = %s",
                      (user_id, code_hash(data.code)))
+        if invite["created_by"]:  # zapraszający i nowy gracz od razu są znajomymi
+            conn.execute("insert into liga.friends (from_id, to_id, accepted_at) values (%s, %s, now())",
+                         (invite["created_by"], user_id))
         conn.commit()
     except psycopg.Error as e:
         delete_auth_user(user_id)
@@ -167,14 +171,18 @@ def register(data: Registration, conn: Db) -> dict:
 
 
 @app.get("/api/me")
-def me(player: Player) -> dict:
-    return {"id": player["id"], "nick": player["nick"], "is_admin": player["is_admin"]}
+def me(player: Player, conn: Db) -> dict:
+    waiting = conn.execute("select count(*) as n from liga.friends where to_id = %s and accepted_at is null", (player["id"],)).fetchone()
+    return {"id": player["id"], "nick": player["nick"], "is_admin": player["is_admin"], "requests": waiting["n"]}
 
 
 @app.post("/api/invites", status_code=201)
 def invite(player: Player, conn: Db) -> dict:
-    if not player["is_admin"]:
-        raise HTTPException(403, "Zapraszać może tylko administrator.")
+    """Jednorazowy link do założenia konta. Może go utworzyć każdy gracz."""
+    active = conn.execute("select count(*) as n from liga.invites where created_by = %s and used_at is null and expires_at > now()",
+                          (player["id"],)).fetchone()
+    if active["n"] >= MAX_INVITES and not player["is_admin"]:
+        raise HTTPException(409, f"Masz już {MAX_INVITES} niewykorzystanych linków. Każdy wygasa po 7 dniach.")
     code = create_invite(conn, player["id"])
     conn.commit()
     return {"code": code}
@@ -310,13 +318,18 @@ def my_coupons(player: Player, conn: Db) -> list[dict]:
 
 
 @app.get("/api/feed")
-def feed(player: Player, conn: Db, when: Literal["today", "tomorrow", "all"] = "today") -> list[dict]:
-    """Kupony wszystkich graczy; dziś i jutro według dnia meczu w Polsce."""
+def feed(player: Player, conn: Db, when: Literal["today", "tomorrow", "all"] = "today", friends: bool = False) -> list[dict]:
+    """Kupony graczy (wszystkich albo tylko znajomych); dziś i jutro według dnia meczu w Polsce."""
+    who, args = "true", ()
+    if friends:
+        who = """exists (select 1 from liga.friends f where f.accepted_at is not null
+                 and ((f.from_id = %s and f.to_id = c.player_id) or (f.to_id = %s and f.from_id = c.player_id)))"""
+        args = (player["id"], player["id"])
     if when == "all":
-        return coupons_where(conn, "true", (), 100)
+        return coupons_where(conn, who, args, 100)
     day = datetime.now(WARSAW).date() + timedelta(days=when == "tomorrow")
-    return coupons_where(conn, """exists (select 1 from liga.picks x join liga.matches y on y.id = x.match_id
-                                  where x.coupon_id = c.id and (y.kickoff at time zone 'Europe/Warsaw')::date = %s)""", (day,))
+    return coupons_where(conn, who + """ and exists (select 1 from liga.picks x join liga.matches y on y.id = x.match_id
+                                  where x.coupon_id = c.id and (y.kickoff at time zone 'Europe/Warsaw')::date = %s)""", (*args, day))
 
 
 @app.get("/api/players/{player_id}")
@@ -326,6 +339,43 @@ def profile(player_id: UUID, player: Player, conn: Db) -> dict:
     if not row:
         raise HTTPException(404, "Nie ma takiego gracza.")
     return row | {"me": player_id == player["id"]}
+
+
+@app.get("/api/friends")
+def friends(player: Player, conn: Db) -> dict:
+    """Znajomi oraz zaproszenia czekające na odpowiedź: od innych (incoming) i moje (outgoing)."""
+    rows = conn.execute(
+        """select u.id, u.nick, f.accepted_at is not null as accepted, f.to_id = %(me)s as incoming
+           from liga.friends f join liga.players u on u.id = case when f.from_id = %(me)s then f.to_id else f.from_id end
+           where %(me)s in (f.from_id, f.to_id) order by lower(u.nick)""", {"me": player["id"]}).fetchall()
+    pick = lambda test: [{"id": r["id"], "nick": r["nick"]} for r in rows if test(r)]
+    return {"friends": pick(lambda r: r["accepted"]), "incoming": pick(lambda r: not r["accepted"] and r["incoming"]),
+            "outgoing": pick(lambda r: not r["accepted"] and not r["incoming"])}
+
+
+@app.post("/api/friends/{player_id}")
+def befriend(player_id: UUID, player: Player, conn: Db) -> dict:
+    """Wysyła zaproszenie. Gdy druga strona zaprosiła wcześniej, przyjmuje je."""
+    if player_id == player["id"]:
+        raise HTTPException(422, "Nie możesz dodać siebie.")
+    if not conn.execute("select 1 from liga.players where id = %s and not is_model", (player_id,)).fetchone():
+        raise HTTPException(404, "Nie ma takiego gracza.")
+    # jedno polecenie, więc dwa zaproszenia wysłane naraz też kończą się znajomością
+    row = conn.execute(
+        """insert into liga.friends as f (from_id, to_id) values (%s, %s)
+           on conflict (least(from_id, to_id), greatest(from_id, to_id)) do update
+             set accepted_at = case when f.from_id = excluded.to_id then coalesce(f.accepted_at, now()) else f.accepted_at end
+           returning accepted_at is not null as accepted""", (player["id"], player_id)).fetchone()
+    conn.commit()
+    return row
+
+
+@app.delete("/api/friends/{player_id}", status_code=204)
+def unfriend(player_id: UUID, player: Player, conn: Db) -> None:
+    """Usuwa znajomego, odrzuca jego zaproszenie albo cofa własne."""
+    conn.execute("delete from liga.friends where (from_id = %(a)s and to_id = %(b)s) or (from_id = %(b)s and to_id = %(a)s)",
+                 {"a": player["id"], "b": player_id})
+    conn.commit()
 
 
 def period_start(period: str, now: datetime) -> datetime:

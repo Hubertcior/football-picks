@@ -144,7 +144,7 @@ def test_dostep_wymaga_waznego_tokenu_i_konta_w_lidze(api, conn):
     bad = ["", "Bearer", "Bearer abc", "Bearer " + token(uid, OTHER), "Bearer " + token(uid, exp=time.time() - 5),
            "Bearer " + token(uid, aud="anon"), "Bearer " + token(uid, iss="https://zly.invalid"),
            "Bearer " + jwt.encode({"sub": str(uid), "aud": "authenticated", "exp": time.time() + 99}, None, algorithm="none")]
-    for path in ("me", "matches", "coupons", "ranking", "feed", f"players/{uuid.uuid4()}"):
+    for path in ("me", "matches", "coupons", "ranking", "feed", "friends", f"players/{uuid.uuid4()}"):
         for value in bad:
             assert api.get(f"/api/{path}", headers={"Authorization": value}).status_code == 401, (path, value[:20])
         assert api.get(f"/api/{path}").status_code == 401
@@ -152,13 +152,66 @@ def test_dostep_wymaga_waznego_tokenu_i_konta_w_lidze(api, conn):
     assert api.get("/api/me", headers={"Authorization": "Bearer " + token(sync.MODEL)}).status_code == 403
 
 
-def test_zaprasza_tylko_admin(api, conn):
-    h, _ = player(conn)
-    a, _ = player(conn, "Szef", admin=True)
-    assert api.post("/api/invites", headers=h).status_code == 403
-    code = api.post("/api/invites", headers=a).json()["code"]
+def pair(api, h):
+    r = api.get("/api/friends", headers=h).json()
+    return {k: [x["nick"] for x in v] for k, v in r.items()}
+
+
+def test_kazdy_zaprasza_i_od_razu_ma_znajomego(api, conn):
+    h, uid = player(conn)
+    code = api.post("/api/invites", headers=h).json()["code"]
     assert api.post("/api/register", json=reg(code)).status_code == 201
     assert conn.execute("select is_admin from liga.players where nick = 'Ola'").fetchone()[0] is False
+    assert pair(api, h) == {"friends": ["Ola"], "incoming": [], "outgoing": []}
+    assert api.post("/api/register", json=reg(invite(conn), "Ela")).status_code == 201  # link bez autora: bez znajomości
+    assert pair(api, h)["friends"] == ["Ola"]
+
+
+def test_limit_zaproszen(api, conn):
+    h, uid = player(conn)
+    a, _ = player(conn, "Szef", admin=True)
+    codes = [api.post("/api/invites", headers=h) for _ in range(server.MAX_INVITES)]
+    assert {r.status_code for r in codes} == {201}
+    assert api.post("/api/invites", headers=h).status_code == 409
+    conn.execute("update liga.invites set expires_at = now() where code_hash = %s", (server.code_hash(codes[0].json()["code"]),))
+    assert api.post("/api/invites", headers=h).status_code == 201  # wygasły zwalnia miejsce
+    assert {api.post("/api/invites", headers=a).status_code for _ in range(server.MAX_INVITES + 1)} == {201}
+
+
+def test_znajomi_zaproszenie_przyjecie_i_usuniecie(api, conn):
+    (a, ala), (b, bea), (c, _) = player(conn), player(conn, "Bea"), player(conn, "Cela")
+    add = lambda h, uid: api.post(f"/api/friends/{uid}", headers=h)
+    drop = lambda h, uid: api.delete(f"/api/friends/{uid}", headers=h).status_code
+    assert add(a, bea).json() == {"accepted": False} == add(a, bea).json()  # ponowienie nie przyjmuje za kogoś
+    assert pair(api, a) == {"friends": [], "incoming": [], "outgoing": ["Bea"]}
+    assert pair(api, b) == {"friends": [], "incoming": ["Ala"], "outgoing": []}
+    assert api.get("/api/me", headers=b).json()["requests"] == 1 and api.get("/api/me", headers=a).json()["requests"] == 0
+    assert pair(api, c) == {"friends": [], "incoming": [], "outgoing": []}
+    assert add(b, ala).json() == {"accepted": True} == add(a, bea).json()
+    assert pair(api, a)["friends"] == ["Bea"] and pair(api, b)["friends"] == ["Ala"]
+    assert api.get("/api/me", headers=b).json()["requests"] == 0
+    assert drop(c, ala) == 204 and pair(api, a)["friends"] == ["Bea"]  # obcy nic nie zepsuje
+    assert drop(b, ala) == 204 and pair(api, a) == {"friends": [], "incoming": [], "outgoing": []}
+    add(a, bea)
+    assert drop(b, ala) == 204 and pair(api, a)["outgoing"] == []  # odrzucenie
+    assert add(a, ala).status_code == 422 and add(a, sync.MODEL).status_code == 404 and add(a, uuid.uuid4()).status_code == 404
+    add(a, bea)
+    conn.execute("delete from liga.players where id = %s", (bea,))
+    assert pair(api, a)["outgoing"] == []
+
+
+def test_kupony_tylko_znajomych(api, conn):
+    (a, ala), (b, bea), (c, cela) = player(conn), player(conn, "Bea"), player(conn, "Cela")
+    match(conn, hours=.01)
+    for h in (a, b, c):
+        assert put(api, h).status_code == 201
+    nicks = lambda h, q: sorted(x["nick"] for x in api.get("/api/feed?" + q, headers=h).json())
+    api.post(f"/api/friends/{bea}", headers=a)
+    assert nicks(a, "when=all&friends=true") == []  # samo zaproszenie nie wystarczy
+    api.post(f"/api/friends/{ala}", headers=b)
+    for q in ("when=all", "when=today"):
+        assert nicks(a, q + "&friends=true") == ["Bea"] and nicks(b, q + "&friends=true") == ["Ala"] and nicks(c, q + "&friends=true") == []
+        assert nicks(a, q) == ["Ala", "Bea", "Cela"]
 
 
 # --- kupony ---

@@ -5,6 +5,7 @@ const Liga = (() => {
   let session = null, me = null, mode = "login", message = "", busy = false, inviteCode = "", resetCode = "", resetLink = null, inviteLink = "", inviteOpen = false;
   let ranking = null, period = "season";
   let page = "ranking", playerId = null, profile = null, feed = null, when = "today"; // co widać w zakładce „Ranking”
+  let friends = null, onlyFriends = false, search = "", sure = null; // znajomi: listy z serwera, filtr, szukanie i pytanie „na pewno?”
   let place = "view-liga"; // gdzie pokazać logowanie: przy meczach albo w rankingu
   const pts = (x) => (x > 0 ? "+" : "") + num(x, 2) + " pkt";
 
@@ -24,7 +25,17 @@ const Liga = (() => {
     if (me) return;
     me = await api("GET", "me");
     if (session.nick !== me.nick) save({ ...session, nick: me.nick });
+    badge();
   }
+
+  // Liczba zaproszeń do znajomych czekających na odpowiedź.
+  const waiting = () => (friends ? friends.incoming.length : me?.requests ?? 0);
+  function badge() {
+    const a = document.querySelector('nav a[href="#ranking"]'), n = session ? waiting() : 0;
+    a.querySelector(".badge")?.remove();
+    if (n) a.append(count(n));
+  }
+  const count = (n) => el("span", { class: "badge" }, String(n), el("span", { class: "hidden" }, n === 1 ? " nowe zaproszenie do znajomych" : " zaproszenia do znajomych"));
 
   async function auth(grant, body) {
     let r;
@@ -56,7 +67,7 @@ const Liga = (() => {
   // Sesja wygasła albo konto nie należy do ligi: wracamy do logowania.
   function signedOut(e) {
     if (session && e.status !== 401 && !(e.status === 403 && !me)) return false;
-    save(null); me = ranking = feed = profile = null; message = e.message; ui.reset(); forms();
+    save(null); forget(); message = e.message; ui.reset(); forms();
     return true;
   }
 
@@ -124,7 +135,7 @@ const Liga = (() => {
       forms();
       for (const n of ["nick", "email"]) if (v[n] && $("liga-" + n)) $("liga-" + n).value = v[n]; // nie każ wpisywać od nowa
     };
-    $(place).replaceChildren(form, el("p", { class: "muted" }, "Liga znajomych: typujesz za punkty, bez pieniędzy i nagród. Konto założysz tylko z zaproszeniem. Twój nick i kupony widzą inni gracze."));
+    $(place).replaceChildren(form, el("p", { class: "muted" }, "Liga znajomych: typujesz za punkty, bez pieniędzy i nagród. Konto założysz tylko z zaproszeniem, a osoba, która je wysłała, od razu będzie Twoim znajomym. Twój nick i kupony widzą inni gracze."));
   }
 
   // Nowe hasło z jednorazowego linku od administratora: #haslo/KOD
@@ -170,31 +181,73 @@ const Liga = (() => {
   const switcher = (items, value, set, prefix) => el("div", { class: "filters" }, items.map(([k, n]) => button(n, () => set(k), { "aria-pressed": String(k === value), "data-key": prefix + k })));
   const nick = (r) => r.nick + (r.is_model ? " (AI)" : r.me ? " (Ty)" : "");
 
+  const isFriend = (id) => friends.friends.some((f) => f.id === id);
+  const scope = () => button("Tylko znajomi", () => run(async () => { onlyFriends = !onlyFriends; if (page === "gracze") feed = await getFeed(when); }, "scope"), { "aria-pressed": String(onlyFriends), "data-key": "scope" });
+  const getFeed = (k) => api("GET", `feed?when=${k}&friends=${onlyFriends}`);
+  const noFriends = () => empty("Nie masz jeszcze znajomych", "Dodaj graczy z ligi albo wyślij komuś link.", el("a", { class: "pill", href: "#znajomi" }, "Dodaj znajomych"));
+
+  // Zmiana znajomości i świeże listy z serwera. id zostaje w data-key, żeby fokus nie uciekł.
+  const relation = (method, id, focus) => run(async () => { sure = null; await api(method, "friends/" + id); friends = await api("GET", "friends"); }, focus);
+  const removeButton = (id, text, ask) => button(sure === id ? "Na pewno usunąć?" : text, () => {
+    if (ask && sure !== id) { sure = id; renderRanking("del-" + id); } else relation("DELETE", id, "add-" + id);
+  }, { "data-key": "del-" + id });
+  // Przyciski zależne od tego, co łączy mnie z graczem.
+  function friendButtons(id) {
+    if (isFriend(id)) return [removeButton(id, "Usuń ze znajomych", true)];
+    if (friends.incoming.some((f) => f.id === id)) return [button("Przyjmij", () => relation("POST", id, "del-" + id), { class: "primary", "data-key": "add-" + id }), removeButton(id, "Odrzuć")];
+    if (friends.outgoing.some((f) => f.id === id)) return [removeButton(id, "Cofnij zaproszenie")];
+    return [button("Dodaj", () => relation("POST", id, "del-" + id), { "data-key": "add-" + id, "aria-label": "Dodaj do znajomych" })];
+  }
+  const personRow = (p, note) => el("li", { class: "person" }, el("a", { href: "#gracz/" + p.id }, Kits.player(p.nick, [...p.nick][0].toUpperCase()), el("span", { class: "rank-name" }, el("strong", {}, p.nick), note ? el("small", {}, note) : null)), el("div", { class: "person-do" }, friendButtons(p.id)));
+  function friendsView() {
+    const list = (title, people, note) => (people.length ? [el("h2", {}, title), el("ul", { class: "ranks" }, people.map((p) => personRow(p, note)))] : []);
+    const known = new Set([me.id, ...friends.friends, ...friends.incoming, ...friends.outgoing].map((x) => x.id ?? x)), others = ranking.players.filter((p) => !p.is_model && !known.has(p.id)).sort((a, b) => a.nick.localeCompare(b.nick, "pl"));
+    const found = el("ul", { class: "ranks" }), none = el("p", { class: "muted" }), LIMIT = 8;
+    const filter = () => { // szukanie podmienia tylko listę, żeby nie przerywać pisania
+      const hits = others.filter((p) => p.nick.toLowerCase().includes(search.trim().toLowerCase()));
+      found.replaceChildren(...hits.slice(0, LIMIT).map((p) => personRow(p))); found.hidden = !hits.length;
+      none.textContent = !others.length ? "Wszyscy gracze ligi są już na Twojej liście. Kogoś spoza ligi zaproś linkiem." : !hits.length ? "Nie ma gracza o takim nicku. Zaproś go linkiem poniżej." : hits.length > LIMIT ? `Pokazano ${LIMIT} z ${hits.length}. Wpisz nick, żeby zawęzić listę.` : "";
+    };
+    const input = el("input", { id: "szukaj", type: "search", autocomplete: "off", placeholder: "np. Kacper", maxlength: 20, "data-key": "szukaj" });
+    input.value = search; input.oninput = () => { search = input.value; filter(); };
+    filter();
+    return [...list("Zaproszenia do Ciebie", friends.incoming, "chce Cię dodać do znajomych"),
+      ...(friends.friends.length ? list(`Twoi znajomi (${friends.friends.length})`, friends.friends) : [el("h2", {}, "Twoi znajomi"), empty("Nikogo tu jeszcze nie ma", "Dodaj gracza z listy poniżej. Gdy przyjmie zaproszenie, zobaczysz wspólny ranking.")]),
+      ...list("Wysłane zaproszenia", friends.outgoing, "czeka na odpowiedź"),
+      el("h2", {}, "Dodaj gracza z ligi"), others.length ? el("div", { class: "search" }, el("label", { for: "szukaj" }, "Nick gracza"), input) : null, found, none,
+      inviteBox()].filter(Boolean);
+  }
+
   // Kupony wszystkich graczy: na dziś, na jutro albo ostatnie 100.
   function feedView() {
     return [
-      switcher([["today", "Dziś"], ["tomorrow", "Jutro"], ["all", "Wszystkie"]], when, (k) => run(async () => { feed = await api("GET", "feed?when=" + k); when = k; }, "w-" + k), "w-"),
+      withScope(switcher([["today", "Dziś"], ["tomorrow", "Jutro"], ["all", "Wszystkie"]], when, (k) => run(async () => { feed = await getFeed(k); when = k; }, "w-" + k), "w-")),
       feed.length ? el("div", { class: "cards" }, feed.map((c) => playerCoupon(c, true)))
-        : empty("Nikt jeszcze nic nie postawił", when === "all" ? "Kupony graczy pojawią się tutaj." : "Sprawdź „Wszystkie” albo postaw pierwszy kupon.")];
+        : onlyFriends && !friends.friends.length ? noFriends() : empty(onlyFriends ? "Znajomi jeszcze nic nie postawili" : "Nikt jeszcze nic nie postawił", when === "all" ? "Kupony graczy pojawią się tutaj." : "Sprawdź „Wszystkie” albo postaw pierwszy kupon.")];
   }
   function playerCoupon(c, withNick) {
     const mine = c.nick === me.nick, odds = `kurs ${num(Coupon.totalOdds(c.legs))}`;
     return couponCard(c, { copy: !mine, note: Profile.couponNote(c),
       title: withNick ? [el("a", { href: "#gracz/" + c.player_id }, nick({ ...c, me: mine })), el("span", { class: "muted" }, ", " + odds)] : odds });
   }
-  const profileView = () => [el("p", {}, el("a", { href: "#gracze" }, "Wróć do kuponów graczy")), ...Profile.view(profile), resetBox()].filter(Boolean);
+  const withScope = (filters) => { filters.append(scope()); return filters; };
+  function profileView() {
+    const other = !profile.me && !profile.is_model, asked = friends.incoming.some((f) => f.id === profile.id);
+    return [el("p", {}, el("a", { href: "#gracze" }, "Wróć do kuponów graczy")),
+      ...Profile.view(profile, { under: other ? el("div", { class: "filters befriend" }, asked ? el("span", {}, "Chce Cię dodać do znajomych.") : isFriend(profile.id) ? el("span", {}, "Jesteście znajomymi.") : null, friendButtons(profile.id)) : null }), resetBox()].filter(Boolean);
+  }
 
   // Wynik gracza: współczynnik od 20 kuponów, wcześniej punkty.
   const score = (r) => (r.roi_ranked ? pct(r.roi, true) : pts(r.profit));
   function myCard(rows) {
     const s = Coupon.standing(rows), min = ranking.min_for_roi;
     if (!s) return el("div", { class: "mycard" }, Kits.player(me.nick, "?"), el("div", {}, el("strong", {}, "Jeszcze bez miejsca"), el("p", {}, "Dostaniesz numer po pierwszym rozliczonym kuponie z tego okresu.")), el("a", { class: "pill", href: "#mecze" }, "Wybierz mecz"));
-    const next = s.ahead ? `Przed Tobą: ${s.ahead.nick} (${score(s.ahead)}).` : "Prowadzisz w lidze.";
+    const next = s.ahead ? `Przed Tobą: ${s.ahead.nick} (${score(s.ahead)}).` : onlyFriends ? "Prowadzisz wśród znajomych." : "Prowadzisz w lidze.";
     return el("a", { class: "mycard", href: "#gracz/" + me.id }, Kits.player(me.nick, String(s.place)),
-      el("div", {}, el("strong", {}, `${s.place}. miejsce z ${s.of}`), el("p", {}, next + (s.me.roi_ranked ? "" : ` Masz ${s.me.settled} z ${min} kuponów potrzebnych do współczynnika.`))), el("b", { class: "big" }, score(s.me)));
+      el("div", {}, el("strong", {}, `${s.place}. miejsce z ${s.of}${onlyFriends ? " wśród znajomych" : ""}`), el("p", {}, next + (s.me.roi_ranked ? "" : ` Masz ${s.me.settled} z ${min} kuponów potrzebnych do współczynnika.`))), el("b", { class: "big" }, score(s.me)));
   }
   function rankingView() {
-    const min = ranking.min_for_roi, rows = Coupon.rank(ranking.players), ai = rows.filter((r) => r.is_model), people = rows.filter((r) => !r.is_model).map((r, i) => ({ ...r, place: i + 1 }));
+    const min = ranking.min_for_roi, rows = Coupon.rank(ranking.players.filter((r) => !onlyFriends || r.me || r.is_model || isFriend(r.id))), ai = rows.filter((r) => r.is_model), people = rows.filter((r) => !r.is_model).map((r, i) => ({ ...r, place: i + 1 }));
     const podium = people.length >= 3 && people[2].settled ? people.slice(0, 3) : [];
     const hits = (r) => (r.settled ? `trafione ${Math.round(r.hit * r.settled)} z ${r.settled}` : "bez rozliczonych kuponów");
     const row = (r) => el("li", {}, el("a", { class: r.me ? "rank me" : "rank", href: "#gracz/" + r.id }, Kits.player(r.nick, r.is_model ? "AI" : r.settled ? String(r.place) : "–", r.is_model),
@@ -202,7 +255,8 @@ const Liga = (() => {
       el("span", { class: "rank-score" }, el("b", {}, r.settled ? score(r) : "–"), el("small", {}, r.roi_ranked ? pts(r.profit) : `${r.settled} z ${min} kuponów`))));
     return [
       myCard(rows),
-      switcher([["week", "Ten tydzień"], ["season", "Sezon"]], period, (k) => run(async () => { const r = await api("GET", "ranking?period=" + k); ranking = r; period = k; }, "p-" + k), "p-"),
+      withScope(switcher([["week", "Ten tydzień"], ["season", "Sezon"]], period, (k) => run(async () => { const r = await api("GET", "ranking?period=" + k); ranking = r; period = k; }, "p-" + k), "p-")),
+      onlyFriends && !friends.friends.length ? noFriends() : null,
       podium.length ? el("ol", { class: "podium" }, podium.map((r) => el("li", { class: "p" + r.place }, el("a", { href: "#gracz/" + r.id }, Kits.player(r.nick, String(r.place)), el("strong", {}, nick(r)), el("span", { class: "step" }, el("b", {}, score(r)), el("small", {}, hits(r))))))) : null,
       el("ol", { class: "ranks" }, [...ai, ...people.slice(podium.length)].map(row)),
       el("details", { class: "card" }, el("summary", {}, "Jak liczymy ranking"),
@@ -212,24 +266,23 @@ const Liga = (() => {
   }
 
   function inviteBox() {
-    if (!me.is_admin) return null;
-    const box = el("details", inviteOpen ? { open: "" } : {}, el("summary", {}, "Zaproś znajomego"),
+    const box = el("details", inviteOpen ? { open: "" } : {}, el("summary", {}, "Zaproś kogoś spoza ligi"),
       button("Utwórz link", () => run(async () => { inviteLink = location.origin + location.pathname + "#liga/" + (await api("POST", "invites")).code; }, "copy"), { "data-key": "invite" }));
     box.ontoggle = () => { if (box.isConnected) inviteOpen = box.open; }; // odświeżenie rankingu nie zamyka okienka
     if (inviteLink) {
-      box.append(...linkBox(inviteLink, "Link z zaproszeniem", "Link działa raz i przez 7 dni. Wyślij go tylko tej osobie."));
+      box.append(...linkBox(inviteLink, "Link z zaproszeniem", "Link działa raz i przez 7 dni. Kto założy z niego konto, od razu będzie Twoim znajomym. Każdą osobę zaproś osobnym linkiem."));
     }
     return box;
   }
 
   function renderRanking(focus) {
     if (!session) return;
+    badge();
     $("view-ranking").replaceChildren(...[
-      page !== "gracz" && el("div", { class: "switch" }, [["ranking", "Tabela"], ["gracze", "Kupony graczy"]].map(([k, n]) => el("a", { href: "#" + k, "aria-current": k === page ? "page" : null }, n))),
+      page !== "gracz" && el("div", { class: "switch" }, [["ranking", "Tabela"], ["gracze", "Kupony graczy"], ["znajomi", "Znajomi"]].map(([k, n]) => el("a", { href: "#" + k, "aria-current": k === page ? "page" : null }, n, k === "znajomi" && waiting() ? count(waiting()) : null))),
       message && notice(message),
-      ...(me && { ranking, gracze: feed, gracz: profile }[page] ? { ranking: rankingView, gracze: feedView, gracz: profileView }[page]() : message ? [button("Spróbuj ponownie", () => showRanking(page, playerId))] : [empty("Wczytuję…", "Pierwsze połączenie może potrwać kilka sekund.")]),
-      me && page === "ranking" && inviteBox(),
-      me && page !== "gracze" && el("div", { class: "account" }, el("span", {}, `Grasz jako ${me.nick}`), button("Wyloguj", logout))].filter(Boolean));
+      ...(me && friends && { ranking, gracze: feed, gracz: profile, znajomi: ranking }[page] ? { ranking: rankingView, gracze: feedView, gracz: profileView, znajomi: friendsView }[page]() : message ? [button("Spróbuj ponownie", () => showRanking(page, playerId))] : [empty("Wczytuję…", "Pierwsze połączenie może potrwać kilka sekund.")]),
+      me && !["gracze", "znajomi"].includes(page) && el("div", { class: "account" }, el("span", {}, `Grasz jako ${me.nick}`), button("Wyloguj", logout))].filter(Boolean));
     if (focus) [...$("view-ranking").querySelectorAll("[data-key]")].find((n) => n.dataset.key === focus)?.focus({ preventScroll: true });
   }
   let queued = null;
@@ -248,9 +301,11 @@ const Liga = (() => {
     if (queued) { const [f, x] = queued; queued = null; if (!out) await run(f, x); }
   }
 
+  // Nic po poprzednim koncie nie może zostać na ekranie następnego.
+  function forget() { me = ranking = feed = profile = friends = resetLink = sure = null; inviteLink = search = ""; onlyFriends = false; badge(); }
   function logout() {
     fetch(`${LIGA.supabase}/auth/v1/logout?scope=local`, { method: "POST", headers: { apikey: LIGA.key, Authorization: "Bearer " + session.access } }).catch(() => {});
-    save(null); me = null; inviteLink = ""; resetLink = null; message = ""; ranking = feed = profile = null; ui.reset(); forms();
+    save(null); forget(); message = ""; ui.reset(); forms();
   }
 
   // Serwer pytamy dopiero po wejściu w ligę.
@@ -266,20 +321,21 @@ const Liga = (() => {
       return;
     }
     if (name !== page || id !== playerId) profile = null;
-    page = name; playerId = id;
+    page = name; playerId = id; sure = null;
     if (!session) { forms(); return; }
     renderRanking();
     run(async () => {
       await loadMe();
+      friends = await api("GET", "friends");
       if (page === "gracz") { const p = await api("GET", "players/" + encodeURIComponent(playerId)); if (p.id === playerId) profile = p; }
-      else if (page === "gracze") feed = await api("GET", "feed?when=" + when);
+      else if (page === "gracze") feed = await getFeed(when);
       else ranking = await api("GET", "ranking?period=" + period);
     });
   }
   function invite(code) { if (!session) { inviteCode = code; mode = "join"; } }
 
   try { session = JSON.parse(localStorage.getItem(KEY)); } catch (e) { console.error(e); }
-  addEventListener("storage", (e) => { if (e.key === KEY) { session = JSON.parse(e.newValue); me = ranking = feed = profile = null; ui.reset(); account(); Nav.route(); } });
+  addEventListener("storage", (e) => { if (e.key === KEY) { session = JSON.parse(e.newValue); forget(); ui.reset(); account(); Nav.route(); } });
   account();
   return { show, showRanking, fill: (legs) => ui.fill(legs), draft: () => ui.draft(), invite, reset, loggedIn: () => Boolean(session) };
 })();

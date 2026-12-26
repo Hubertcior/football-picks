@@ -92,6 +92,11 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Wszyscy gracze widzą nawzajem swoje kupony od razu po postawieniu**, także przed meczem. Formularz rejestracji o tym informuje. E-maile nie są nikomu pokazywane.
 - **Kody zaproszeń są w bazie tylko jako skrót SHA-256**, a tabele są zamknięte dla przeglądarki.
 
+## Znajomi
+- **Znajomi to filtr, a nie prywatność.** Wspólny ranking i kupony wszystkich widać jak dotąd; „Tylko znajomi” zawęża tabelę i listę kuponów.
+- **Znajomość wymaga przyjęcia.** Jedna para to jeden wiersz w bazie, więc dwa zaproszenia wysłane naraz też kończą się znajomością. Odrzucenie i usunięcie kasują wiersz, bez powiadamiania drugiej strony.
+- **Do ligi zaprasza każdy gracz, nie tylko administrator.** Limit 5 niewykorzystanych linków chroni przed hurtowym zakładaniem kont. Rejestracja bez zaproszenia nadal jest zamknięta.
+
 ## Menu
 - **Cztery zakładki zamiast sześciu.** Liga i kupony prywatne miały ten sam ekran, więc łączy je przełącznik trybu, zapamiętywany w przeglądarce. Bez konta domyślny jest tryb prywatny.
 - **Ikona i pełny ekran działają przez sam manifest, bez trybu offline.** Pamięć offline mogłaby pokazywać stare kursy i starą wersję strony. Po 30 minutach w tle aplikacja wczytuje się od nowa, o ile nikt nie układa kuponu.

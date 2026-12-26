@@ -59,7 +59,7 @@ const Profile = (() => {
   }
 
   const couponNote = (c) => (c.profit === null ? `Możliwy zysk: ${pts(Coupon.totalOdds(c.legs) - 1)}` : `Wynik: ${pts(c.profit)}`);
-  function view(p, { top = [], skip = () => false } = {}) {
+  function view(p, { top = [], skip = () => false, under = null } = {}) {
     const s = Coupon.profile(p.coupons), copy = !p.me;
     const card = (c) => couponCard(c, { copy, title: `kurs ${num(Coupon.totalOdds(c.legs))}`, note: couponNote(c) });
     const open = p.coupons.filter((c) => c.status === "open" && !skip(c)), done = p.coupons.filter((c) => c.status !== "open");
@@ -69,6 +69,7 @@ const Profile = (() => {
       el("div", { class: "who" }, Kits.player(p.nick, p.is_model ? "AI" : [...p.nick][0].toUpperCase(), p.is_model),
         el("div", {}, el("h2", {}, p.nick + (p.is_model ? " (AI)" : p.me ? " (Ty)" : "")),
           el("p", { class: "muted" }, p.is_model ? "Codziennie rano stawia jeden kupon o kursie około 2,0" : `W lidze od ${day(localDay(p.joined))}`))),
+      under,
       s.form.length ? el("div", { class: "form", role: "img", "aria-label": `Ostatnie kupony, od najstarszego: ${s.form.map((w) => (w ? "trafiony" : "przegrany")).join(", ")}` },
         el("span", { class: "muted" }, "Forma"), s.form.map((w) => el("i", { class: w ? "won" : "lost" }, w ? "✓" : "✕"))) : null,
       el("div", { class: "tiles" }, tile("Zysk", pts(s.profit), "od początku"), tile("Skuteczność", pct(s.settled ? s.won / s.settled : null), `${s.won} z ${s.settled} rozliczonych`),
