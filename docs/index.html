@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Wirtualne typy piłkarskie i uczciwy backtest modelu">
+<title>Typy piłkarskie – kupony wirtualne</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="title"><h1>Typy piłkarskie</h1><span class="badge">kupony wirtualne</span></div>
+  <p id="meta" class="muted">Wczytuję dane…</p>
+</header>
+<nav aria-label="Widoki">
+  <a href="#dzis">Dziś</a><a href="#historia">Historia</a><a href="#statystyki">Statystyki</a><a href="#backtest">Backtest</a>
+</nav>
+<main>
+  <div id="warnings"></div>
+  <section id="view-dzis" aria-label="Dzisiejsze kupony"></section>
+  <section id="view-historia" aria-label="Historia" hidden></section>
+  <section id="view-statystyki" aria-label="Statystyki" hidden></section>
+  <section id="view-backtest" aria-label="Backtest" hidden></section>
+</main>
+<footer class="muted">Projekt edukacyjny. Nikt tu nie stawia prawdziwych pieniędzy, a typy nie są poradą. Hazard uzależnia.</footer>
+<script src="app.js"></script>
+</body>
+</html>
