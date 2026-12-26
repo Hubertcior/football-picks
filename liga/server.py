@@ -285,14 +285,6 @@ def period_start(period: str, now: datetime) -> datetime:
     return datetime.combine(first, time(), WARSAW)
 
 
-def rank_key(r: dict) -> tuple:
-    """AI zawsze pierwsze. Gracze według punktów na kupon, więc sama liczba kuponów nic nie daje.
-
-    Przy mniej niż 20 kuponach współczynnik to loteria: tacy gracze są niżej, według punktów.
-    """
-    return (not r["is_model"], not r["roi_ranked"], r["settled"] == 0, -(r["roi"] if r["roi_ranked"] else r["profit"]))
-
-
 @app.get("/api/ranking")
 def ranking(player: Player, conn: Db, period: Literal["week", "season"] = "season") -> dict:
     """Kupon to 1 punkt. O okresie decyduje jego ostatni mecz. Zwroty i kupony w grze się nie liczą."""
@@ -305,11 +297,10 @@ def ranking(player: Player, conn: Db, period: Literal["week", "season"] = "seaso
            left join (select c.* from liga.coupons c where c.status in ('won', 'lost') and %s <=
                         (select max(m.kickoff) from liga.picks x join liga.matches m on m.id = x.match_id where x.coupon_id = c.id)
                      ) p on p.player_id = u.id
-           group by u.id order by lower(u.nick)""", (since,)).fetchall()
+           group by u.id order by profit desc, settled desc, lower(u.nick)""", (since,)).fetchall()
     for r in rows:
         r["me"] = r["id"] == player["id"]
         r["roi_ranked"] = r["settled"] >= MIN_FOR_ROI
-    rows.sort(key=rank_key)
     return {"since": since.date().isoformat(), "min_for_roi": MIN_FOR_ROI, "players": rows}
 
 

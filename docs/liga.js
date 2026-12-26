@@ -126,7 +126,7 @@ const Liga = (() => {
     let place = 0;
     return [
       switcher([["week", "Ten tydzień"], ["season", "Sezon"]], period, (k) => run(async () => { const r = await api("GET", "ranking?period=" + k); ranking = r; period = k; }, "p-" + k), "p-"),
-      table(["Gracz", "Współcz.", "Punkty", "Trafione"], ranking.players.map((r) => ({ main: r.me, cells: [
+      table(["Gracz", "Współcz.", "Punkty", "Trafione"], Coupon.rank(ranking.players).map((r) => ({ main: r.me, cells: [
         el("a", { href: "#gracz/" + r.id }, `${r.is_model ? "★" : ++place + "."} ${nick(r)}`),
         r.roi_ranked ? pct(r.roi, true) : `${r.settled}/${min}`, (r.profit > 0 ? "+" : "") + num(r.profit), r.settled ? `${Math.round(r.hit * r.settled)} z ${r.settled}` : "–"] }))),
       el("p", {}, "Trafiony kupon z kursem 2,50 daje +1,50 pkt, a każdy przegrany −1 pkt."),

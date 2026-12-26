@@ -89,6 +89,13 @@ const Coupon = (() => {
     };
   }
 
-  return { profile, LOCK, locksAt, editable, toggle, totalOdds, chance, winnings, parseStake, settle, stats };
+  // Ranking: AI zawsze pierwsze, potem gracze według punktów na kupon, więc sama liczba kuponów nic nie daje.
+  // Przy mniej niż 20 kuponach współczynnik to loteria: tacy gracze są niżej, według punktów; bez kuponów na końcu.
+  const rank = (players) => {
+    const key = (r) => [r.is_model ? 0 : 1, r.roi_ranked ? 0 : 1, r.settled ? 0 : 1, -(r.roi_ranked ? r.roi : r.profit)];
+    return [...players].sort((a, b) => { const x = key(a), y = key(b), i = x.findIndex((v, k) => v !== y[k]); return i < 0 ? a.nick.localeCompare(b.nick, "pl") : x[i] - y[i]; });
+  };
+
+  return { rank, profile, LOCK, locksAt, editable, toggle, totalOdds, chance, winnings, parseStake, settle, stats };
 })();
 if (typeof module !== "undefined") module.exports = Coupon;

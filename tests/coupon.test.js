@@ -85,3 +85,9 @@ test("profil: dni, kursy, seria i rodzaje typów", () => {
   const none = C.profile([]);
   assert.deepEqual([none.settled, none.roi, none.best, none.streak, none.days.length], [0, null, null, 0, 0]);
 });
+
+test("ranking: AI pierwsze, potem punkty na kupon, a masowe stawianie nie pomaga", () => {
+  const r = (nick, settled, profit, is_model = false) => ({ nick, settled, profit, is_model, roi: settled ? profit / settled : null, roi_ranked: settled >= 20 });
+  const rows = [r("nowy", 0, 0), r("masowy", 30000, 300), r("szczęściarz", 1, 9), r("dobry", 20, 4), r("pechowiec", 3, -3), r("AI", 50, -20, true), r("słaby", 40, -8)];
+  assert.deepEqual(C.rank(rows).map((x) => x.nick), ["AI", "dobry", "masowy", "słaby", "szczęściarz", "pechowiec", "nowy"]);
+});
