@@ -1,10 +1,10 @@
 "use strict";
-// Zakładka „Liga”: konta, kupony za 1 punkt i ranking. Zasad pilnuje serwer, tu jest tylko wygląd.
+// Tryb „Liga” i zakładka „Ranking”: konta, kupony za 1 punkt i ranking. Zasad pilnuje serwer, tu jest tylko wygląd.
 const Liga = (() => {
   const KEY = "football-picks:sesja:v1";
   let session = null, me = null, mode = "login", message = "", busy = false, inviteCode = "", inviteLink = "";
   let ranking = null, period = "season", sort = "profit";
-  const root = () => $("view-liga");
+  let place = "view-liga"; // gdzie pokazać logowanie: przy meczach albo w rankingu
   const pts = (x) => (x > 0 ? "+" : "") + num(x, 2) + " pkt";
 
   function save(s) {
@@ -39,8 +39,15 @@ const Liga = (() => {
     return data;
   }
 
+  // Sesja wygasła albo konto nie należy do ligi: wracamy do logowania.
+  function signedOut(e) {
+    if (session && e.status !== 401 && !(e.status === 403 && !me)) return false;
+    save(null); me = ranking = null; message = e.message; ui.reset(); forms();
+    return true;
+  }
+
   const ui = createBetting({
-    root, stake: false, active: () => Boolean(session),
+    root: () => $("view-liga"), stake: false, active: () => Boolean(session),
     async load() {
       me ??= await api("GET", "me");
       const [m, coupons] = await Promise.all([api("GET", "matches"), api("GET", "coupons")]);
@@ -50,16 +57,11 @@ const Liga = (() => {
     place: (legs) => api("POST", "coupons", body(legs)),
     change: (c, legs) => api("PUT", "coupons/" + c.id, body(legs)),
     cancel: (c) => api("DELETE", "coupons/" + c.id),
-    onError(e) {
-      if (!session || e.status === 401 || (e.status === 403 && !me)) { save(null); me = null; message = e.message; render(); return true; }
-      return false;
-    },
+    onError: signedOut,
     win: (stake, legs) => pts(Coupon.totalOdds(legs) - 1),
     stakeText: () => "1 pkt",
     outcome: (c) => (c.profit === null ? `Możliwy zysk: ${pts(Coupon.totalOdds(c.legs) - 1)}` : `Wynik: ${pts(c.profit)}`),
     foot: "Cały kupon możesz zmienić albo anulować do 10 minut przed pierwszym meczem.",
-    header: () => [el("div", { class: "top" }, el("span", {}, "Grasz jako ", el("strong", {}, me.nick)), button("Wyloguj", logout)), inviteBox()],
-    extra: { key: "ranking", name: "Ranking", load: async () => { ranking = await api("GET", "ranking?period=" + period); }, view: () => rankingView() },
   });
   const body = (legs) => ({ legs: legs.map((l) => ({ match_id: l.id, sel: l.sel, odds: l.odds })) });
 
@@ -68,6 +70,7 @@ const Liga = (() => {
   }
 
   function forms() {
+    $(place === "view-liga" ? "view-ranking" : "view-liga").replaceChildren(); // formularz tylko w jednym miejscu
     const join = mode === "join";
     const code = join ? field("Kod zaproszenia", "code", { autocomplete: "off", minlength: 10, value: inviteCode }) : null;
     const form = el("form", { class: "card narrow" },
@@ -77,26 +80,26 @@ const Liga = (() => {
       field(join ? "Hasło (min. 8 znaków)" : "Hasło", "password", { type: "password", autocomplete: join ? "new-password" : "current-password", ...(join && { minlength: 8, maxlength: 72 }) }),
       message ? notice(message) : null,
       el("button", { class: "primary" }, join ? "Załóż konto" : "Zaloguj"),
-      button(join ? "Mam już konto" : "Mam zaproszenie", () => { mode = join ? "login" : "join"; message = ""; render(); }));
+      button(join ? "Mam już konto" : "Mam zaproszenie", () => { mode = join ? "login" : "join"; message = ""; forms(); }));
     form.onsubmit = async (e) => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(form)); v.email = v.email.trim(); if (join) { v.nick = v.nick.trim(); v.code = v.code.trim(); inviteCode = v.code; }
       if (busy) return;
-      busy = true; message = ""; root().setAttribute("aria-busy", "true");
+      busy = true; message = ""; $(place).setAttribute("aria-busy", "true");
       me = null;
       try {
-        if (join) { await api("POST", "register", v, true); inviteCode = ""; mode = "login"; history.replaceState(null, "", "#liga"); }
+        if (join) { await api("POST", "register", v, true); inviteCode = ""; mode = "login"; history.replaceState(null, "", "#mecze"); }
         await auth("password", { email: v.email, password: v.password });
       } catch (err) {
         if (!(err instanceof UserError)) console.error(err);
         message = err instanceof UserError ? err.message : "Coś poszło nie tak. Odśwież stronę.";
       }
-      busy = false; root().removeAttribute("aria-busy");
-      render();
-      if (session) ui.start();
-      if (!session) for (const n of ["nick", "email"]) if (v[n] && $("liga-" + n)) $("liga-" + n).value = v[n]; // nie każ wpisywać od nowa
+      busy = false; $(place).removeAttribute("aria-busy");
+      if (session) { Nav.setMode("liga"); Nav.route(); return; }
+      forms();
+      for (const n of ["nick", "email"]) if (v[n] && $("liga-" + n)) $("liga-" + n).value = v[n]; // nie każ wpisywać od nowa
     };
-    return [form, el("p", { class: "muted" }, "Liga znajomych: typujesz za punkty, bez pieniędzy i nagród. Konto założysz tylko z zaproszeniem.")];
+    $(place).replaceChildren(form, el("p", { class: "muted" }, "Liga znajomych: typujesz za punkty, bez pieniędzy i nagród. Konto założysz tylko z zaproszeniem."));
   }
 
   function rankingView() {
@@ -104,8 +107,8 @@ const Liga = (() => {
     const rows = byRoi ? [...ranking.players].sort((a, b) => b.roi_ranked - a.roi_ranked || (a.roi_ranked ? b.roi - a.roi : b.settled - a.settled)) : ranking.players;
     const switcher = (items, value, set, prefix) => el("div", { class: "filters" }, items.map(([k, n]) => button(n, () => set(k), { "aria-pressed": String(k === value), "data-key": prefix + k })));
     return [
-      switcher([["week", "Ten tydzień"], ["season", "Sezon"]], period, (k) => ui.act(async () => { const r = await api("GET", "ranking?period=" + k); ranking = r; period = k; }, "p-" + k, true), "p-"),
-      switcher([["profit", "Według zysku"], ["roi", "Według ROI"]], sort, (k) => { sort = k; render("s-" + k); }, "s-"),
+      switcher([["week", "Ten tydzień"], ["season", "Sezon"]], period, (k) => run(async () => { const r = await api("GET", "ranking?period=" + k); ranking = r; period = k; }, "p-" + k), "p-"),
+      switcher([["profit", "Według zysku"], ["roi", "Według ROI"]], sort, (k) => { sort = k; renderRanking("s-" + k); }, "s-"),
       table(["Gracz", "Zysk", "ROI", "Skuteczność", "Kuponów"], rows.map((r, i) => ({ main: r.me, cells: [
         `${byRoi && !r.roi_ranked ? "–" : i + 1 + "."} ${r.nick}${r.me ? " (Ty)" : ""}${r.is_model && r.nick !== "Model" ? " (model)" : ""}`,
         num(r.profit, 2), r.roi_ranked ? pct(r.roi, true) : `${r.settled}/${min}`, pct(r.hit), String(r.settled)] }))),
@@ -115,7 +118,7 @@ const Liga = (() => {
   function inviteBox() {
     if (!me.is_admin) return null;
     const box = el("details", inviteLink ? { open: "" } : {}, el("summary", {}, "Zaproś znajomego"),
-      button("Utwórz link", () => ui.act(async () => { inviteLink = location.origin + location.pathname + "#liga/" + (await api("POST", "invites")).code; }, "copy"), { "data-key": "invite" }));
+      button("Utwórz link", () => run(async () => { inviteLink = location.origin + location.pathname + "#liga/" + (await api("POST", "invites")).code; }, "copy"), { "data-key": "invite" }));
     if (inviteLink) {
       const input = el("input", { readonly: "", value: inviteLink, "aria-label": "Link z zaproszeniem" });
       const copy = button("Kopiuj", async () => { try { await navigator.clipboard.writeText(inviteLink); copy.textContent = "Skopiowano"; } catch { input.select(); } }, { "data-key": "copy" });
@@ -124,28 +127,47 @@ const Liga = (() => {
     return box;
   }
 
-  function render(focus) {
-    if (!LIGA.api) root().replaceChildren(empty("Liga jeszcze nie działa", "Serwer ligi nie jest podłączony."));
-    else if (!session) root().replaceChildren(...forms().filter(Boolean));
-    else ui.render(focus);
+  function renderRanking(focus) {
+    if (!session) return;
+    $("view-ranking").replaceChildren(...[
+      me && el("div", { class: "top" }, el("span", {}, "Grasz jako ", el("strong", {}, me.nick)), button("Wyloguj", logout)),
+      me && inviteBox(), message && notice(message),
+      ...(ranking ? rankingView() : message ? [button("Spróbuj ponownie", showRanking)] : [empty("Wczytuję ranking…", "Pierwsze połączenie może potrwać kilka sekund.")])].filter(Boolean));
+    if (focus) [...$("view-ranking").querySelectorAll("[data-key]")].find((n) => n.dataset.key === focus)?.focus({ preventScroll: true });
+  }
+  async function run(fn, focus) {
+    if (busy) return;
+    busy = true; message = ""; $("view-ranking").setAttribute("aria-busy", "true");
+    let out = false;
+    try { await fn(); }
+    catch (e) {
+      if (!(e instanceof UserError)) console.error(e);
+      message = e instanceof UserError ? e.message : "Coś poszło nie tak. Odśwież stronę.";
+      out = signedOut(e);
+    }
+    busy = false; $("view-ranking").removeAttribute("aria-busy");
+    if (!out) renderRanking(focus);
   }
 
   function logout() {
     fetch(`${LIGA.supabase}/auth/v1/logout?scope=local`, { method: "POST", headers: { apikey: LIGA.key, Authorization: "Bearer " + session.access } }).catch(() => {});
-    save(null); me = null; inviteLink = ""; message = ""; ranking = null; ui.reset(); render();
+    save(null); me = null; inviteLink = ""; message = ""; ranking = null; ui.reset(); forms();
   }
 
-  // Serwer pytamy dopiero po wejściu w zakładkę.
-  function enter() {
-    const [view, code] = location.hash.slice(1).split("/");
-    if (view !== "liga") return;
-    if (code && !session) { inviteCode = code; mode = "join"; }
-    render();
-    if (LIGA.api && session) ui.start();
+  // Serwer pytamy dopiero po wejściu w ligę.
+  function show(tab) {
+    place = "view-liga"; message = "";
+    if (session) ui.show(tab); else forms();
   }
+  function showRanking() {
+    place = "view-ranking"; message = "";
+    if (!session) { forms(); return; }
+    renderRanking();
+    run(async () => { me ??= await api("GET", "me"); ranking = await api("GET", "ranking?period=" + period); });
+  }
+  function invite(code) { if (!session) { inviteCode = code; mode = "join"; } }
+
   try { session = JSON.parse(localStorage.getItem(KEY)); } catch (e) { console.error(e); }
-  addEventListener("storage", (e) => { if (e.key === KEY) { session = JSON.parse(e.newValue); me = null; ui.reset(); if (location.hash.startsWith("#liga")) { render(); if (session) ui.start(); } } });
-  addEventListener("hashchange", enter);
-  return { enter };
+  addEventListener("storage", (e) => { if (e.key === KEY) { session = JSON.parse(e.newValue); me = ranking = null; ui.reset(); Nav.route(); } });
+  return { show, showRanking, invite, loggedIn: () => Boolean(session) };
 })();
-Liga.enter();

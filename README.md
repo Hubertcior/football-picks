@@ -46,9 +46,18 @@ node --test tests/coupon.test.js         # testy kuponów na stronie
 
 Klucz do The Odds API musi być w pliku `.env` jako `ODDS_API_KEY=...`. Przed ręcznym przebiegiem zrób `git pull`, bo bazę zmienia też automat.
 
-## Własne kupony
+## Zakładki
 
-W zakładce **Obstaw** są mecze na 7 dni do przodu. Przy każdym widać jeden najlepiej dopasowany typ, a reszta jest pod „Inne typy”. Typy z różnych meczów można łączyć, wpisać dowolną wirtualną stawkę i śledzić wynik w „Moje kupony”.
+- **Mecze**: mecze do obstawienia i pasek kuponu.
+- **Moje kupony**: postawione kupony, edycja i anulowanie.
+- **Ranking**: wyniki ligi, zaproszenia i wylogowanie.
+- **Model**: typy modelu na dziś, historia, statystyki i backtest.
+
+Przełącznik nad meczami wybiera tryb: **Liga (punkty)** albo **Prywatnie (zł)**.
+
+## Kupony prywatne
+
+W trybie **Prywatnie** są mecze na 7 dni do przodu. Przy każdym widać jeden najlepiej dopasowany typ, a reszta jest pod „Inne typy”. Typy z różnych meczów można łączyć, wpisać dowolną wirtualną stawkę i śledzić wynik w „Moje kupony”.
 
 - Kupony są zapisane **tylko w tej przeglądarce**. Telefon i komputer mają osobne listy, a wyczyszczenie danych przeglądarki je usuwa.
 - Rozliczają się przy otwarciu strony, gdy automat pobierze wyniki.
@@ -56,7 +65,7 @@ W zakładce **Obstaw** są mecze na 7 dni do przodu. Przy każdym widać jeden n
 
 ## Liga znajomych
 
-Zakładka **Liga** to konta i ranking. Typy łączy się w kupon i stawia przyciskiem „Postaw”. Kupon kosztuje 1 punkt bez względu na liczbę typów. Nie ma pieniędzy, wpłat ani nagród.
+Tryb **Liga** wymaga konta i liczy się do rankingu. Typy łączy się w kupon i stawia przyciskiem „Postaw”. Kupon kosztuje 1 punkt bez względu na liczbę typów. Nie ma pieniędzy, wpłat ani nagród.
 
 - Konto zakłada się tylko z jednorazowym linkiem, ważnym 7 dni. Tworzy go administrator w „Zaproś znajomego”.
 - Kurs zapisuje serwer. Cały kupon można zmienić albo anulować do 10 minut przed jego pierwszym meczem.

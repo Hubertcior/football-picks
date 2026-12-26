@@ -15,16 +15,25 @@
   <p id="meta" class="muted">Wczytuję dane…</p>
 </header>
 <nav aria-label="Widoki">
-  <a href="#dzis">Dziś</a><a href="#obstaw">Obstaw</a><a href="#liga">Liga</a><a href="#historia">Historia</a><a href="#statystyki">Statystyki</a><a href="#backtest">Backtest</a>
+  <a href="#mecze">Mecze</a><a href="#kupony">Moje kupony</a><a href="#ranking">Ranking</a><a href="#model">Model</a>
 </nav>
 <main>
   <div id="warnings"></div>
-  <section id="view-dzis" aria-label="Dzisiejsze kupony"></section>
-  <section id="view-obstaw" aria-label="Obstaw" hidden></section>
-  <section id="view-liga" aria-label="Liga" hidden></section>
-  <section id="view-historia" aria-label="Historia" hidden></section>
-  <section id="view-statystyki" aria-label="Statystyki" hidden></section>
-  <section id="view-backtest" aria-label="Backtest" hidden></section>
+  <section id="view-gra" aria-label="Obstawianie">
+    <div id="tryb" class="switch" role="group" aria-label="Tryb gry">
+      <button type="button" data-mode="liga">Liga (punkty)</button><button type="button" data-mode="prywatnie">Prywatnie (zł)</button>
+    </div>
+    <div id="view-liga"></div>
+    <div id="view-obstaw" hidden></div>
+  </section>
+  <section id="view-ranking" aria-label="Ranking" hidden></section>
+  <section id="view-model" aria-label="Model" hidden>
+    <div class="filters"><a class="pill" href="#dzis">Typy na dziś</a><a class="pill" href="#historia">Historia</a><a class="pill" href="#statystyki">Statystyki</a><a class="pill" href="#backtest">Backtest</a></div>
+    <div id="view-dzis"></div>
+    <div id="view-historia" hidden></div>
+    <div id="view-statystyki" hidden></div>
+    <div id="view-backtest" hidden></div>
+  </section>
 </main>
 <footer class="muted">Projekt edukacyjny. Nikt tu nie stawia prawdziwych pieniędzy, a typy nie są poradą. Hazard uzależnia.</footer>
 <script src="config.js?v=dev"></script>
@@ -33,5 +42,6 @@
 <script src="betting.js?v=dev"></script>
 <script src="bet.js?v=dev"></script>
 <script src="liga.js?v=dev"></script>
+<script src="nav.js?v=dev"></script>
 </body>
 </html>

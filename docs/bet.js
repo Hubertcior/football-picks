@@ -1,5 +1,5 @@
 "use strict";
-// Zakładka „Obstaw”: prywatne kupony z dowolną stawką, zapisane tylko w tej przeglądarce.
+// Tryb „Prywatnie”: kupony z dowolną stawką, zapisane tylko w tej przeglądarce.
 const Bet = (() => {
   const KEY = "football-picks:kupony:v1";
   let offers, results;
@@ -47,8 +47,7 @@ const Bet = (() => {
       return [el("div", { class: "tiles" }, tile("Skuteczność", pct(s.hit), `${s.wins} z ${s.settled} rozliczonych`), tile("Zysk", (s.profit > 0 ? "+" : "") + zl(s.profit)),
         tile("ROI", pct(s.roi, true)), tile("W grze", String(s.open))), el("h2", {}, "Kupony")];
     },
-    foot: "Kupony są zapisane tylko w tej przeglądarce i nie liczą się do ligi. Wyczyszczenie jej danych je usunie. Wygrane liczymy bez podatku 12% od stawki.",
+    foot: "Kupony są zapisane tylko w tej przeglądarce i nie liczą się do rankingu. Wyczyszczenie jej danych je usunie. Wygrane liczymy bez podatku 12% od stawki.",
   });
-  ui.render(); ui.start();
   return ui;
 })();

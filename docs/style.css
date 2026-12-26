@@ -38,7 +38,11 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 tr.main td{font-weight:600}details{margin-top:12px}summary{cursor:pointer;padding:8px 0}
 footer{margin-top:36px}
 @media(min-width:720px){body{padding:28px 28px 48px}.cards{grid-template-columns:1fr 1fr;align-items:start}.tiles{grid-template-columns:repeat(4,1fr)}nav a{flex:none;padding:12px 20px}}
-@media(max-width:480px){nav{overflow-x:auto;scrollbar-width:none}nav a{flex:1 0 auto;padding:12px 5px;font-size:.84rem}}
+@media(max-width:480px){nav a{flex:1 0 auto;padding:13px 4px}}
+.switch{display:flex;margin-bottom:14px;border:1px solid var(--line);border-radius:6px}
+.switch button{flex:1;border:0;padding:8px 6px;font-size:.92rem;color:var(--muted)}.switch button[aria-pressed=true]{color:var(--text)}
+.pill{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:6px;color:var(--text);text-decoration:none}
+.pill[aria-current]{background:var(--raised);border-color:var(--accent)}
 .hint{margin-top:10px}.bets{display:grid;gap:8px}
 .bet{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:48px;text-align:left}
 .bet small{display:block;color:var(--muted)}.bet b,.right b{font-variant-numeric:tabular-nums}
@@ -53,9 +57,9 @@ input{width:100%;min-height:46px;padding:8px 12px;border:1px solid #777;border-r
 input:focus-visible{outline:2px solid var(--accent)}
 .primary{background:#2370cd;border-color:#2370cd;font-weight:600;min-height:48px}
 @media(min-width:720px){.slip{margin:16px 0 0 auto;max-width:420px;border:1px solid var(--accent);border-radius:8px 8px 0 0}}
-.narrow{max-width:420px;border-top:0;margin-top:0;padding-top:14px}.narrow h2{margin:0}
+.narrow{max-width:420px;margin-bottom:12px;border-top:0;margin-top:0;padding-top:14px}.narrow h2{margin:0}
 label{display:block;margin-bottom:4px;font-size:.9rem}
-#view-liga>details{margin:8px 0 14px}#view-liga>details input{margin:10px 0}#view-liga>.filters{margin-top:12px}
-#view-liga[aria-busy]{opacity:.6}
+#view-ranking>details{margin:8px 0 14px}#view-ranking>details input{margin:10px 0}
+[aria-busy]{opacity:.6}
 .float{position:sticky;top:52px;z-index:2}.float .warn{background:var(--raised)}
 .actions{margin:12px 0 0}button:disabled{opacity:.45;cursor:default}

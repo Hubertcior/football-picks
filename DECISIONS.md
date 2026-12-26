@@ -48,6 +48,10 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Gracze nie widzą cudzych kuponów**, tylko wyniki w rankingu.
 - **Kody zaproszeń są w bazie tylko jako skrót SHA-256**, a tabele są zamknięte dla przeglądarki.
 
+## Menu
+- **Cztery zakładki zamiast sześciu.** Liga i kupony prywatne miały ten sam ekran, więc łączy je przełącznik trybu, zapamiętywany w przeglądarce. Bez konta domyślny jest tryb prywatny.
+- **Stare adresy (`#liga`, `#obstaw`, `#historia` itd.) i linki z zaproszeniem działają dalej.**
+
 ## Podatek
 - Zgodnie ze specyfikacją ROI jest liczone bez podatku 12% od stawki.
 - 10% jest potrącane od wygranej powyżej 2280 zł. Przy stawce 100 zł i kursach do 2.2 ten próg nie jest osiągany, ale reguła jest zaimplementowana i przetestowana.

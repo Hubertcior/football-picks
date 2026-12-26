@@ -1,0 +1,40 @@
+"use strict";
+// Cztery zakładki: Mecze, Moje kupony, Ranking, Model. Dwie pierwsze to ten sam ekran w dwóch trybach:
+// „liga” (punkty, konto) i „prywatnie” (własna stawka, tylko ta przeglądarka).
+const Nav = (() => {
+  const KEY = "football-picks:tryb", MODEL = ["dzis", "historia", "statystyki", "backtest"];
+  let mode = localStorage.getItem(KEY) ?? (Liga.loggedIn() ? "liga" : "prywatnie");
+
+  function setMode(next) {
+    mode = next;
+    try { localStorage.setItem(KEY, next); } catch (e) { console.error(e); }
+  }
+
+  function route() {
+    const [name, code] = location.hash.slice(1).split("/");
+    if (name === "liga") { setMode("liga"); if (code) Liga.invite(code); } // zaproszenia: #liga/KOD
+    if (name === "obstaw") setMode("prywatnie");                           // starsze linki i zakładki
+    const view = MODEL.includes(name) || name === "model" ? "model" : name === "kupony" || name === "ranking" ? name : "mecze";
+    const part = MODEL.includes(name) ? name : "dzis", game = view === "mecze" || view === "kupony";
+    $("view-gra").hidden = !game; $("view-ranking").hidden = view !== "ranking"; $("view-model").hidden = view !== "model";
+    $("view-liga").hidden = mode !== "liga"; $("view-obstaw").hidden = mode === "liga";
+    for (const v of MODEL) $("view-" + v).hidden = v !== part;
+    const mark = (links, target) => { for (const a of links) a.hash === "#" + target ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); };
+    mark(document.querySelectorAll("nav a"), view);
+    mark(document.querySelectorAll("#view-model .filters a"), part);
+    for (const b of $("tryb").children) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+    scrollTo(0, 0);
+    if (view === "ranking") Liga.showRanking();
+    else if (game) (mode === "liga" ? Liga : Bet).show(view === "kupony" ? "moje" : "mecze");
+  }
+
+  const go = (view) => { if (location.hash === "#" + view) route(); else location.hash = view; };
+  for (const b of $("tryb").children) b.onclick = () => {
+    setMode(b.dataset.mode);
+    history.replaceState(null, "", location.hash === "#kupony" ? "#kupony" : "#mecze");
+    route();
+  };
+  addEventListener("hashchange", route);
+  return { go, route, setMode };
+})();
+Nav.route();

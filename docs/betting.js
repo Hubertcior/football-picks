@@ -13,11 +13,7 @@ function createBetting(o) {
   function render(focus) {
     if (o.active && !o.active()) return; // wylogowanie w trakcie wczytywania
     if (!data) { o.root().replaceChildren(message ? notice(message) : empty("Wczytuję mecze…", "Pierwsze połączenie może potrwać kilka sekund."), message ? button("Spróbuj ponownie", () => start()) : ""); return; }
-    const tabs = [["mecze", "Mecze"], ["moje", `Moje kupony (${data.coupons.length})`], ...(o.extra ? [[o.extra.key, o.extra.name]] : [])];
-    const body = tab === "mecze" ? matchesView() : tab === "moje" ? mineView() : o.extra.view();
-    o.root().replaceChildren(...[...(o.header?.() ?? []),
-      el("div", { class: "filters" }, tabs.map(([k, n]) => button(n, () => go(k), { "aria-pressed": String(tab === k), "data-key": "t-" + k }))),
-      message && !(open && panelVisible()) ? el("div", { class: "float" }, notice(message)) : null, ...body, slipPanel()].filter(Boolean));
+    o.root().replaceChildren(...[message && !(open && panelVisible()) ? el("div", { class: "float" }, notice(message)) : null, ...(tab === "mecze" ? matchesView() : mineView()), slipPanel()].filter(Boolean));
     if (focus) [...o.root().querySelectorAll("[data-key]")].find((n) => n.dataset.key === focus)?.focus({ preventScroll: focus !== "stake" });
   }
 
@@ -35,8 +31,14 @@ function createBetting(o) {
     render(focus);
     if (next) { const [f, x] = next; next = null; await act(f, x); }
   }
-  const go = (k) => act(async () => { if (o.extra?.key === k) await o.extra.load(); else data = await o.load(); tab = k; }, "t-" + k, true);
   const start = () => act(async () => { data = await o.load(); });
+  // Wejście w „Mecze” albo „Moje kupony”.
+  function show(k) {
+    if (data && k === tab) { render(); return; }
+    tab = k; message = "";
+    render();
+    if (!data) start(); else if (k === "moje") act(async () => { data = await o.load(); }, undefined, true);
+  }
   function reset() { data = null; slip = []; editing = null; tab = "mecze"; message = ""; open = false; o.root().removeAttribute("aria-busy"); }
 
   // W edycji typ, który już był w kuponie, zachowuje swój kurs.
@@ -89,13 +91,13 @@ function createBetting(o) {
       catch (e) { if (e instanceof UserError && e.status === 409) { data = await o.load(); refreshSlip(); } throw e; }
       const text = editing ? "Zmiany zapisane." : "Kupon postawiony.";
       endSlip(); tab = "moje"; data = await o.load(); message = text;
-      scrollTo(0, 0);
+      Nav.go("kupony");
     });
   }
   function endSlip() { slip = []; editing = null; stakeText = ""; open = false; }
   function startEdit(c) {
     editing = c; slip = [...c.legs]; stakeText = o.stake ? String(c.stake).replace(".", ",") : ""; open = true; tab = "mecze"; message = "";
-    render("slip"); scrollTo(0, 0);
+    render("slip"); Nav.go("mecze");
   }
 
   const panelVisible = () => slip.length > 0 || editing;
@@ -112,7 +114,7 @@ function createBetting(o) {
       el("div", { class: "pick" }, el("span", {}, o.stake ? "Możliwa wygrana" : "Możliwy zysk"), win),
       el("p", { class: "muted" }, slip.length ? `Szansa całego kuponu wg modelu: ${pct(Coupon.chance(slip))}. ${Coupon.editable({ status: "open", legs: slip }) ? `Edycja do ${lockTime(slip)}.` : "Pierwszy mecz jest za mniej niż 10 minut, więc nie zmienisz już tego kuponu."}` : "Dodaj typ albo porzuć zmiany."),
       el("button", { class: "primary", disabled: slip.length ? null : "" }, editing ? "Zapisz zmiany" : "Postaw"),
-      editing ? button("Porzuć zmiany", () => { endSlip(); tab = "moje"; message = ""; render(); }) : null);
+      editing ? button("Porzuć zmiany", () => { endSlip(); tab = "moje"; message = ""; Nav.go("kupony"); }) : null);
     form.onsubmit = (e) => { e.preventDefault(); submit(); };
     refresh();
     return el("aside", { class: "slip", "aria-label": "Twój kupon" },
@@ -146,5 +148,5 @@ function createBetting(o) {
     if (!data.coupons.length) return [empty("Nie masz jeszcze kuponów", "Wybierz typy w zakładce Mecze i kliknij Postaw.")];
     return [...(o.summary?.(data.coupons) ?? []), el("div", { class: "cards" }, data.coupons.map(card)), el("p", { class: "muted" }, o.foot)];
   }
-  return { start, act, render, reset, reload: async () => { data = await o.load(); }, loaded: () => data !== null };
+  return { show, reset };
 }
