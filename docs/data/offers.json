@@ -10,7 +10,7 @@
    "away": "Liverpool",
    "kickoff": "2026-12-26T17:30:00+00:00",
    "date": "2026-12-26",
-   "best": "u",
+   "best": "a",
    "picks": {
     "h": {
      "odds": 5.75,
@@ -100,6 +100,206 @@
     "bn": {
      "odds": 2.16,
      "prob": 0.4369,
+     "source": "kurs modelu"
+    },
+    "ko15": {
+     "odds": 1.05,
+     "prob": 0.8997,
+     "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 9.41,
+     "prob": 0.1003,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.26,
+     "prob": 0.749,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 3.76,
+     "prob": 0.251,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.7,
+     "prob": 0.5548,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 2.12,
+     "prob": 0.4452,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 2.59,
+     "prob": 0.3648,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.49,
+     "prob": 0.6352,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 4.41,
+     "prob": 0.214,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.2,
+     "prob": 0.786,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 8.36,
+     "prob": 0.1129,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.06,
+     "prob": 0.8871,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 17.46,
+     "prob": 0.054,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.06,
+     "prob": 0.8939,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 8.89,
+     "prob": 0.1061,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.15,
+     "prob": 0.8203,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 5.25,
+     "prob": 0.1797,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.3,
+     "prob": 0.7261,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 3.44,
+     "prob": 0.2739,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.53,
+     "prob": 0.6175,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 2.47,
+     "prob": 0.3825,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 1.87,
+     "prob": 0.5033,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.9,
+     "prob": 0.4967,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 2.4,
+     "prob": 0.3928,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.55,
+     "prob": 0.6072,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 3.21,
+     "prob": 0.2935,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.34,
+     "prob": 0.7065,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.25,
+     "prob": 0.7561,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 3.87,
+     "prob": 0.2439,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.56,
+     "prob": 0.6047,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 2.39,
+     "prob": 0.3953,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 2.14,
+     "prob": 0.4418,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 1.69,
+     "prob": 0.5582,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 3.22,
+     "prob": 0.2931,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 1.33,
+     "prob": 0.7069,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 5.35,
+     "prob": 0.1762,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.15,
+     "prob": 0.8238,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 9.81,
+     "prob": 0.0962,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.04,
+     "prob": 0.9038,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 19.76,
+     "prob": 0.0477,
      "source": "kurs modelu"
     }
    }
@@ -208,6 +408,211 @@
      "odds": 2.55,
      "prob": 0.3702,
      "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 14.62,
+     "prob": 0.0645,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.15,
+     "prob": 0.8224,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 5.31,
+     "prob": 0.1776,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.44,
+     "prob": 0.6569,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 2.75,
+     "prob": 0.3431,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 2.0,
+     "prob": 0.4728,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.79,
+     "prob": 0.5272,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 3.08,
+     "prob": 0.3068,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.36,
+     "prob": 0.6932,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 5.23,
+     "prob": 0.1803,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.15,
+     "prob": 0.8197,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 9.77,
+     "prob": 0.0966,
+     "source": "kurs modelu"
+    },
+    "ku75": {
+     "odds": 1.04,
+     "prob": 0.9034,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.08,
+     "prob": 0.8768,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 7.66,
+     "prob": 0.1232,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.19,
+     "prob": 0.7956,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 4.62,
+     "prob": 0.2044,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.36,
+     "prob": 0.6946,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 3.09,
+     "prob": 0.3054,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.62,
+     "prob": 0.5811,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 2.25,
+     "prob": 0.4189,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 2.03,
+     "prob": 0.4651,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.76,
+     "prob": 0.5349,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 2.65,
+     "prob": 0.3559,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.46,
+     "prob": 0.6441,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 3.62,
+     "prob": 0.2603,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.28,
+     "prob": 0.7397,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.09,
+     "prob": 0.8688,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 7.19,
+     "prob": 0.1312,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.24,
+     "prob": 0.7584,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 3.9,
+     "prob": 0.2416,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 1.53,
+     "prob": 0.6167,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 2.46,
+     "prob": 0.3833,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 2.04,
+     "prob": 0.4626,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 1.76,
+     "prob": 0.5374,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 2.96,
+     "prob": 0.3185,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.38,
+     "prob": 0.6815,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 4.7,
+     "prob": 0.2008,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.18,
+     "prob": 0.7992,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 8.14,
+     "prob": 0.1159,
+     "source": "kurs modelu"
+    },
+    "fu295": {
+     "odds": 1.07,
+     "prob": 0.8841,
+     "source": "kurs modelu"
     }
    }
   },
@@ -314,6 +719,211 @@
     "bn": {
      "odds": 2.19,
      "prob": 0.4314,
+     "source": "kurs modelu"
+    },
+    "ko15": {
+     "odds": 1.03,
+     "prob": 0.9177,
+     "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 11.46,
+     "prob": 0.0823,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.2,
+     "prob": 0.7846,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 4.38,
+     "prob": 0.2154,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.57,
+     "prob": 0.6027,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 2.37,
+     "prob": 0.3973,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 2.28,
+     "prob": 0.4138,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.61,
+     "prob": 0.5862,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 3.71,
+     "prob": 0.2546,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.27,
+     "prob": 0.7454,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 6.68,
+     "prob": 0.1413,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.1,
+     "prob": 0.8587,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 13.23,
+     "prob": 0.0713,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.1,
+     "prob": 0.8588,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 6.68,
+     "prob": 0.1412,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.22,
+     "prob": 0.7704,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 4.11,
+     "prob": 0.2296,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.42,
+     "prob": 0.6632,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 2.8,
+     "prob": 0.3368,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.73,
+     "prob": 0.5459,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 2.08,
+     "prob": 0.4541,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 2.2,
+     "prob": 0.4291,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.65,
+     "prob": 0.5709,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 2.93,
+     "prob": 0.3219,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.39,
+     "prob": 0.6781,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 4.09,
+     "prob": 0.2307,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.23,
+     "prob": 0.7693,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.09,
+     "prob": 0.8635,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 6.91,
+     "prob": 0.1365,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.26,
+     "prob": 0.7505,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 3.78,
+     "prob": 0.2495,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 1.55,
+     "prob": 0.6069,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 2.4,
+     "prob": 0.3931,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 2.09,
+     "prob": 0.4524,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 1.72,
+     "prob": 0.5476,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 3.05,
+     "prob": 0.3091,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.37,
+     "prob": 0.6909,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 4.88,
+     "prob": 0.1934,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.17,
+     "prob": 0.8066,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 8.52,
+     "prob": 0.1107,
+     "source": "kurs modelu"
+    },
+    "fu295": {
+     "odds": 1.06,
+     "prob": 0.8893,
      "source": "kurs modelu"
     }
    }
@@ -422,6 +1032,211 @@
      "odds": 2.43,
      "prob": 0.3876,
      "source": "kurs modelu"
+    },
+    "ko15": {
+     "odds": 1.03,
+     "prob": 0.916,
+     "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 11.23,
+     "prob": 0.084,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.21,
+     "prob": 0.7811,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 4.31,
+     "prob": 0.2189,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.58,
+     "prob": 0.5979,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 2.35,
+     "prob": 0.4021,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 2.31,
+     "prob": 0.4087,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.6,
+     "prob": 0.5913,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 3.77,
+     "prob": 0.2503,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.26,
+     "prob": 0.7497,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 6.82,
+     "prob": 0.1382,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.09,
+     "prob": 0.8618,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 13.59,
+     "prob": 0.0694,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.12,
+     "prob": 0.8388,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 5.85,
+     "prob": 0.1612,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.27,
+     "prob": 0.743,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 3.67,
+     "prob": 0.257,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.5,
+     "prob": 0.6298,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 2.55,
+     "prob": 0.3702,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.85,
+     "prob": 0.5095,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 1.92,
+     "prob": 0.4905,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 2.4,
+     "prob": 0.3929,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.55,
+     "prob": 0.6071,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 3.27,
+     "prob": 0.2887,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.33,
+     "prob": 0.7113,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 4.66,
+     "prob": 0.2024,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.18,
+     "prob": 0.7976,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.07,
+     "prob": 0.8815,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 7.96,
+     "prob": 0.1185,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.21,
+     "prob": 0.7774,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 4.24,
+     "prob": 0.2226,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 1.47,
+     "prob": 0.6407,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 2.63,
+     "prob": 0.3593,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 1.93,
+     "prob": 0.4884,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 1.84,
+     "prob": 0.5116,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 2.76,
+     "prob": 0.3423,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.43,
+     "prob": 0.6577,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 4.29,
+     "prob": 0.22,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.21,
+     "prob": 0.78,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 7.28,
+     "prob": 0.1297,
+     "source": "kurs modelu"
+    },
+    "fu295": {
+     "odds": 1.08,
+     "prob": 0.8703,
+     "source": "kurs modelu"
     }
    }
   },
@@ -433,7 +1248,7 @@
    "away": "Arsenal",
    "kickoff": "2026-12-27T19:00:00+00:00",
    "date": "2026-12-27",
-   "best": "o",
+   "best": "a",
    "picks": {
     "h": {
      "odds": 7.25,
@@ -523,6 +1338,206 @@
     "bn": {
      "odds": 1.7,
      "prob": 0.5559,
+     "source": "kurs modelu"
+    },
+    "ko15": {
+     "odds": 1.08,
+     "prob": 0.8758,
+     "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 7.6,
+     "prob": 0.1242,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.34,
+     "prob": 0.7043,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 3.19,
+     "prob": 0.2957,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.89,
+     "prob": 0.4986,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 1.88,
+     "prob": 0.5014,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 3.03,
+     "prob": 0.311,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.37,
+     "prob": 0.689,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 5.48,
+     "prob": 0.1721,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.14,
+     "prob": 0.8279,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 11.04,
+     "prob": 0.0854,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.03,
+     "prob": 0.9146,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 24.58,
+     "prob": 0.0384,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.12,
+     "prob": 0.8388,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 5.85,
+     "prob": 0.1612,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.27,
+     "prob": 0.743,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 3.67,
+     "prob": 0.257,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.5,
+     "prob": 0.6299,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 2.55,
+     "prob": 0.3701,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.85,
+     "prob": 0.5096,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 1.92,
+     "prob": 0.4904,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 2.4,
+     "prob": 0.393,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.55,
+     "prob": 0.607,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 3.27,
+     "prob": 0.2888,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.33,
+     "prob": 0.7112,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 4.66,
+     "prob": 0.2025,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.18,
+     "prob": 0.7975,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.19,
+     "prob": 0.7954,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 4.61,
+     "prob": 0.2046,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.44,
+     "prob": 0.6554,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 2.74,
+     "prob": 0.3446,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 1.9,
+     "prob": 0.4961,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 1.87,
+     "prob": 0.5039,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 2.75,
+     "prob": 0.3426,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 1.43,
+     "prob": 0.6574,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 4.38,
+     "prob": 0.2152,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.2,
+     "prob": 0.7848,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 7.67,
+     "prob": 0.123,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.08,
+     "prob": 0.877,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 14.73,
+     "prob": 0.064,
      "source": "kurs modelu"
     }
    }
@@ -626,6 +1641,211 @@
      "odds": 1.72,
      "prob": 0.5494,
      "source": "kurs modelu"
+    },
+    "ko15": {
+     "odds": 1.03,
+     "prob": 0.9117,
+     "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 10.69,
+     "prob": 0.0883,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.22,
+     "prob": 0.7726,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 4.15,
+     "prob": 0.2274,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.61,
+     "prob": 0.5863,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 2.28,
+     "prob": 0.4137,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 2.38,
+     "prob": 0.3966,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.56,
+     "prob": 0.6034,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 3.93,
+     "prob": 0.2401,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.24,
+     "prob": 0.7599,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 7.2,
+     "prob": 0.131,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.09,
+     "prob": 0.869,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 14.53,
+     "prob": 0.0649,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.13,
+     "prob": 0.837,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 5.79,
+     "prob": 0.163,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.27,
+     "prob": 0.7406,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 3.64,
+     "prob": 0.2594,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.5,
+     "prob": 0.627,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 2.53,
+     "prob": 0.373,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.86,
+     "prob": 0.5065,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 1.91,
+     "prob": 0.4935,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 2.42,
+     "prob": 0.3899,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.55,
+     "prob": 0.6101,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 3.3,
+     "prob": 0.286,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.32,
+     "prob": 0.714,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 4.71,
+     "prob": 0.2001,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.18,
+     "prob": 0.7999,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.12,
+     "prob": 0.8448,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 6.08,
+     "prob": 0.1552,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.3,
+     "prob": 0.7233,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 3.41,
+     "prob": 0.2767,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 1.64,
+     "prob": 0.5739,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 2.21,
+     "prob": 0.4261,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 2.25,
+     "prob": 0.4184,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 1.62,
+     "prob": 0.5816,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 3.38,
+     "prob": 0.279,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.31,
+     "prob": 0.721,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 5.55,
+     "prob": 0.1699,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.14,
+     "prob": 0.8301,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 9.97,
+     "prob": 0.0946,
+     "source": "kurs modelu"
+    },
+    "fu295": {
+     "odds": 1.04,
+     "prob": 0.9054,
+     "source": "kurs modelu"
     }
    }
   },
@@ -727,6 +1947,206 @@
     "bn": {
      "odds": 2.36,
      "prob": 0.4002,
+     "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 19.98,
+     "prob": 0.0472,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.09,
+     "prob": 0.8618,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 6.83,
+     "prob": 0.1382,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.31,
+     "prob": 0.7178,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 3.34,
+     "prob": 0.2822,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 1.73,
+     "prob": 0.5442,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 2.07,
+     "prob": 0.4558,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 2.52,
+     "prob": 0.3747,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.51,
+     "prob": 0.6253,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 4.02,
+     "prob": 0.2349,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.23,
+     "prob": 0.7651,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 7.0,
+     "prob": 0.1347,
+     "source": "kurs modelu"
+    },
+    "ku75": {
+     "odds": 1.09,
+     "prob": 0.8653,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.11,
+     "prob": 0.8491,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 6.25,
+     "prob": 0.1509,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.25,
+     "prob": 0.757,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 3.88,
+     "prob": 0.243,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.46,
+     "prob": 0.6468,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 2.67,
+     "prob": 0.3532,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.79,
+     "prob": 0.5279,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 2.0,
+     "prob": 0.4721,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 2.3,
+     "prob": 0.411,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.6,
+     "prob": 0.589,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 3.09,
+     "prob": 0.3053,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.36,
+     "prob": 0.6947,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 4.36,
+     "prob": 0.2164,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.2,
+     "prob": 0.7836,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 15.24,
+     "prob": 0.0619,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.08,
+     "prob": 0.8701,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 7.26,
+     "prob": 0.1299,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 1.23,
+     "prob": 0.7673,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 4.05,
+     "prob": 0.2327,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 1.48,
+     "prob": 0.6356,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 2.59,
+     "prob": 0.3644,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 1.92,
+     "prob": 0.4902,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.85,
+     "prob": 0.5098,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 2.69,
+     "prob": 0.3502,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.45,
+     "prob": 0.6498,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 4.08,
+     "prob": 0.2311,
+     "source": "kurs modelu"
+    },
+    "fu295": {
+     "odds": 1.23,
+     "prob": 0.7689,
      "source": "kurs modelu"
     }
    }
@@ -835,6 +2255,206 @@
      "odds": 2.09,
      "prob": 0.4507,
      "source": "kurs modelu"
+    },
+    "ko15": {
+     "odds": 1.06,
+     "prob": 0.8911,
+     "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 8.67,
+     "prob": 0.1089,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.29,
+     "prob": 0.7326,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 3.53,
+     "prob": 0.2674,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.77,
+     "prob": 0.5337,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 2.02,
+     "prob": 0.4663,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 2.74,
+     "prob": 0.3441,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.44,
+     "prob": 0.6559,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 4.78,
+     "prob": 0.1976,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.18,
+     "prob": 0.8024,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 9.26,
+     "prob": 0.1019,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.05,
+     "prob": 0.8981,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 19.81,
+     "prob": 0.0476,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.09,
+     "prob": 0.869,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 7.2,
+     "prob": 0.131,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.2,
+     "prob": 0.7847,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 4.38,
+     "prob": 0.2153,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.39,
+     "prob": 0.6808,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 2.96,
+     "prob": 0.3192,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.67,
+     "prob": 0.5656,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 2.17,
+     "prob": 0.4344,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 2.1,
+     "prob": 0.4491,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.71,
+     "prob": 0.5509,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 2.77,
+     "prob": 0.3407,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.43,
+     "prob": 0.6593,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 3.82,
+     "prob": 0.2469,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.25,
+     "prob": 0.7531,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.18,
+     "prob": 0.7962,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 4.63,
+     "prob": 0.2038,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.44,
+     "prob": 0.6564,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 2.75,
+     "prob": 0.3436,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 1.9,
+     "prob": 0.4972,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 1.88,
+     "prob": 0.5028,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 2.75,
+     "prob": 0.3436,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 1.44,
+     "prob": 0.6564,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 4.37,
+     "prob": 0.216,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.2,
+     "prob": 0.784,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 7.63,
+     "prob": 0.1236,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.08,
+     "prob": 0.8764,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 14.64,
+     "prob": 0.0644,
+     "source": "kurs modelu"
     }
    }
   },
@@ -942,6 +2562,206 @@
      "odds": 2.41,
      "prob": 0.3919,
      "source": "kurs modelu"
+    },
+    "ko15": {
+     "odds": 1.08,
+     "prob": 0.8742,
+     "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 7.5,
+     "prob": 0.1258,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.34,
+     "prob": 0.7015,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 3.16,
+     "prob": 0.2985,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.91,
+     "prob": 0.4952,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 1.87,
+     "prob": 0.5048,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 3.06,
+     "prob": 0.3078,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.36,
+     "prob": 0.6922,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 5.56,
+     "prob": 0.1698,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.14,
+     "prob": 0.8302,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 11.24,
+     "prob": 0.0839,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.03,
+     "prob": 0.9161,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 25.12,
+     "prob": 0.0376,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.11,
+     "prob": 0.8467,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 6.16,
+     "prob": 0.1533,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.25,
+     "prob": 0.7538,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 3.83,
+     "prob": 0.2462,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.47,
+     "prob": 0.6429,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 2.64,
+     "prob": 0.3571,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.8,
+     "prob": 0.5236,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 1.98,
+     "prob": 0.4764,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 2.32,
+     "prob": 0.4068,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.59,
+     "prob": 0.5932,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 3.13,
+     "prob": 0.3014,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.35,
+     "prob": 0.6986,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 4.43,
+     "prob": 0.2131,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.2,
+     "prob": 0.7869,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.24,
+     "prob": 0.761,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 3.95,
+     "prob": 0.239,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.54,
+     "prob": 0.611,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 2.42,
+     "prob": 0.389,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 2.1,
+     "prob": 0.4483,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 1.71,
+     "prob": 0.5517,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 3.16,
+     "prob": 0.2989,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 1.35,
+     "prob": 0.7011,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 5.22,
+     "prob": 0.1807,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.15,
+     "prob": 0.8193,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 9.51,
+     "prob": 0.0992,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.05,
+     "prob": 0.9008,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 19.05,
+     "prob": 0.0495,
+     "source": "kurs modelu"
     }
    }
   },
@@ -1043,6 +2863,206 @@
     "bn": {
      "odds": 2.17,
      "prob": 0.4341,
+     "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 11.85,
+     "prob": 0.0796,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.19,
+     "prob": 0.7903,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 4.5,
+     "prob": 0.2097,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.54,
+     "prob": 0.6106,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 2.42,
+     "prob": 0.3894,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 2.23,
+     "prob": 0.4222,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.63,
+     "prob": 0.5778,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 3.6,
+     "prob": 0.2618,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.28,
+     "prob": 0.7382,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 6.44,
+     "prob": 0.1465,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.11,
+     "prob": 0.8535,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 12.64,
+     "prob": 0.0746,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.09,
+     "prob": 0.8624,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 6.86,
+     "prob": 0.1376,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.22,
+     "prob": 0.7754,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 4.2,
+     "prob": 0.2246,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.41,
+     "prob": 0.6693,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 2.85,
+     "prob": 0.3307,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.71,
+     "prob": 0.5528,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 2.11,
+     "prob": 0.4472,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 2.16,
+     "prob": 0.436,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.67,
+     "prob": 0.564,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 2.87,
+     "prob": 0.3284,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.4,
+     "prob": 0.6716,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 3.99,
+     "prob": 0.2362,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.24,
+     "prob": 0.7638,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.08,
+     "prob": 0.8723,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 7.39,
+     "prob": 0.1277,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.24,
+     "prob": 0.7636,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 3.99,
+     "prob": 0.2364,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 1.51,
+     "prob": 0.6232,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 2.5,
+     "prob": 0.3768,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 2.01,
+     "prob": 0.4696,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 1.78,
+     "prob": 0.5304,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 2.9,
+     "prob": 0.3248,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.4,
+     "prob": 0.6752,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 4.58,
+     "prob": 0.2058,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.19,
+     "prob": 0.7942,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 7.89,
+     "prob": 0.1195,
+     "source": "kurs modelu"
+    },
+    "fu295": {
+     "odds": 1.07,
+     "prob": 0.8805,
      "source": "kurs modelu"
     }
    }
@@ -1146,6 +3166,206 @@
      "odds": 1.84,
      "prob": 0.5125,
      "source": "kurs modelu"
+    },
+    "ko15": {
+     "odds": 1.06,
+     "prob": 0.8926,
+     "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 8.79,
+     "prob": 0.1074,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.28,
+     "prob": 0.7354,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 3.57,
+     "prob": 0.2646,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.76,
+     "prob": 0.5373,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 2.04,
+     "prob": 0.4627,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 2.71,
+     "prob": 0.3476,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.45,
+     "prob": 0.6524,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 4.71,
+     "prob": 0.2003,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.18,
+     "prob": 0.7997,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 9.1,
+     "prob": 0.1037,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.05,
+     "prob": 0.8963,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 19.38,
+     "prob": 0.0487,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.13,
+     "prob": 0.8342,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 5.69,
+     "prob": 0.1658,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.28,
+     "prob": 0.7368,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 3.58,
+     "prob": 0.2632,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.52,
+     "prob": 0.6225,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 2.5,
+     "prob": 0.3775,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.88,
+     "prob": 0.5016,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 1.89,
+     "prob": 0.4984,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 2.45,
+     "prob": 0.3851,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.53,
+     "prob": 0.6149,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 3.35,
+     "prob": 0.2818,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.31,
+     "prob": 0.7182,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 4.8,
+     "prob": 0.1966,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.17,
+     "prob": 0.8034,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.18,
+     "prob": 0.7972,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 4.65,
+     "prob": 0.2028,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.43,
+     "prob": 0.6578,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 2.76,
+     "prob": 0.3422,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 1.89,
+     "prob": 0.4987,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 1.88,
+     "prob": 0.5013,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 2.73,
+     "prob": 0.3451,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 1.44,
+     "prob": 0.6549,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 4.34,
+     "prob": 0.2172,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.21,
+     "prob": 0.7828,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 7.58,
+     "prob": 0.1244,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.08,
+     "prob": 0.8756,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 14.53,
+     "prob": 0.0649,
+     "source": "kurs modelu"
     }
    }
   },
@@ -1247,6 +3467,211 @@
     "bn": {
      "odds": 1.94,
      "prob": 0.4852,
+     "source": "kurs modelu"
+    },
+    "ko15": {
+     "odds": 1.03,
+     "prob": 0.9193,
+     "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 11.69,
+     "prob": 0.0807,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.2,
+     "prob": 0.7879,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 4.45,
+     "prob": 0.2121,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.55,
+     "prob": 0.6074,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 2.4,
+     "prob": 0.3926,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 2.25,
+     "prob": 0.4187,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.62,
+     "prob": 0.5813,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 3.65,
+     "prob": 0.2588,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.27,
+     "prob": 0.7412,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 6.53,
+     "prob": 0.1444,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.1,
+     "prob": 0.8556,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 12.88,
+     "prob": 0.0732,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.13,
+     "prob": 0.8371,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 5.79,
+     "prob": 0.1629,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.27,
+     "prob": 0.7407,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 3.64,
+     "prob": 0.2593,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.5,
+     "prob": 0.6272,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 2.53,
+     "prob": 0.3728,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.86,
+     "prob": 0.5067,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 1.91,
+     "prob": 0.4933,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 2.42,
+     "prob": 0.3901,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.55,
+     "prob": 0.6099,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 3.3,
+     "prob": 0.2862,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.32,
+     "prob": 0.7138,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 4.71,
+     "prob": 0.2003,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.18,
+     "prob": 0.7997,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.07,
+     "prob": 0.8825,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 8.03,
+     "prob": 0.1175,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.21,
+     "prob": 0.779,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 4.27,
+     "prob": 0.221,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 1.47,
+     "prob": 0.6428,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 2.64,
+     "prob": 0.3572,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 1.92,
+     "prob": 0.4906,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 1.85,
+     "prob": 0.5094,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 2.74,
+     "prob": 0.3444,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.44,
+     "prob": 0.6556,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 4.26,
+     "prob": 0.2217,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.21,
+     "prob": 0.7783,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 7.21,
+     "prob": 0.1309,
+     "source": "kurs modelu"
+    },
+    "fu295": {
+     "odds": 1.09,
+     "prob": 0.8691,
      "source": "kurs modelu"
     }
    }
@@ -1350,6 +3775,211 @@
      "odds": 2.23,
      "prob": 0.4225,
      "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 15.72,
+     "prob": 0.06,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.13,
+     "prob": 0.8324,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 5.63,
+     "prob": 0.1676,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.4,
+     "prob": 0.6718,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 2.87,
+     "prob": 0.3282,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 1.93,
+     "prob": 0.4898,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.85,
+     "prob": 0.5102,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 2.93,
+     "prob": 0.3225,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.39,
+     "prob": 0.6775,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 4.9,
+     "prob": 0.1925,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.17,
+     "prob": 0.8075,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 9.0,
+     "prob": 0.1049,
+     "source": "kurs modelu"
+    },
+    "ku75": {
+     "odds": 1.05,
+     "prob": 0.8951,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.13,
+     "prob": 0.8341,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 5.68,
+     "prob": 0.1659,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.28,
+     "prob": 0.7366,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 3.58,
+     "prob": 0.2634,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.52,
+     "prob": 0.6223,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 2.5,
+     "prob": 0.3777,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.88,
+     "prob": 0.5014,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 1.89,
+     "prob": 0.4986,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 2.45,
+     "prob": 0.3849,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.53,
+     "prob": 0.6151,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 3.35,
+     "prob": 0.2816,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.31,
+     "prob": 0.7184,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 4.8,
+     "prob": 0.1964,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.17,
+     "prob": 0.8036,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.04,
+     "prob": 0.9094,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 10.41,
+     "prob": 0.0906,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.15,
+     "prob": 0.8216,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 5.29,
+     "prob": 0.1784,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 1.35,
+     "prob": 0.6988,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 3.13,
+     "prob": 0.3012,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 1.7,
+     "prob": 0.5533,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 2.11,
+     "prob": 0.4467,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 2.33,
+     "prob": 0.405,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.59,
+     "prob": 0.595,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 3.46,
+     "prob": 0.2729,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.3,
+     "prob": 0.7271,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 5.58,
+     "prob": 0.1692,
+     "source": "kurs modelu"
+    },
+    "fu295": {
+     "odds": 1.14,
+     "prob": 0.8308,
+     "source": "kurs modelu"
     }
    }
   },
@@ -1361,7 +3991,7 @@
    "away": "Liverpool",
    "kickoff": "2026-12-30T20:15:00+00:00",
    "date": "2026-12-30",
-   "best": "a",
+   "best": "o",
    "picks": {
     "h": {
      "odds": 2.6,
@@ -1451,6 +4081,211 @@
     "bn": {
      "odds": 2.93,
      "prob": 0.3219,
+     "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 18.43,
+     "prob": 0.0512,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.11,
+     "prob": 0.8525,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 6.4,
+     "prob": 0.1475,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.34,
+     "prob": 0.7029,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 3.18,
+     "prob": 0.2971,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 1.79,
+     "prob": 0.5263,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.99,
+     "prob": 0.4737,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 2.64,
+     "prob": 0.3571,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.47,
+     "prob": 0.6429,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 4.28,
+     "prob": 0.2203,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.21,
+     "prob": 0.7797,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 7.59,
+     "prob": 0.1243,
+     "source": "kurs modelu"
+    },
+    "ku75": {
+     "odds": 1.08,
+     "prob": 0.8757,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.08,
+     "prob": 0.8755,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 7.58,
+     "prob": 0.1245,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.19,
+     "prob": 0.7938,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 4.58,
+     "prob": 0.2062,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.36,
+     "prob": 0.6922,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 3.07,
+     "prob": 0.3078,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.63,
+     "prob": 0.5785,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 2.24,
+     "prob": 0.4215,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 2.04,
+     "prob": 0.4624,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.75,
+     "prob": 0.5376,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 2.67,
+     "prob": 0.3533,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.46,
+     "prob": 0.6467,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 3.66,
+     "prob": 0.258,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.27,
+     "prob": 0.742,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.03,
+     "prob": 0.9139,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 10.96,
+     "prob": 0.0861,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.14,
+     "prob": 0.829,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 5.52,
+     "prob": 0.171,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 1.33,
+     "prob": 0.7089,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 3.24,
+     "prob": 0.2911,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 1.67,
+     "prob": 0.5651,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 2.17,
+     "prob": 0.4349,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 2.26,
+     "prob": 0.4168,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.62,
+     "prob": 0.5832,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 3.33,
+     "prob": 0.2832,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.32,
+     "prob": 0.7168,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 5.33,
+     "prob": 0.1772,
+     "source": "kurs modelu"
+    },
+    "fu295": {
+     "odds": 1.15,
+     "prob": 0.8228,
      "source": "kurs modelu"
     }
    }
@@ -1559,6 +4394,211 @@
      "odds": 2.19,
      "prob": 0.4312,
      "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 16.44,
+     "prob": 0.0574,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.13,
+     "prob": 0.8383,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 5.83,
+     "prob": 0.1617,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.39,
+     "prob": 0.6808,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 2.96,
+     "prob": 0.3192,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 1.89,
+     "prob": 0.5002,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.89,
+     "prob": 0.4998,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 2.84,
+     "prob": 0.3322,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.41,
+     "prob": 0.6678,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 4.71,
+     "prob": 0.2002,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.18,
+     "prob": 0.7998,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 8.56,
+     "prob": 0.1102,
+     "source": "kurs modelu"
+    },
+    "ku75": {
+     "odds": 1.06,
+     "prob": 0.8898,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.11,
+     "prob": 0.8466,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 6.15,
+     "prob": 0.1534,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.25,
+     "prob": 0.7536,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 3.83,
+     "prob": 0.2464,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.47,
+     "prob": 0.6426,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 2.64,
+     "prob": 0.3574,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.8,
+     "prob": 0.5234,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 1.98,
+     "prob": 0.4766,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 2.32,
+     "prob": 0.4065,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.59,
+     "prob": 0.5935,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 3.13,
+     "prob": 0.3011,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.35,
+     "prob": 0.6989,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 4.43,
+     "prob": 0.2129,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.2,
+     "prob": 0.7871,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.08,
+     "prob": 0.8771,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 7.67,
+     "prob": 0.1229,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.22,
+     "prob": 0.7707,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 4.11,
+     "prob": 0.2293,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 1.49,
+     "prob": 0.6322,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 2.56,
+     "prob": 0.3678,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 1.97,
+     "prob": 0.4792,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 1.81,
+     "prob": 0.5208,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 2.83,
+     "prob": 0.3337,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.42,
+     "prob": 0.6663,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 4.43,
+     "prob": 0.213,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.2,
+     "prob": 0.787,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 7.57,
+     "prob": 0.1246,
+     "source": "kurs modelu"
+    },
+    "fu295": {
+     "odds": 1.08,
+     "prob": 0.8754,
+     "source": "kurs modelu"
     }
    }
   },
@@ -1655,6 +4695,211 @@
     "bn": {
      "odds": 1.78,
      "prob": 0.5296,
+     "source": "kurs modelu"
+    },
+    "ko15": {
+     "odds": 1.06,
+     "prob": 0.8871,
+     "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 8.35,
+     "prob": 0.1129,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.3,
+     "prob": 0.7249,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 3.43,
+     "prob": 0.2751,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.8,
+     "prob": 0.5241,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 1.98,
+     "prob": 0.4759,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 2.82,
+     "prob": 0.3349,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.42,
+     "prob": 0.6651,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 4.96,
+     "prob": 0.1903,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.17,
+     "prob": 0.8097,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 9.71,
+     "prob": 0.0971,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.04,
+     "prob": 0.9029,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 21.0,
+     "prob": 0.0449,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.19,
+     "prob": 0.7909,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 4.51,
+     "prob": 0.2091,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.39,
+     "prob": 0.6802,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 2.95,
+     "prob": 0.3198,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.69,
+     "prob": 0.557,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 2.13,
+     "prob": 0.443,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 2.18,
+     "prob": 0.4333,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 1.66,
+     "prob": 0.5667,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 2.95,
+     "prob": 0.3201,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.39,
+     "prob": 0.6799,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 4.2,
+     "prob": 0.2248,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.22,
+     "prob": 0.7752,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 6.28,
+     "prob": 0.1502,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.11,
+     "prob": 0.8498,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.03,
+     "prob": 0.9125,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 10.78,
+     "prob": 0.0875,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.14,
+     "prob": 0.8266,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 5.44,
+     "prob": 0.1734,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 1.34,
+     "prob": 0.7057,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 3.21,
+     "prob": 0.2943,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 1.68,
+     "prob": 0.5613,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 2.15,
+     "prob": 0.4387,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 2.28,
+     "prob": 0.413,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.61,
+     "prob": 0.587,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 3.37,
+     "prob": 0.2799,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.31,
+     "prob": 0.7201,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 5.4,
+     "prob": 0.1746,
+     "source": "kurs modelu"
+    },
+    "fu295": {
+     "odds": 1.14,
+     "prob": 0.8254,
      "source": "kurs modelu"
     }
    }
@@ -1757,6 +5002,211 @@
     "bn": {
      "odds": 2.0,
      "prob": 0.4711,
+     "source": "kurs modelu"
+    },
+    "ku15": {
+     "odds": 14.88,
+     "prob": 0.0634,
+     "source": "kurs modelu"
+    },
+    "ko25": {
+     "odds": 1.14,
+     "prob": 0.8248,
+     "source": "kurs modelu"
+    },
+    "ku25": {
+     "odds": 5.39,
+     "prob": 0.1752,
+     "source": "kurs modelu"
+    },
+    "ko35": {
+     "odds": 1.43,
+     "prob": 0.6605,
+     "source": "kurs modelu"
+    },
+    "ku35": {
+     "odds": 2.78,
+     "prob": 0.3395,
+     "source": "kurs modelu"
+    },
+    "ko45": {
+     "odds": 1.98,
+     "prob": 0.4769,
+     "source": "kurs modelu"
+    },
+    "ku45": {
+     "odds": 1.8,
+     "prob": 0.5231,
+     "source": "kurs modelu"
+    },
+    "ko55": {
+     "odds": 3.04,
+     "prob": 0.3105,
+     "source": "kurs modelu"
+    },
+    "ku55": {
+     "odds": 1.37,
+     "prob": 0.6895,
+     "source": "kurs modelu"
+    },
+    "ko65": {
+     "odds": 5.15,
+     "prob": 0.1832,
+     "source": "kurs modelu"
+    },
+    "ku65": {
+     "odds": 1.15,
+     "prob": 0.8168,
+     "source": "kurs modelu"
+    },
+    "ko75": {
+     "odds": 9.57,
+     "prob": 0.0985,
+     "source": "kurs modelu"
+    },
+    "ku75": {
+     "odds": 1.05,
+     "prob": 0.9015,
+     "source": "kurs modelu"
+    },
+    "ro65": {
+     "odds": 1.06,
+     "prob": 0.8912,
+     "source": "kurs modelu"
+    },
+    "ru65": {
+     "odds": 8.67,
+     "prob": 0.1088,
+     "source": "kurs modelu"
+    },
+    "ro75": {
+     "odds": 1.16,
+     "prob": 0.8163,
+     "source": "kurs modelu"
+    },
+    "ru75": {
+     "odds": 5.14,
+     "prob": 0.1837,
+     "source": "kurs modelu"
+    },
+    "ro85": {
+     "odds": 1.31,
+     "prob": 0.721,
+     "source": "kurs modelu"
+    },
+    "ru85": {
+     "odds": 3.38,
+     "prob": 0.279,
+     "source": "kurs modelu"
+    },
+    "ro95": {
+     "odds": 1.54,
+     "prob": 0.6115,
+     "source": "kurs modelu"
+    },
+    "ru95": {
+     "odds": 2.43,
+     "prob": 0.3885,
+     "source": "kurs modelu"
+    },
+    "ro105": {
+     "odds": 1.9,
+     "prob": 0.4969,
+     "source": "kurs modelu"
+    },
+    "ru105": {
+     "odds": 1.88,
+     "prob": 0.5031,
+     "source": "kurs modelu"
+    },
+    "ro115": {
+     "odds": 2.44,
+     "prob": 0.3866,
+     "source": "kurs modelu"
+    },
+    "ru115": {
+     "odds": 1.54,
+     "prob": 0.6134,
+     "source": "kurs modelu"
+    },
+    "ro125": {
+     "odds": 3.28,
+     "prob": 0.2878,
+     "source": "kurs modelu"
+    },
+    "ru125": {
+     "odds": 1.32,
+     "prob": 0.7122,
+     "source": "kurs modelu"
+    },
+    "fo175": {
+     "odds": 1.12,
+     "prob": 0.8459,
+     "source": "kurs modelu"
+    },
+    "fu175": {
+     "odds": 6.12,
+     "prob": 0.1541,
+     "source": "kurs modelu"
+    },
+    "fo195": {
+     "odds": 1.3,
+     "prob": 0.7248,
+     "source": "kurs modelu"
+    },
+    "fu195": {
+     "odds": 3.43,
+     "prob": 0.2752,
+     "source": "kurs modelu"
+    },
+    "fo215": {
+     "odds": 1.64,
+     "prob": 0.5758,
+     "source": "kurs modelu"
+    },
+    "fu215": {
+     "odds": 2.22,
+     "prob": 0.4242,
+     "source": "kurs modelu"
+    },
+    "fo235": {
+     "odds": 2.24,
+     "prob": 0.4203,
+     "source": "kurs modelu"
+    },
+    "fu235": {
+     "odds": 1.63,
+     "prob": 0.5797,
+     "source": "kurs modelu"
+    },
+    "fo255": {
+     "odds": 3.36,
+     "prob": 0.2806,
+     "source": "kurs modelu"
+    },
+    "fu255": {
+     "odds": 1.31,
+     "prob": 0.7194,
+     "source": "kurs modelu"
+    },
+    "fo275": {
+     "odds": 5.51,
+     "prob": 0.1712,
+     "source": "kurs modelu"
+    },
+    "fu275": {
+     "odds": 1.14,
+     "prob": 0.8288,
+     "source": "kurs modelu"
+    },
+    "fo295": {
+     "odds": 9.88,
+     "prob": 0.0955,
+     "source": "kurs modelu"
+    },
+    "fu295": {
+     "odds": 1.04,
+     "prob": 0.9045,
      "source": "kurs modelu"
     }
    }
