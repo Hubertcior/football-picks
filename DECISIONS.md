@@ -115,6 +115,11 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Każdy typ trzyma swój udział w kursie łącznym,** więc iloczyn typów nadal jest kursem kuponu i rozliczanie się nie zmieniło. Kartki i faule dostają zwrot zawsze razem.
 - **Wzór jest w dwóch miejscach:** w bazie (`liga.price`, rozstrzyga) i w `docs/coupon.js` (ekran). Test porównuje oba.
 
+## Ulubiona drużyna
+- **Koszulka klubu to zdjęcie profilowe.** Rysujemy ją sami w barwach klubu, bez herbów i zdjęć, więc nie ma przesyłania plików ani problemu z prawami. Bez drużyny zostaje koszulka z inicjałem.
+- **Lista klubów jest w `docs/kits.js` (barwy) i `liga/clubs.py` (co przyjmie serwer).** Test pilnuje, że są takie same. Po zmianie składu lig trzeba poprawić oba pliki; kto wybrał klub, który spadł, zachowuje go.
+- **Bilans bitew na profilu liczy całe bitwy**, a „Bilans ze znajomymi” porównuje graczy parami. Remis to równy najlepszy wynik. Widzi go cała liga.
+
 ## Reakcje
 - **Pięć gotowych emotek zamiast komentarzy,** więc nie trzeba niczego moderować. Jedna reakcja na gracza; zmiana jej zastępuje poprzednią.
 - **Na własny kupon nie można reagować,** a na bitwę tylko będąc jej uczestnikiem.

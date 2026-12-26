@@ -66,15 +66,17 @@ const Profile = (() => {
     const cards = el("div", { class: "cards" }, done.slice(0, PAGE).map(card));
     const more = done.length > PAGE ? button(`Pokaż wszystkie (${done.length})`, () => { cards.append(...done.slice(PAGE).map(card)); more.remove(); }) : null;
     return [
-      el("div", { class: "who" }, Kits.player(p.nick, p.is_model ? "AI" : [...p.nick][0].toUpperCase(), p.is_model),
+      el("div", { class: "who" }, Kits.player(p),
         el("div", {}, el("h2", {}, p.nick + (p.is_model ? " (AI)" : p.me ? " (Ty)" : "")),
-          el("p", { class: "muted" }, p.is_model ? "Codziennie rano stawia jeden kupon o kursie około 2,0" : `W lidze od ${day(localDay(p.joined))}`))),
+          el("p", { class: "muted" }, p.is_model ? "Codziennie rano stawia jeden kupon o kursie około 2,0" : `W lidze od ${day(localDay(p.joined))}`),
+          p.club ? el("p", {}, "Ulubiona drużyna: ", el("strong", {}, p.club)) : null)),
       under,
       s.form.length ? el("div", { class: "form", role: "img", "aria-label": `Ostatnie kupony, od najstarszego: ${s.form.map((w) => (w ? "trafiony" : "przegrany")).join(", ")}` },
         el("span", { class: "muted" }, "Forma"), s.form.map((w) => el("i", { class: w ? "won" : "lost" }, w ? "✓" : "✕"))) : null,
       el("div", { class: "tiles" }, tile("Zysk", pts(s.profit), "od początku"), tile("Skuteczność", pct(s.settled ? s.won / s.settled : null), `${s.won} z ${s.settled} rozliczonych`),
         tile("Współczynnik", pct(s.roi, true), `w grze: ${s.open}`),
-        tile("Najlepszy kupon", s.best === null ? "–" : pts(s.best), !s.streak ? null : s.streak > 0 ? `seria trafień: ${s.streak}` : `seria przegranych: ${-s.streak}`)),
+        tile("Najlepszy kupon", s.best === null ? "–" : pts(s.best), !s.streak ? null : s.streak > 0 ? `seria trafień: ${s.streak}` : `seria przegranych: ${-s.streak}`),
+        p.battles ? [tile("Wygrane bitwy", String(p.battles.won), p.battles.drawn ? `remisy: ${p.battles.drawn}` : null), tile("Przegrane bitwy", String(p.battles.lost))] : null),
       ...top,
       ...(open.length ? [el("h2", {}, "W grze"), el("div", { class: "cards" }, open.map(card))] : []),
       ...charts(s),

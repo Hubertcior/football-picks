@@ -42,7 +42,7 @@ const Battle = (() => {
         el("div", { class: "card" }, versus(m, kickoff(m)), by ? el("p", { class: "duel-by" }, `Wyzywa Cię ${by}.`) : null),
         friends ? el("div", { class: "card" }, el("h2", {}, "Kogo wyzywasz"), el("div", { class: "filters rivals" }, friends.map((f) => {
           const b = button("", () => { chosen.has(f.id) ? chosen.delete(f.id) : chosen.size < MAX && chosen.add(f.id); hint = !chosen.has(f.id) && chosen.size === MAX ? `W bitwie może być najwyżej ${MAX} rywali.` : ""; paint("f" + f.id); }, { "aria-pressed": String(chosen.has(f.id)), "data-key": "f" + f.id });
-          b.append(Kits.player(f.nick, [...f.nick][0].toUpperCase()), el("span", {}, f.nick));
+          b.append(Kits.player(f), el("span", {}, f.nick));
           return b;
         }))) : null,
         el("div", { class: "card" }, el("h2", {}, "Twoje typy"), el("p", { class: "muted" }, "Trafiony typ daje tyle punktów, ile wynosi jego kurs. Nietrafiony daje 0."),
@@ -70,7 +70,7 @@ const Battle = (() => {
   function row(b, p) {
     const text = (b.state === "open" ? note : after)[p.status], score = p.points === undefined ? null : el("b", { class: "big" }, num(p.points));
     return el("li", { class: ["duelist", p.won && "won", p.me && "me"].filter(Boolean).join(" ") },
-      el("div", { class: "duelist-top" }, Kits.player(p.nick, [...p.nick][0].toUpperCase()), el("span", { class: "rank-name" }, el("strong", {}, p.nick + (p.me ? " (Ty)" : "")), text ? el("small", {}, text) : null), score),
+      el("div", { class: "duelist-top" }, Kits.player(p), el("span", { class: "rank-name" }, el("strong", {}, p.nick + (p.me ? " (Ty)" : "")), text ? el("small", {}, text) : null), score),
       p.picks ? el("ul", { class: "duel-picks" }, p.picks.map((s, i) => el("li", { class: p.hits ? (p.hits[i] ? "hit" : "miss") : null }, el("span", {}, i === 2 ? `Obie strzelą: ${short(b.match, s).toLowerCase()}` : i === 0 && s !== "d" ? `Wygra ${short(b.match, s)}` : short(b.match, s)), el("b", {}, num(b.odds[s])), p.hits ? el("span", { class: "mark" }, p.hits[i] ? "✓" : "✕", el("span", { class: "hidden" }, p.hits[i] ? " trafiony" : " nietrafiony")) : null)),
         el("li", { class: "exact" }, el("span", {}, "Dokładny wynik"), el("b", {}, p.guess.join(":")))) : null);
   }
@@ -80,7 +80,7 @@ const Battle = (() => {
       el("div", { class: "top" }, el("span", {}, headline(b)), el("span", { class: "status " + (b.state === "open" ? "open" : "") }, STATE[b.state])),
       versus(b.match, middle), el("ul", { class: "duelists" }, b.players.map((p) => row(b, p))), actions.length ? el("div", { class: "filters actions" }, actions) : null, Reactions.bar(b, react));
   }
-  const record = (list) => el("ul", { class: "ranks" }, list.map((r) => el("li", {}, el("a", { class: "rank", href: "#gracz/" + r.id }, Kits.player(r.nick, [...r.nick][0].toUpperCase()),
+  const record = (list) => el("ul", { class: "ranks" }, list.map((r) => el("li", {}, el("a", { class: "rank", href: "#gracz/" + r.id }, Kits.player(r),
     el("span", { class: "rank-name" }, el("strong", {}, r.nick), el("small", {}, r.drawn ? `remisy: ${r.drawn}` : r.won > r.lost ? "prowadzisz" : r.won < r.lost ? "prowadzi rywal" : "równo")),
     el("b", { class: "big", "aria-label": `Ty ${r.won}, ${r.nick} ${r.lost}` }, `${r.won}:${r.lost}`)))));
 

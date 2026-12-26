@@ -188,6 +188,9 @@ nav a{position:relative}nav .badge{position:absolute;top:5px;left:calc(50% + 6px
 .leg.combo{align-items:flex-start}.combo-picks{margin:0;padding:0;list-style:none;min-width:0}.combo-picks li+li{margin-top:3px}.combo-picks small{display:block}.combo-picks .mark{font-weight:700}
 .ticket-leg strong{display:block}.combo-picks .lost strong{text-decoration:line-through}.combo-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.combo-row strong{min-width:0}.combo-note{margin:0 0 10px;font-size:.88rem}
 
+/* Wybór ulubionej drużyny */
+.club-box{margin-bottom:12px}.clubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-bottom:12px}.clubs button{display:grid;justify-items:center;align-content:start;gap:6px;padding:10px 4px;font-size:.88rem;line-height:1.15;overflow-wrap:anywhere}
+
 /* Reakcje */
 .reactions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}
 .react,.reactions button{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:44px;padding:4px 12px;border:1.5px solid var(--line);border-radius:22px;font-size:.92rem}
@@ -237,7 +240,7 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 form.narrow{display:grid;gap:12px;max-width:440px;margin:0 0 12px}.narrow h2{margin:4px 0}
 
 @media(max-width:380px){body{padding-inline:12px}#view-model>.chips,.play-main>.chips{margin-inline:-12px;padding-inline:12px}.switch>*{padding-inline:9px;font-size:.9rem}.hero .kit{width:84px;height:84px}.rank{padding-inline:12px}.bet.res small{font-size:.8rem}}
-@media(min-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.copy{width:auto}}
+@media(min-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles:has(>:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}.copy{width:auto}}
 @media(min-width:1000px){
   body{padding:20px 28px 48px}h1{font-size:2.8rem}
   header .switch{order:0;width:auto;margin-left:auto}.corner{order:1}

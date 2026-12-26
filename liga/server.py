@@ -19,10 +19,12 @@ from pydantic import BaseModel, Field, field_validator
 
 try:
     from . import battles, push
+    from .clubs import CLUBS
     from .queries import coupons_where, profile_of, with_reactions
 except ImportError:  # na Vercel katalog liga/ jest katalogiem głównym
     import battles
     import push
+    from clubs import CLUBS
     from queries import coupons_where, profile_of, with_reactions
 
 SITE = os.environ.get("LIGA_SITE", "https://hubertcior.github.io")
@@ -70,7 +72,7 @@ def current_player(conn: Db, authorization: Annotated[str, Header()] = "") -> di
         raise HTTPException(503, "Logowanie chwilowo nie działa. Spróbuj za chwilę.") from None
     except (jwt.PyJWTError, ValueError):
         raise HTTPException(401, "Zaloguj się ponownie.") from None
-    player = conn.execute("select id, nick, is_admin from liga.players where id = %s and not is_model",
+    player = conn.execute("select id, nick, club, is_admin from liga.players where id = %s and not is_model",
                           (player_id,)).fetchone()
     if not player:  # konto w Supabase bez zaproszenia nie daje dostępu
         raise HTTPException(403, "To konto nie należy do ligi.")
@@ -181,8 +183,25 @@ def me(player: Player, conn: Db) -> dict:
     waiting = conn.execute("select count(*) as n from liga.friends where to_id = %s and accepted_at is null", (player["id"],)).fetchone()
     calls = conn.execute("""select m.kickoff from liga.battle_players p join liga.battles b on b.id = p.battle_id join liga.matches m on m.id = b.match_id
                             where p.player_id = %s and p.result is null and not p.declined and m.status = 'open' and m.kickoff > now()""", (player["id"],)).fetchall()
-    return {"id": player["id"], "nick": player["nick"], "is_admin": player["is_admin"], "requests": waiting["n"], "battles": len(calls),
+    return {"id": player["id"], "nick": player["nick"], "club": player["club"], "is_admin": player["is_admin"], "requests": waiting["n"], "battles": len(calls),
             "battle_kickoffs": [c["kickoff"] for c in calls], "push_key": push.public_key()}
+
+
+class Club(BaseModel):
+    club: str | None  # None usuwa ulubioną drużynę
+
+    @field_validator("club")
+    @classmethod
+    def known(cls, club):
+        if club is not None and club not in CLUBS:
+            raise ValueError("nie ma takiej drużyny")
+        return club
+
+
+@app.put("/api/me/club", status_code=204)
+def set_club(data: Club, player: Player, conn: Db) -> None:
+    conn.execute("update liga.players set club = %s where id = %s", (data.club, player["id"]))
+    conn.commit()
 
 
 @app.post("/api/invites", status_code=201)
@@ -364,7 +383,8 @@ def profile(player_id: UUID, player: Player, conn: Db) -> dict:
     row = profile_of(conn, player_id)
     if not row:
         raise HTTPException(404, "Nie ma takiego gracza.")
-    return row | {"me": player_id == player["id"], "coupons": with_reactions(conn, row["coupons"], player["id"])}
+    fights = None if row["is_model"] else battles.totals(battles.load(conn, player_id, datetime.now(timezone.utc)))
+    return row | {"me": player_id == player["id"], "battles": fights, "coupons": with_reactions(conn, row["coupons"], player["id"])}
 
 
 class Reaction(BaseModel):
@@ -404,10 +424,10 @@ def react_to_battle(battle_id: UUID, data: Reaction, player: Player, conn: Db) -
 def friends(player: Player, conn: Db) -> dict:
     """Znajomi oraz zaproszenia czekające na odpowiedź: od innych (incoming) i moje (outgoing)."""
     rows = conn.execute(
-        """select u.id, u.nick, f.accepted_at is not null as accepted, f.to_id = %(me)s as incoming
+        """select u.id, u.nick, u.club, f.accepted_at is not null as accepted, f.to_id = %(me)s as incoming
            from liga.friends f join liga.players u on u.id = case when f.from_id = %(me)s then f.to_id else f.from_id end
            where %(me)s in (f.from_id, f.to_id) order by lower(u.nick)""", {"me": player["id"]}).fetchall()
-    pick = lambda test: [{"id": r["id"], "nick": r["nick"]} for r in rows if test(r)]
+    pick = lambda test: [{"id": r["id"], "nick": r["nick"], "club": r["club"]} for r in rows if test(r)]
     return {"friends": pick(lambda r: r["accepted"]), "incoming": pick(lambda r: not r["accepted"] and r["incoming"]),
             "outgoing": pick(lambda r: not r["accepted"] and not r["incoming"])}
 
@@ -564,7 +584,7 @@ def ranking(player: Player, conn: Db, period: Literal["week", "season"] = "seaso
     """Kupon to 1 punkt. O okresie decyduje jego ostatni mecz. Zwroty i kupony w grze się nie liczą."""
     since = period_start(period, datetime.now(WARSAW))
     rows = conn.execute(
-        """select u.id, u.nick, u.is_model, count(p.id)::int as settled, coalesce(sum(p.profit), 0)::float as profit,
+        """select u.id, u.nick, u.club, u.is_model, count(p.id)::int as settled, coalesce(sum(p.profit), 0)::float as profit,
                   (sum(p.profit) / nullif(count(p.id), 0))::float as roi,
                   (avg((p.status = 'won')::int))::float as hit
            from liga.players u

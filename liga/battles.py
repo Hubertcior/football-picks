@@ -18,7 +18,7 @@ def view(b: dict, players: list[dict], me, now: datetime) -> dict:
     state = "open" if not started else "void" if b["status"] == "void" or len(ready) < 2 else "done" if b["score"] else "live"
     rows = []
     for p in players:
-        row = {"id": p["player_id"], "nick": p["nick"], "me": p["player_id"] == me,
+        row = {"id": p["player_id"], "nick": p["nick"], "club": p["club"], "me": p["player_id"] == me,
                "status": "declined" if p["declined"] else "ready" if p["result"] else "waiting"}
         if p["result"] and (started or row["me"]):
             row |= {"picks": [p["result"], p["goals"], p["both_score"]], "guess": [p["guess_home"], p["guess_away"]]}
@@ -46,10 +46,20 @@ def record(battles: list[dict]) -> list[dict]:
         for p in b["players"] if b["state"] == "done" and mine else []:
             if p["me"] or "points" not in p:
                 continue
-            r = out.setdefault(p["id"], {"id": p["id"], "nick": p["nick"], "won": 0, "lost": 0, "drawn": 0})
+            r = out.setdefault(p["id"], {"id": p["id"], "nick": p["nick"], "club": p["club"], "won": 0, "lost": 0, "drawn": 0})
             a, z = (-mine["points"], mine["miss"]), (-p["points"], p["miss"])
             r["won" if a < z else "lost" if a > z else "drawn"] += 1
     return sorted(out.values(), key=lambda r: (-(r["won"] + r["lost"] + r["drawn"]), r["nick"].lower()))
+
+
+def totals(battles: list[dict]) -> dict:
+    """Rozstrzygnięte bitwy gracza. Równy najlepszy wynik to remis; bitwa bez jego typów się nie liczy."""
+    out = {"won": 0, "lost": 0, "drawn": 0}
+    for b in battles:
+        mine = next((p for p in b["players"] if p["me"] and "points" in p), None)
+        if b["state"] == "done" and mine:
+            out["lost" if not mine["won"] else "drawn" if sum(p["won"] for p in b["players"]) > 1 else "won"] += 1
+    return out
 
 
 def load(conn, me, now: datetime) -> list[dict]:
@@ -68,7 +78,7 @@ def _views(conn, where: str, arg, me, now: datetime) -> list[dict]:
            from liga.battles b join liga.matches m on m.id = b.match_id left join liga.players c on c.id = b.created_by
            where {where} order by m.kickoff desc, b.created_at desc""", (arg,)).fetchall()
     players = {}
-    for p in conn.execute("""select p.*, u.nick from liga.battle_players p join liga.players u on u.id = p.player_id
+    for p in conn.execute("""select p.*, u.nick, u.club from liga.battle_players p join liga.players u on u.id = p.player_id
                              where p.battle_id = any(%s) order by lower(u.nick)""", ([b["id"] for b in battles],)).fetchall():
         players.setdefault(p["battle_id"], []).append(p)
     return [view(b, players[b["id"]], me, now) for b in battles]

@@ -103,6 +103,7 @@ Tryb **Liga** wymaga konta i liczy się do rankingu. Typy łączy się w kupon i
 - Znajomych z ligi dodaje się w tej samej zakładce albo w profilu gracza; druga strona musi przyjąć zaproszenie. Filtr „Tylko znajomi” działa w tabeli i w kuponach graczy.
 - **Bitwa** (Ranking → Bitwy albo „Wyzwij znajomych” przy meczu): 2–6 znajomych typuje ten sam mecz po tych samych kursach: wynik, liczbę goli i czy obie strzelą. Trafiony typ daje tyle punktów, ile wynosi kurs, a remis rozstrzyga bliższy dokładny wynik. Typy rywali są zakryte do początku meczu. Bitwy nie wpływają na ranking. „Rewanż” pod rozstrzygniętą bitwą zaznacza tych samych rywali.
 - **Typy łączone:** z jednego meczu możesz wziąć po jednym typie z każdego rodzaju, np. wygraną, gole i kartki. Kurs łączny uwzględnia, że te zdarzenia są powiązane.
+- **Ulubiona drużyna** (własny profil → „Wybierz ulubioną drużynę”): koszulka klubu z jednej z 5 lig zastępuje Twój awatar. Na profilu widać też wygrane i przegrane bitwy.
 - **Reakcje:** pod cudzym kuponem i pod bitwą, w której bierzesz udział, możesz zostawić jedną z pięciu emotek. Drugie kliknięcie ją cofa.
 - **Powiadomienia** (Ranking → Bitwy, Znajomi albo własny profil → „Włącz”): o wyzwaniu na bitwę i jej wyniku, zaproszeniu do znajomych i wygranym kuponie. Na iPhonie działają po dodaniu aplikacji do ekranu początkowego. Serwer i automat potrzebują tego samego klucza `VAPID_PRIVATE_KEY`; bez niego strona ich nie proponuje.
 - Kurs zapisuje serwer. Cały kupon można zmienić albo anulować do 10 minut przed jego pierwszym meczem.

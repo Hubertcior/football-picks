@@ -649,6 +649,8 @@ def test_bitwa_od_wyzwania_do_wyniku(api, conn):
         ("Ala", 5.8, True, [True, True, True]), ("Bea", 3.9, False, [True, False, True]), ("Cel", None, False, None)]
     assert [(r["nick"], r["won"], r["lost"], r["drawn"]) for r in got["record"]] == [("Bea", 1, 0, 0)]  # kto nie typował, nie przegrywa
     assert [(r["nick"], r["won"], r["lost"]) for r in fights(api, b)["record"]] == [("Ala", 0, 1)] and fights(api, c)["record"] == []
+    won = lambda uid: api.get(f"/api/players/{uid}", headers=c).json()["battles"]             # bilans na profilu widzi cała liga
+    assert (won(ala), won(bea), won(cel)) == ({"won": 1, "lost": 0, "drawn": 0}, {"won": 0, "lost": 1, "drawn": 0}, {"won": 0, "lost": 0, "drawn": 0})
     assert coupons(api, a) == [] and api.get("/api/ranking", headers=a).json()["players"][0]["settled"] == 0
 
 
@@ -909,3 +911,36 @@ def test_baza_zamknieta_dla_przegladarki(conn):
 def test_cors_tylko_dla_naszej_strony(api):
     ask = lambda o: api.options("/api/coupons", headers={"Origin": o, "Access-Control-Request-Method": "PUT"}).headers.get("access-control-allow-origin")
     assert ask("https://hubertcior.github.io") == "https://hubertcior.github.io" and ask("https://zla.example") is None
+
+
+# --- ulubiona drużyna i bilans bitew ---
+def test_ulubiona_druzyna(api, conn):
+    (a, ala), (b, bea) = player(conn), player(conn, "Bea")
+    friends(conn, ala, bea)
+    club = lambda h, x: api.put("/api/me/club", headers=h, json={"club": x}).status_code
+    assert api.get("/api/me", headers=a).json()["club"] is None
+    assert club(a, "Man City") == 204 and [club(a, x) for x in ("Legia", "", "<b>x</b>", 5)] == [422] * 4
+    assert api.put("/api/me/club", json={"club": "Lens"}).status_code == 401
+    assert api.get("/api/me", headers=a).json()["club"] == "Man City"
+    assert api.get(f"/api/players/{ala}", headers=b).json()["club"] == "Man City"
+    assert api.get("/api/friends", headers=b).json()["friends"][0]["club"] == "Man City"
+    assert {p["nick"]: p["club"] for p in api.get("/api/ranking", headers=b).json()["players"] if not p["is_model"]} == {"Ala": "Man City", "Bea": None}
+    assert club(a, None) == 204 and api.get("/api/me", headers=a).json()["club"] is None
+
+
+def test_kluby_takie_same_na_stronie_i_serwerze():
+    import re
+    from liga.clubs import CLUBS
+    root = Path(__file__).parents[2]
+    kits = (root / "docs" / "kits.js").read_text(encoding="utf-8")
+    assert set(re.findall(r'"([^"]+)": \[', kits[kits.index("const LEAGUES"):kits.index("const CLUBS")])) == CLUBS
+    played = {t for r in json.loads((root / "docs" / "data" / "results.json").read_text(encoding="utf-8")) for t in r[2:4]}
+    assert played <= CLUBS  # każdy klub z bieżącego sezonu można wybrać
+
+
+def test_bilans_bitew_na_profilu():
+    from liga.battles import totals
+    p = lambda me=False, won=None: {"me": me} | ({} if won is None else {"points": 1, "won": won})
+    b = lambda *players, state="done": {"state": state, "players": list(players)}
+    assert totals([b(p(True, True), p(won=False)), b(p(True, False), p(won=True), p(won=False)), b(p(True, True), p(won=True)),
+                   b(p(True), p(won=True), p(won=False)), b(p(True, True), state="void"), b(p(True), p(), state="live")]) == {"won": 1, "lost": 1, "drawn": 1}

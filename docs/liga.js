@@ -12,7 +12,7 @@ const Liga = (() => {
   const pts = (x) => (x > 0 ? "+" : "") + num(x, 2) + " pkt";
 
   function save(s) {
-    session = s && { nick: session?.nick, ...s };
+    session = s && { nick: session?.nick, club: session?.club, ...s };
     try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch (e) { console.error(e); }
     account();
   }
@@ -20,7 +20,7 @@ const Liga = (() => {
   function account() {
     const a = $("konto"), name = session?.nick;
     a.classList.toggle("primary", !session);
-    a.replaceChildren(...(!session ? ["Zaloguj się"] : name ? [Kits.player(name, [...name][0].toUpperCase()), el("span", {}, name)] : ["Mój profil"]));
+    a.replaceChildren(...(!session ? ["Zaloguj się"] : name ? [Kits.player(session), el("span", {}, name)] : ["Mój profil"]));
     if (name) a.setAttribute("aria-label", `Mój profil: ${name}`); else a.removeAttribute("aria-label");
   }
   async function loadMe(fresh = false) {
@@ -28,7 +28,7 @@ const Liga = (() => {
     const first = !me;
     me = await api("GET", "me");
     if (first) Push.ready.then(() => { const d = Push.body(); if (d && me?.push_key) return api("POST", "devices", d); }).catch(console.warn); // urządzenie zawsze przypisane do zalogowanego gracza
-    if (session.nick !== me.nick) save({ ...session, nick: me.nick });
+    if (session.nick !== me.nick || session.club !== me.club) save({ ...session, nick: me.nick, club: me.club });
     badge();
   }
 
@@ -212,7 +212,7 @@ const Liga = (() => {
     if (friends.outgoing.some((f) => f.id === id)) return [removeButton(id, "Cofnij zaproszenie")];
     return [button("Dodaj", () => relation("POST", id, "del-" + id), { "data-key": "add-" + id, "aria-label": "Dodaj do znajomych" })];
   }
-  const personRow = (p, note) => el("li", { class: "person" }, el("a", { href: "#gracz/" + p.id }, Kits.player(p.nick, [...p.nick][0].toUpperCase()), el("span", { class: "rank-name" }, el("strong", {}, p.nick), note ? el("small", {}, note) : null)), el("div", { class: "person-do" }, friendButtons(p.id)));
+  const personRow = (p, note) => el("li", { class: "person" }, el("a", { href: "#gracz/" + p.id }, Kits.player(p), el("span", { class: "rank-name" }, el("strong", {}, p.nick), note ? el("small", {}, note) : null)), el("div", { class: "person-do" }, friendButtons(p.id)));
   function friendsView() {
     const list = (title, people, note) => (people.length ? [el("h2", {}, title), el("ul", { class: "ranks" }, people.map((p) => personRow(p, note)))] : []);
     const known = new Set([me.id, ...friends.friends, ...friends.incoming, ...friends.outgoing].map((x) => x.id ?? x)), others = ranking.players.filter((p) => !p.is_model && !known.has(p.id)).sort((a, b) => a.nick.localeCompare(b.nick, "pl"));
@@ -307,7 +307,7 @@ const Liga = (() => {
     const actions = (x) => (x.state === "done" ? again(x) : x.state !== "open" ? [] : called(x) ? [open(x, "Typuj", { class: "primary" }), leave(x, "Odrzuć")] : [open(x, "Zmień typy"), leave(x, x.mine ? "Odwołaj bitwę" : "Zrezygnuj")]);
     const part = (title, list) => (list.length ? [el("h2", {}, title), el("div", { class: "cards" }, list.map((x) => Battle.card(x, actions(x), reactTo("battles", x))))] : []);
     const soon = (list) => [...list].sort((x, y) => Date.parse(x.match.kickoff) - Date.parse(y.match.kickoff));
-    return [el("div", { class: "mycard" }, Kits.player(me.nick, "VS"), el("div", {}, el("strong", {}, "Jeden mecz, te same kursy"), el("p", {}, "Wygrywa ten, kto lepiej go przeczyta. Bitwy nie zmieniają rankingu.")), el("a", { class: "pill", href: "#bitwa" }, "Nowa bitwa")), pushBox(),
+    return [el("div", { class: "mycard" }, Kits.player(me, "VS"), el("div", {}, el("strong", {}, "Jeden mecz, te same kursy"), el("p", {}, "Wygrywa ten, kto lepiej go przeczyta. Bitwy nie zmieniają rankingu.")), el("a", { class: "pill", href: "#bitwa" }, "Nowa bitwa")), pushBox(),
       ...part("Czekają na Twoje typy", soon(all.filter(called))), ...part("W grze", soon(all.filter((x) => (x.state === "open" && !called(x)) || x.state === "live"))),
       ...(battles.record.length ? [el("h2", {}, "Bilans ze znajomymi"), Battle.record(battles.record)] : []),
       ...part("Zakończone", all.filter((x) => x.state === "done" || x.state === "void")),
@@ -340,34 +340,46 @@ const Liga = (() => {
     return couponCard(c, { copy: !mine, note: Profile.couponNote(c), react: mine ? null : reactTo("coupons", c),
       title: withNick ? [el("a", { href: "#gracz/" + c.player_id }, nick({ ...c, me: mine })), el("span", { class: "muted" }, ", " + odds)] : odds });
   }
+  // Wybór ulubionej drużyny: liga, potem klub. Zapisuje się od razu po kliknięciu.
+  function clubBox() {
+    const leagues = Object.keys(Kits.LEAGUES), grid = el("div", { class: "clubs" }), chips = el("div", { class: "filters chips" });
+    const pick = (club) => run(async () => { await api("PUT", "me/club", { club }); await loadMe(true); profile = { ...profile, club }; message = club ? "Drużyna zapisana." : "Drużyna usunięta."; }, "club");
+    const show = (league) => {
+      chips.replaceChildren(...leagues.map((l) => button(l, () => { show(l); chips.querySelector("[aria-pressed=true]").focus(); }, { "aria-pressed": String(l === league) })));
+      grid.replaceChildren(...Object.keys(Kits.LEAGUES[league]).sort((a, b) => a.localeCompare(b, "pl")).map((c) => { const b = button("", () => pick(c), { "aria-pressed": String(c === profile.club) }); b.append(Kits.shirt(Kits.of(c)), el("span", {}, c)); return b; }));
+    };
+    show(leagues.find((l) => Object.hasOwn(Kits.LEAGUES[l], profile.club ?? "")) ?? leagues[0]);
+    return el("details", { class: "card club-box" }, el("summary", { "data-key": "club" }, profile.club ? "Zmień ulubioną drużynę" : "Wybierz ulubioną drużynę"),
+      el("p", { class: "muted" }, "Jej koszulka będzie Twoim zdjęciem profilowym. Zobaczą ją inni gracze."), chips, grid, profile.club ? button("Usuń drużynę", () => pick(null)) : null);
+  }
   const withScope = (filters) => { filters.append(scope()); return filters; };
   function profileView() {
     const other = !profile.me && !profile.is_model, asked = friends.incoming.some((f) => f.id === profile.id);
     return [el("p", {}, el("a", { href: "#gracze" }, "Wróć do kuponów graczy")),
-      ...Profile.view(profile, { under: other ? el("div", { class: "filters befriend" }, asked ? el("span", {}, "Chce Cię dodać do znajomych.") : isFriend(profile.id) ? el("span", {}, "Jesteście znajomymi.") : null, friendButtons(profile.id)) : null, react: profile.me ? null : (c) => reactTo("coupons", c) }), profile.me && pushBox(true), resetBox()].filter(Boolean);
+      ...Profile.view(profile, { under: other ? el("div", { class: "filters befriend" }, asked ? el("span", {}, "Chce Cię dodać do znajomych.") : isFriend(profile.id) ? el("span", {}, "Jesteście znajomymi.") : null, friendButtons(profile.id)) : profile.me ? clubBox() : null, react: profile.me ? null : (c) => reactTo("coupons", c) }), profile.me && pushBox(true), resetBox()].filter(Boolean);
   }
 
   // Wynik gracza: współczynnik od 20 kuponów, wcześniej punkty.
   const score = (r) => (r.roi_ranked ? pct(r.roi, true) : pts(r.profit));
   function myCard(rows) {
     const s = Coupon.standing(rows), min = ranking.min_for_roi;
-    if (!s) return el("div", { class: "mycard" }, Kits.player(me.nick, "?"), el("div", {}, el("strong", {}, "Jeszcze bez miejsca"), el("p", {}, "Dostaniesz numer po pierwszym rozliczonym kuponie z tego okresu.")), el("a", { class: "pill", href: "#mecze" }, "Wybierz mecz"));
+    if (!s) return el("div", { class: "mycard" }, Kits.player(me, "?"), el("div", {}, el("strong", {}, "Jeszcze bez miejsca"), el("p", {}, "Dostaniesz numer po pierwszym rozliczonym kuponie z tego okresu.")), el("a", { class: "pill", href: "#mecze" }, "Wybierz mecz"));
     const next = s.ahead ? `Przed Tobą: ${s.ahead.nick} (${score(s.ahead)}).` : onlyFriends ? "Prowadzisz wśród znajomych." : "Prowadzisz w lidze.";
-    return el("a", { class: "mycard", href: "#gracz/" + me.id }, Kits.player(me.nick, String(s.place)),
+    return el("a", { class: "mycard", href: "#gracz/" + me.id }, Kits.player(me, String(s.place)),
       el("div", {}, el("strong", {}, `${s.place}. miejsce z ${s.of}${onlyFriends ? " wśród znajomych" : ""}`), el("p", {}, next + (s.me.roi_ranked ? "" : ` Masz ${s.me.settled} z ${min} kuponów potrzebnych do współczynnika.`))), el("b", { class: "big" }, score(s.me)));
   }
   function rankingView() {
     const min = ranking.min_for_roi, rows = Coupon.rank(ranking.players.filter((r) => !onlyFriends || r.me || r.is_model || isFriend(r.id))), ai = rows.filter((r) => r.is_model), people = rows.filter((r) => !r.is_model).map((r, i) => ({ ...r, place: i + 1 }));
     const podium = people.length >= 3 && people[2].settled ? people.slice(0, 3) : [];
     const hits = (r) => (r.settled ? `trafione ${Math.round(r.hit * r.settled)} z ${r.settled}` : "bez rozliczonych kuponów");
-    const row = (r) => el("li", {}, el("a", { class: r.me ? "rank me" : "rank", href: "#gracz/" + r.id }, Kits.player(r.nick, r.is_model ? "AI" : r.settled ? String(r.place) : "–", r.is_model),
+    const row = (r) => el("li", {}, el("a", { class: r.me ? "rank me" : "rank", href: "#gracz/" + r.id }, Kits.player(r, r.is_model ? "AI" : r.settled ? String(r.place) : r.club ? "" : "–"),
       el("span", { class: "rank-name" }, el("strong", {}, nick(r)), el("small", {}, hits(r))),
       el("span", { class: "rank-score" }, el("b", {}, r.settled ? score(r) : "–"), el("small", {}, r.roi_ranked ? pts(r.profit) : `${r.settled} z ${min} kuponów`))));
     return [
       myCard(rows),
       withScope(switcher([["week", "Ten tydzień"], ["season", "Sezon"]], period, (k) => run(async () => { const r = await api("GET", "ranking?period=" + k); ranking = r; period = k; }, "p-" + k), "p-")),
       onlyFriends && !friends.friends.length ? noFriends() : null,
-      podium.length ? el("ol", { class: "podium" }, podium.map((r) => el("li", { class: "p" + r.place }, el("a", { href: "#gracz/" + r.id }, Kits.player(r.nick, String(r.place)), el("strong", {}, nick(r)), el("span", { class: "step" }, el("b", {}, score(r)), el("small", {}, hits(r))))))) : null,
+      podium.length ? el("ol", { class: "podium" }, podium.map((r) => el("li", { class: "p" + r.place }, el("a", { href: "#gracz/" + r.id }, Kits.player(r, String(r.place)), el("strong", {}, nick(r)), el("span", { class: "step" }, el("b", {}, score(r)), el("small", {}, hits(r))))))) : null,
       el("ol", { class: "ranks" }, [...ai, ...people.slice(podium.length)].map(row)),
       el("details", { class: "card" }, el("summary", {}, "Jak liczymy ranking"),
         el("p", {}, "Trafiony kupon z kursem 2,50 daje +1,50 pkt, a każdy przegrany −1 pkt."),

@@ -23,5 +23,5 @@ def with_reactions(conn, rows: list[dict], me, column: str = "coupon_id") -> lis
 
 def profile_of(conn, player_id) -> dict | None:
     """Profil gracza z kuponami: bez e-maila i uprawnień."""
-    row = conn.execute("select id, nick, is_model, created_at as joined from liga.players where id = %s", (player_id,)).fetchone()
+    row = conn.execute("select id, nick, club, is_model, created_at as joined from liga.players where id = %s", (player_id,)).fetchone()
     return row and row | {"coupons": coupons_where(conn, "c.player_id = %s", (player_id,), 1000)}
