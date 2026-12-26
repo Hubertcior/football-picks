@@ -54,6 +54,8 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Edycja całego kuponu zamyka się 10 minut przed jego pierwszym meczem.** Nowy kupon można postawić do rozpoczęcia meczu, ale postawiony później niż 10 minut przed nim nie da się już zmienić.
 - **Przy edycji zostawione typy trzymają stary kurs**, a nowe biorą bieżący.
 - **Kupon to 1 punkt i liczy się w rankingu jako jeden wynik.** Zysk to łączny kurs minus 1. W kuponie jest najwyżej jeden typ na mecz i 20 typów. Dwóch identycznych kuponów nie można mieć.
+- **O miejscu decyduje współczynnik (punkty na kupon), a nie suma punktów**, żeby nie opłacało się stawiać masowo. Poniżej 20 kuponów gracz jest niżej, w kolejności punktów: jeden szczęśliwy kupon nie daje pierwszego miejsca.
+- **AI jest zawsze pierwsze, bez numeru.** To punkt odniesienia, a nie zwycięzca, więc obok widać jego prawdziwy wynik.
 - **Tydzień liczy się od poniedziałku, sezon od 1 lipca**, według ostatniego meczu kuponu i czasu polskiego.
 - **Konto Model stawia jeden kupon dziennie (kupon AI)**, ten sam, który widać na stronie. Do 26.12.2026 stawiało osobny kupon na każdy mecz; te kupony zostały.
 - **Wszyscy gracze widzą nawzajem swoje kupony od razu po postawieniu**, także przed meczem. Formularz rejestracji o tym informuje. E-maile nie są nikomu pokazywane.

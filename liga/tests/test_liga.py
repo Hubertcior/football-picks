@@ -388,9 +388,16 @@ def test_ranking(api, conn):
     assert season["Ala"]["profit"] == pytest.approx(1) and season["Ala"]["roi"] == pytest.approx(.05)
     assert season["Ala"]["hit"] == .5 and season["Ala"]["settled"] == 20 and season["Ala"]["roi_ranked"] and season["Ala"]["me"]
     assert season["Bob"]["settled"] == 3 and not season["Bob"]["roi_ranked"] and season["Bob"]["profit"] == pytest.approx(3.3)
+    assert [p["nick"] for p in api.get("/api/ranking", headers=a).json()["players"]] == ["Model", "Ala", "Bob"]  # Bob ma więcej punktów, ale 3 kupony
     weekly = {p["nick"]: p for p in api.get("/api/ranking?period=week", headers=a).json()["players"]}
     assert weekly["Ala"]["settled"] == 0 and weekly["Ala"]["roi"] is None and weekly["Bob"]["settled"] == 3
     assert "is_admin" not in season["Ala"] and "example.com" not in api.get("/api/ranking", headers=a).text
+
+
+def test_kolejnosc_rankingu():
+    r = lambda nick, n, profit, ai=False: {"nick": nick, "is_model": ai, "settled": n, "profit": profit, "roi": profit / n if n else None, "roi_ranked": n >= 20}
+    rows = [r("nowy", 0, 0), r("masowy", 30000, 300), r("szczęściarz", 1, 9), r("dobry", 20, 4), r("pechowiec", 3, -3), r("AI", 50, -20, True), r("słaby", 40, -8)]
+    assert [x["nick"] for x in sorted(rows, key=server.rank_key)] == ["AI", "dobry", "masowy", "słaby", "szczęściarz", "pechowiec", "nowy"]
 
 
 def test_granice_okresow():

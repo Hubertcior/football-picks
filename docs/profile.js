@@ -72,7 +72,7 @@ const Profile = (() => {
       s.form.length ? el("div", { class: "form", role: "img", "aria-label": `Ostatnie kupony, od najstarszego: ${s.form.map((w) => (w ? "trafiony" : "przegrany")).join(", ")}` },
         el("span", { class: "muted" }, "Forma"), s.form.map((w) => el("i", { class: w ? "won" : "lost" }, w ? "✓" : "✕"))) : null,
       el("div", { class: "tiles" }, tile("Zysk", pts(s.profit), "od początku"), tile("Skuteczność", pct(s.settled ? s.won / s.settled : null), `${s.won} z ${s.settled} rozliczonych`),
-        tile("ROI", pct(s.roi, true), `w grze: ${s.open}`),
+        tile("Współczynnik", pct(s.roi, true), `w grze: ${s.open}`),
         tile("Najlepszy kupon", s.best === null ? "–" : pts(s.best), !s.streak ? null : s.streak > 0 ? `seria trafień: ${s.streak}` : `seria przegranych: ${-s.streak}`)),
       ...top,
       ...(open.length ? [el("h2", {}, "W grze"), el("div", { class: "cards" }, open.map(card))] : []),

@@ -2,8 +2,8 @@
 // Tryb „Liga” i zakładka „Ranking”: konta, kupony za 1 punkt i ranking. Zasad pilnuje serwer, tu jest tylko wygląd.
 const Liga = (() => {
   const KEY = "football-picks:sesja:v1";
-  let session = null, me = null, mode = "login", message = "", busy = false, inviteCode = "", inviteLink = "";
-  let ranking = null, period = "season", sort = "profit";
+  let session = null, me = null, mode = "login", message = "", busy = false, inviteCode = "", inviteLink = "", inviteOpen = false;
+  let ranking = null, period = "season";
   let page = "ranking", playerId = null, profile = null, feed = null, when = "today"; // co widać w zakładce „Ranking”
   let place = "view-liga"; // gdzie pokazać logowanie: przy meczach albo w rankingu
   const pts = (x) => (x > 0 ? "+" : "") + num(x, 2) + " pkt";
@@ -60,7 +60,7 @@ const Liga = (() => {
     change: (c, legs) => api("PUT", "coupons/" + c.id, body(legs)),
     cancel: (c) => api("DELETE", "coupons/" + c.id),
     onError: signedOut,
-    win: (stake, legs) => pts(Coupon.totalOdds(legs) - 1),
+    win: (stake, legs) => pts(Coupon.totalOdds(legs) - 1), loss: "-1,00 pkt",
     stakeText: () => "1 pkt",
     outcome: (c) => (c.profit === null ? `Możliwy zysk: ${pts(Coupon.totalOdds(c.legs) - 1)}` : `Wynik: ${pts(c.profit)}`),
     foot: "Cały kupon możesz zmienić albo anulować do 10 minut przed pierwszym meczem. Twoje kupony widzą inni gracze ligi.",
@@ -122,21 +122,23 @@ const Liga = (() => {
   const profileView = () => [el("p", {}, el("a", { href: "#gracze" }, "← Kupony graczy")), ...Profile.view(profile)];
 
   function rankingView() {
-    const min = ranking.min_for_roi, byRoi = sort === "roi";
-    const rows = byRoi ? [...ranking.players].sort((a, b) => b.roi_ranked - a.roi_ranked || (a.roi_ranked ? b.roi - a.roi : b.settled - a.settled)) : ranking.players;
+    const min = ranking.min_for_roi;
+    let place = 0;
     return [
       switcher([["week", "Ten tydzień"], ["season", "Sezon"]], period, (k) => run(async () => { const r = await api("GET", "ranking?period=" + k); ranking = r; period = k; }, "p-" + k), "p-"),
-      switcher([["profit", "Według zysku"], ["roi", "Według ROI"]], sort, (k) => { sort = k; renderRanking("s-" + k); }, "s-"),
-      table(["Gracz", "Zysk", "ROI", "Skuteczność", "Kuponów"], rows.map((r, i) => ({ main: r.me, cells: [
-        el("a", { href: "#gracz/" + r.id }, `${byRoi && !r.roi_ranked ? "–" : i + 1 + "."} ${nick(r)}`),
-        num(r.profit, 2), r.roi_ranked ? pct(r.roi, true) : `${r.settled}/${min}`, pct(r.hit), String(r.settled)] }))),
-      el("p", { class: "muted" }, `Od ${day(ranking.since)}, według ostatniego meczu kuponu. Kupon to 1 punkt; zwroty się nie liczą. ROI pokazujemy od ${min} rozliczonych kuponów. Model (AI) stawia jeden kupon dziennie o kursie około 2,0. Kliknij gracza, żeby zobaczyć jego profil i kupony.`)];
+      table(["Gracz", "Współcz.", "Punkty", "Trafione"], ranking.players.map((r) => ({ main: r.me, cells: [
+        el("a", { href: "#gracz/" + r.id }, `${r.is_model ? "★" : ++place + "."} ${nick(r)}`),
+        r.roi_ranked ? pct(r.roi, true) : `${r.settled}/${min}`, (r.profit > 0 ? "+" : "") + num(r.profit), r.settled ? `${Math.round(r.hit * r.settled)} z ${r.settled}` : "–"] }))),
+      el("p", {}, "Trafiony kupon z kursem 2,50 daje +1,50 pkt, a każdy przegrany −1 pkt."),
+      el("p", { class: "muted" }, `Współcz. (współczynnik) to punkty podzielone przez liczbę kuponów, więc samo stawianie wielu kuponów nie pomaga. Liczy się od ${min} rozliczonych kuponów; wcześniej gracz jest niżej, a o kolejności decydują punkty. ` +
+        `AI jest zawsze na górze, poza numeracją. Okres od ${day(ranking.since)}, według ostatniego meczu kuponu; zwroty się nie liczą.`)];
   }
 
   function inviteBox() {
     if (!me.is_admin) return null;
-    const box = el("details", inviteLink ? { open: "" } : {}, el("summary", {}, "Zaproś znajomego"),
+    const box = el("details", inviteOpen ? { open: "" } : {}, el("summary", {}, "Zaproś znajomego"),
       button("Utwórz link", () => run(async () => { inviteLink = location.origin + location.pathname + "#liga/" + (await api("POST", "invites")).code; }, "copy"), { "data-key": "invite" }));
+    box.ontoggle = () => { if (box.isConnected) inviteOpen = box.open; }; // odświeżenie rankingu nie zamyka okienka
     if (inviteLink) {
       const input = el("input", { readonly: "", value: inviteLink, "aria-label": "Link z zaproszeniem" });
       const copy = button("Kopiuj", async () => { try { await navigator.clipboard.writeText(inviteLink); copy.textContent = "Skopiowano"; } catch { input.select(); } }, { "data-key": "copy" });

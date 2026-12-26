@@ -151,7 +151,8 @@ function createBetting(o) {
       input.value = stakeText; input.oninput = () => { stakeText = input.value; refresh(); };
     }
     const form = el("form", {}, input ? el("label", { for: "stake" }, "Wirtualna stawka (zł)") : el("div", { class: "pick" }, el("span", {}, "Stawka"), el("b", {}, "1 pkt")), input,
-      el("div", { class: "pick" }, el("span", {}, o.stake ? "Możliwa wygrana" : "Możliwy zysk"), win),
+      el("div", { class: "pick" }, el("span", {}, o.stake ? "Możliwa wygrana" : "Gdy trafisz"), win),
+      o.loss ? el("div", { class: "pick" }, el("span", {}, "Gdy przegrasz"), el("b", {}, o.loss)) : null,
       el("p", { class: "muted" }, slip.length ? `Szansa całego kuponu wg modelu: ${pct(Coupon.chance(slip))}. ${Coupon.editable({ status: "open", legs: slip }) ? `Edycja do ${lockTime(slip)}.` : "Pierwszy mecz jest za mniej niż 10 minut, więc nie zmienisz już tego kuponu."}` : "Dodaj typ albo porzuć zmiany."),
       el("button", { class: "primary", disabled: slip.length ? null : "" }, editing ? "Zapisz zmiany" : "Postaw"),
       editing ? button("Porzuć zmiany", () => { endSlip(); tab = "moje"; message = ""; Nav.go("kupony"); }) : null);

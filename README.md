@@ -84,7 +84,8 @@ Tryb **Liga** wymaga konta i liczy się do rankingu. Typy łączy się w kupon i
 
 - Konto zakłada się tylko z jednorazowym linkiem, ważnym 7 dni. Tworzy go administrator w „Zaproś znajomego”.
 - Kurs zapisuje serwer. Cały kupon można zmienić albo anulować do 10 minut przed jego pierwszym meczem.
-- Kupony rozlicza automat po północy. Ranking ma filtr tydzień/sezon, a ROI jest liczone od 20 rozliczonych kuponów.
+- Kupony rozlicza automat po północy. Trafiony kupon daje kurs minus 1 pkt, przegrany zabiera 1 pkt.
+- Ranking (tydzień albo sezon) ustawia graczy według współczynnika: punkty podzielone przez liczbę kuponów, od 20 rozliczonych. AI jest zawsze na górze, poza numeracją.
 - Serwer: `liga/server.py` (FastAPI na Vercel). Baza i logowanie: Supabase. Schemat: `supabase/migrations/`.
 - Testy: `python -m pytest liga/tests` z adresem **pustej, testowej** bazy w `LIGA_TEST_DB` (testy kasują schemat `liga`).
 
