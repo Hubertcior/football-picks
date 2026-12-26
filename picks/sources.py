@@ -3,6 +3,7 @@
 Nazwy drużyn są tu jeszcze takie, jak w źródle; na nasze zamienia je teams.map_team.
 """
 import os
+import time
 from datetime import datetime, timedelta
 
 import requests
@@ -11,6 +12,8 @@ from . import config, odds_api
 
 SourceError = odds_api.OddsError  # komunikat nigdy nie zawiera adresu ani klucza
 COMPETITIONS = {"E0": "PL", "SP1": "PD", "I1": "SA", "D1": "BL1", "F1": "FL1"}
+RUNNING = {"SCHEDULED", "TIMED", "IN_PLAY", "PAUSED"}  # mecz przełożony albo odwołany nie czeka na wynik
+TRIES, PAUSE = 6, 7  # sekundy; limit to 10 zapytań na minutę
 
 
 def _json(url: str, **kwargs):
@@ -24,17 +27,36 @@ def _json(url: str, **kwargs):
 
 
 def football_data(leagues: list[str], now: datetime):
-    """football-data.org: wszystkie ligi w jednym zapytaniu."""
+    """football-data.org: wszystkie ligi w jednym zapytaniu.
+
+    Ich serwery bywają niezgodne: co drugi potrafi twierdzić, że skończony mecz się nie zaczął. Wtedy pytamy ponownie.
+    """
     key = os.environ.get("FOOTBALL_DATA_KEY", "").strip()
     if not key:
         raise SourceError("brak FOOTBALL_DATA_KEY")
-    data = _json("https://api.football-data.org/v4/matches", headers={"X-Auth-Token": key}, params={
-        "competitions": ",".join(COMPETITIONS[lg] for lg in leagues),
-        "dateFrom": (now - timedelta(days=3)).date().isoformat(), "dateTo": (now + timedelta(days=1)).date().isoformat()})
-    ours = {code: lg for lg, code in COMPETITIONS.items()}
-    return [(ours[m["competition"]["code"]], odds_api.parse_time(m["utcDate"]), m["homeTeam"]["name"], m["awayTeam"]["name"],
-             m["score"]["fullTime"]["home"], m["score"]["fullTime"]["away"])
-            for m in data["matches"] if m["status"] == "FINISHED" and m["score"]["fullTime"]["home"] is not None], None
+    ours, found = {code: lg for lg, code in COMPETITIONS.items()}, {}
+    for attempt in range(TRIES):
+        if attempt:
+            time.sleep(PAUSE)
+        try:
+            matches = _json("https://api.football-data.org/v4/matches", headers={"X-Auth-Token": key}, params={
+                "competitions": ",".join(COMPETITIONS[lg] for lg in leagues),
+                "dateFrom": (now - timedelta(days=3)).date().isoformat(), "dateTo": (now + timedelta(days=1)).date().isoformat()})["matches"]
+        except SourceError:
+            if found:  # wcześniejsza odpowiedź coś dała, więc jej nie tracimy
+                break
+            raise
+        late = False
+        for m in matches:
+            league, kickoff, goals = ours[m["competition"]["code"]], odds_api.parse_time(m["utcDate"]), m["score"]["fullTime"]
+            match = (league, kickoff, m["homeTeam"]["name"], m["awayTeam"]["name"])
+            if m["status"] == "FINISHED" and goals["home"] is not None:
+                found[match] = (goals["home"], goals["away"])
+            elif match not in found and m["status"] in RUNNING and kickoff + timedelta(minutes=config.MATCH_MINUTES) <= now:
+                late = True
+        if not late:
+            break
+    return [(*match, *goals) for match, goals in found.items()], None
 
 
 def openligadb(leagues: list[str], now: datetime):

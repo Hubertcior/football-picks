@@ -1,0 +1,37 @@
+[
+ {
+  "league": "E0",
+  "date": "2026-12-26",
+  "home": "Everton",
+  "away": "Sunderland",
+  "kickoff": "2026-12-26T15:00:00+00:00"
+ },
+ {
+  "league": "E0",
+  "date": "2026-12-26",
+  "home": "Fulham",
+  "away": "Brighton",
+  "kickoff": "2026-12-26T15:00:00+00:00"
+ },
+ {
+  "league": "E0",
+  "date": "2026-12-26",
+  "home": "Ipswich",
+  "away": "Brentford",
+  "kickoff": "2026-12-26T15:00:00+00:00"
+ },
+ {
+  "league": "E0",
+  "date": "2026-12-26",
+  "home": "Tottenham",
+  "away": "Bournemouth",
+  "kickoff": "2026-12-26T15:00:00+00:00"
+ },
+ {
+  "league": "E0",
+  "date": "2026-12-26",
+  "home": "Hull",
+  "away": "Liverpool",
+  "kickoff": "2026-12-26T17:30:00+00:00"
+ }
+]

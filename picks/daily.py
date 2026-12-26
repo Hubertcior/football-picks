@@ -111,6 +111,7 @@ def run(now: datetime | None = None) -> int:
     now = now or datetime.now(timezone.utc)
     today = now.astimezone(config.WARSAW).date()
     odds_api.load_env()
+    scores.remember(now)
     warnings = []
 
     fresh = history.download(today)

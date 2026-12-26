@@ -33,13 +33,31 @@ def with_scores(hist: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([hist, extra[new].astype({"hg": float, "ag": float})], ignore_index=True)
 
 
-def due(now: datetime) -> list[dict]:
-    """Mecze z oferty, które powinny już być skończone, a nie mają zapisanego szybkiego wyniku."""
+def _started(now: datetime, minutes: int = 0) -> list[dict]:
+    """Mecze z oferty i z listy oczekujących, które zaczęły się co najmniej tyle minut temu i nie mają szybkiego wyniku."""
     offers = config.WEB_DATA / "offers.json"
     matches = json.loads(offers.read_text(encoding="utf-8"))["matches"] if offers.exists() else []
+    if config.WAITING_PATH.exists():
+        matches += json.loads(config.WAITING_PATH.read_text(encoding="utf-8"))
     saved = {tuple(r[:4]) for r in _saved()}
-    return [m for m in matches if odds_api.parse_time(m["kickoff"]) + timedelta(minutes=config.MATCH_MINUTES) <= now
-            and (m["league"], m["date"], m["home"], m["away"]) not in saved]
+    fields = ("league", "date", "home", "away")
+    found = {tuple(m[k] for k in fields): {k: m[k] for k in (*fields, "kickoff")} for m in matches
+             if odds_api.parse_time(m["kickoff"]) + timedelta(minutes=minutes) <= now}
+    return [m for key, m in found.items() if key not in saved]
+
+
+def due(now: datetime) -> list[dict]:
+    """Mecze, które powinny już być skończone, a czekają na wynik."""
+    return _started(now, config.MATCH_MINUTES)
+
+
+def remember(now: datetime) -> None:
+    """Przed nadpisaniem oferty: rozpoczęte mecze bez wyniku znikną z niej, więc zapisujemy je osobno.
+
+    Po 3 dniach źródła już ich nie pokazują; wtedy wynik przychodzi z football-data.co.uk.
+    """
+    rows = [m for m in _started(now) if odds_api.parse_time(m["kickoff"]) > now - timedelta(days=3)]
+    config.WAITING_PATH.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 def _spare(left: int | None, now: datetime) -> bool:

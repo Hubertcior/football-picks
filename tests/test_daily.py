@@ -25,7 +25,7 @@ def world(tmp_path, monkeypatch):
     hist = synthetic()
     hist = hist[hist.date < "2026-09-01"]
     state = {"hist": hist, "events": [], "errors": []}
-    for name in ("DB_PATH", "CACHE_PATH", "UNMAPPED_PATH", "REPORT_PATH", "SCORES_PATH"):
+    for name in ("DB_PATH", "CACHE_PATH", "UNMAPPED_PATH", "REPORT_PATH", "SCORES_PATH", "WAITING_PATH"):
         monkeypatch.setattr(config, name, tmp_path / name)
     monkeypatch.setattr(config, "WEB_DATA", tmp_path / "web")
     monkeypatch.setattr(config, "FIRST_TRAIN_SEASON", 2023)
@@ -273,6 +273,18 @@ def test_co_godzine_tylko_gdy_mecz_sie_skonczyl(world, feeds):
     assert daily.live(NOW + timedelta(hours=11)) is False and len(feeds["calls"]) == 1  # drugi mecz jeszcze trwa
 
 
+def test_odswiezenie_oferty_nie_gubi_rozpoczetych_meczow(world, feeds):
+    for h in (8.5, 9):                                                                   # ręczne przebiegi w trakcie meczu
+        world["events"] = [event("E06", "E01", hours=10)]
+        daily.run(NOW + timedelta(hours=h))
+    assert [m["home"] for m in world["offers"]()["matches"]] == ["E06"]                  # mecz E07 zniknął z oferty
+    feeds["org"] = [score("E07", "E00", 2, 0)]
+    assert daily.live(NOW + timedelta(hours=10)) is True
+    assert ["E0", "2026-09-01", "E07", "E00", 2, 0] in world["results"]()
+    daily.run(NOW + timedelta(hours=11))
+    assert "E07" not in config.WAITING_PATH.read_text(encoding="utf-8")                  # ma wynik, więc już nie czeka
+
+
 def test_kolejne_zrodlo_gdy_pierwsze_nie_dziala(world, feeds):
     feeds["org"], feeds["paid"] = odds_api.OddsError("HTTP 429"), [score("E07", "E00", 1, 0)]
     assert daily.live(NOW + timedelta(hours=10)) is True and feeds["calls"] == ["org", "paid"]
@@ -335,6 +347,37 @@ def test_odpowiedzi_zrodel_maja_ten_sam_zapis(monkeypatch):
     monkeypatch.setattr(requests, "get", lambda *a, **k: type("R", (), {"status_code": 429}))
     with pytest.raises(sources.SourceError, match="HTTP 429"):
         sources.football_data(["D1"], now)
+
+
+def test_nieaktualna_odpowiedz_jest_ponawiana(monkeypatch):
+    from picks import sources
+    now = datetime(2026, 9, 1, 21, tzinfo=timezone.utc)
+
+    def game(home, status, goals=None, at="18:30"):
+        return {"competition": {"code": "PL"}, "utcDate": f"2026-09-01T{at}:00Z", "status": status, "homeTeam": {"name": home},
+                "awayTeam": {"name": "X"}, "score": {"fullTime": {"home": goals, "away": goals}}}
+    old = [game("A", "TIMED"), game("B", "TIMED")]
+    pauses = []
+    monkeypatch.setattr(sources.time, "sleep", pauses.append)
+    monkeypatch.setenv("FOOTBALL_DATA_KEY", "tajny")
+
+    def ask(*replies):
+        left, pauses[:] = list(replies), []
+
+        def reply(url, **k):
+            r = left.pop(0)
+            if isinstance(r, Exception):
+                raise r
+            return {"matches": r}
+        monkeypatch.setattr(sources, "_json", reply)
+        found = {x[2]: x[4] for x in sources.football_data(["E0"], now)[0]}
+        return found, len(replies) - len(left)
+    assert ask(old, [game("A", "FINISHED", 1), game("B", "TIMED")], [game("A", "TIMED"), game("B", "FINISHED", 2)], old) == ({"A": 1, "B": 2}, 3)
+    assert ask([game("A", "FINISHED", 1), game("B", "POSTPONED"), game("C", "IN_PLAY", 0, "20:00")], old) == ({"A": 1}, 1)  # nic nie czeka
+    assert ask(*[old] * 6) == ({}, 6) and pauses == [sources.PAUSE] * 5                  # po 6 próbach czekamy do następnej godziny
+    assert ask([game("A", "FINISHED", 1), game("B", "TIMED")], sources.SourceError("HTTP 429")) == ({"A": 1}, 2)
+    with pytest.raises(sources.SourceError):
+        ask(sources.SourceError("HTTP 403"))
 
 
 def test_kazdy_klub_ma_nazwe_ze_zrodel_wynikow():
