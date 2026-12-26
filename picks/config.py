@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HISTORY_DIR = ROOT / "data" / "history"
 DB_PATH = ROOT / "data" / "picks.sqlite"
 CACHE_PATH = ROOT / "data" / "odds_cache.json"
+SCORES_PATH = ROOT / "data" / "szybkie_wyniki.json"
 UNMAPPED_PATH = ROOT / "data" / "niedopasowane.txt"
 WEB_DATA = ROOT / "docs" / "data"
 REPORT_PATH = ROOT / "raport.md"

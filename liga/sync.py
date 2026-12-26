@@ -1,6 +1,7 @@
 """Codzienna synchronizacja z automatu: mecze i kursy, wyniki, rozliczenia, typy modelu.
 
 python -m liga.sync            pełna synchronizacja
+python -m liga.sync settle     tylko rozliczenie (nocą)
 python -m liga.sync invite     zaproszenie dla administratora
 """
 import json
@@ -78,12 +79,13 @@ def main() -> int:
         with connect() as conn:
             print(create_invite(conn, makes_admin=True))
         return 0
-    from picks import history
+    from picks import history, scores
+    night = "settle" in sys.argv
     offers = json.loads((config.WEB_DATA / "offers.json").read_text(encoding="utf-8"))
     with connect() as conn:
-        n = upsert_matches(conn, offers)
-        settled = settle(conn, history.load(), datetime.now(timezone.utc))
-        model = add_model_picks(conn)
+        n = 0 if night else upsert_matches(conn, offers)
+        settled = settle(conn, scores.with_scores(history.load()), datetime.now(timezone.utc))
+        model = 0 if night else add_model_picks(conn)
     print(f"Liga: meczów {n}, rozliczonych typów {settled}, nowych typów modelu {model}")  # bez nicków: log jest publiczny
     return 0
 

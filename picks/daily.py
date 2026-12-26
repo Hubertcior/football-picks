@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
-from . import config, features, history, odds_api, report, store
+from . import config, features, history, odds_api, report, scores, store
 from .model import Models, usable
 from .selection import best_pick, make_coupons
 from .settle import settle
@@ -60,6 +60,27 @@ def auto_picks(matches: list[dict], now: datetime) -> list[dict]:
     return picks
 
 
+def night(now: datetime | None = None) -> int:
+    """Nocny przebieg: tylko wyniki i rozliczenia. Kursy i typy zostają na rano."""
+    now = now or datetime.now(timezone.utc)
+    odds_api.load_env()
+    history.download(now.astimezone(config.WARSAW).date())
+    hist = history.load()
+    new, errors, remaining = scores.fetch(hist, now)
+    results = scores.with_scores(hist)
+    db = store.connect()
+    print(f"Nowych wyników: {new}, rozliczono kuponów: {settle(db, results, now)}")
+    warnings = [f"Nie pobrano wyników: {e}" for e in errors]
+    report.export_night(db, now, remaining, warnings)
+    report.export_results(results, now)
+    db.close()
+    if remaining is not None:
+        print(f"Pozostało kredytów API: {remaining}")
+    for w in warnings:
+        print(f"UWAGA: {w}")
+    return 1 if errors else 0
+
+
 def run(now: datetime | None = None) -> int:
     now = now or datetime.now(timezone.utc)
     today = now.astimezone(config.WARSAW).date()
@@ -69,7 +90,7 @@ def run(now: datetime | None = None) -> int:
     fresh = history.download(today)
     hist = history.load()
     db = store.connect()
-    print(f"Rozliczono kuponów: {settle(db, hist, now)}")
+    print(f"Rozliczono kuponów: {settle(db, scores.with_scores(hist), now)}")
 
     odds = odds_api.fetch(now)
     warnings += [f"Nie pobrano kursów: {e}" for e in odds["errors"]]
@@ -99,7 +120,8 @@ def run(now: datetime | None = None) -> int:
         print("Brak meczów w najbliższej dobie.")
 
     report.export(db, now, today_count, odds["remaining"], warnings)
-    report.export_offers(matches, len(fixtures) - len(matches), odds["fetched_at"], hist, now)
+    report.export_offers(matches, len(fixtures) - len(matches), odds["fetched_at"])
+    report.export_results(scores.with_scores(hist), now)
     print(f"Oferta na 7 dni: {len(matches)} meczów")
     db.close()
     print(f"Pozostało kredytów API: {odds['remaining']}")

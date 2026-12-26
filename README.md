@@ -25,7 +25,7 @@ Pełne wyniki są na stronie w zakładce Backtest.
 
 ## Co musisz jeszcze zrobić
 
-Na co dzień nic: GitHub Actions uruchamia się sam około 7:17 zimą i 8:17 latem. Warto pamiętać, że:
+Na co dzień nic: GitHub Actions uruchamia się sam o 7:17 (kursy i typy) oraz o 0:10 (wyniki i rozliczenia), czasu polskiego. Warto pamiętać, że:
 
 - jeśli przebieg się nie uda, GitHub wyśle Ci e-mail, a szczegóły będą w zakładce Actions;
 - po awansach drużyn latem mogą pojawić się nowe nazwy. Strona pokaże wtedy ostrzeżenie „Niedopasowana drużyna”, a nazwę dopisuje się w `picks/teams.py`;
@@ -37,6 +37,7 @@ Na co dzień nic: GitHub Actions uruchamia się sam około 7:17 zimą i 8:17 lat
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python -m picks run        # rozlicz, pobierz, wytypuj, zapisz
+.venv\Scripts\python -m picks settle     # tylko wyniki i rozliczenia
 .venv\Scripts\python -m picks backtest   # przelicz backtest
 .venv\Scripts\python -m picks serve      # strona pod http://localhost:8000
 .venv\Scripts\python -m pytest -n 4      # testy
@@ -85,7 +86,7 @@ Zakładka **Liga** to konta i ranking. Każdy typ (1X2 albo gole 2.5) ma stawkę
 
 - Betclic w API to wersja francuska i nie podaje kursów na gole. Typy powyżej/poniżej 2.5 używają mediany rynku.
 - Backtest używa średnich kursów rynkowych, a typy 1X2 na żywo kursu Betclic, więc wyniki nie będą w pełni porównywalne.
-- Wyniki pojawiają się z opóźnieniem do kilku dni.
+- Mecz, który o 0:10 jeszcze trwa albo nie ma wyniku, rozliczy się rano lub później, gdy wynik pojawi się w football-data.co.uk.
 - Mecz bez kompletu kursów jest pomijany.
 - Liga nie ma odzyskiwania hasła przez e-mail ani usuwania konta na stronie. Robi to administrator w panelu Supabase.
 - Model nie zna kontuzji ani składów.

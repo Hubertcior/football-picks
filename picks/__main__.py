@@ -1,4 +1,4 @@
-"""python -m picks run | backtest | serve"""
+"""python -m picks run | settle | backtest | serve"""
 import argparse
 import functools
 import http.server
@@ -10,12 +10,14 @@ from . import backtest, config, daily, history
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="picks", description="Wirtualne typy piłkarskie")
-    parser.add_argument("command", nargs="?", default="run", choices=["run", "backtest", "serve"])
+    parser.add_argument("command", nargs="?", default="run", choices=["run", "settle", "backtest", "serve"])
     command = parser.parse_args().command
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
     if command == "run":
         return daily.run()
+    if command == "settle":
+        return daily.night()
     if command == "backtest":
         history.download(date.today())
         backtest.print_table(backtest.run(date.today()))

@@ -25,7 +25,7 @@ def world(tmp_path, monkeypatch):
     hist = synthetic()
     hist = hist[hist.date < "2026-09-01"]
     state = {"hist": hist, "events": [], "errors": []}
-    for name in ("DB_PATH", "CACHE_PATH", "UNMAPPED_PATH", "REPORT_PATH"):
+    for name in ("DB_PATH", "CACHE_PATH", "UNMAPPED_PATH", "REPORT_PATH", "SCORES_PATH"):
         monkeypatch.setattr(config, name, tmp_path / name)
     monkeypatch.setattr(config, "WEB_DATA", tmp_path / "web")
     monkeypatch.setattr(config, "FIRST_TRAIN_SEASON", 2023)
@@ -178,3 +178,47 @@ def test_stary_cache_z_krotszym_oknem_jest_pomijany(tmp_path, monkeypatch):
     monkeypatch.setattr(odds_api, "_get", lambda p, **k: (calls.append(p) or [], "480"))
     odds_api.fetch(NOW)
     assert len(calls) == 5
+
+
+def result(home, away, hg, ag, done=True):
+    return {"home_team": home, "away_team": away, "commence_time": (NOW + timedelta(hours=8)).isoformat(), "completed": done,
+            "scores": [{"name": away, "score": str(ag)}, {"name": home, "score": str(hg)}]}
+
+
+def test_nocne_rozliczenie(world, monkeypatch):
+    calls, events = [], [result("E07", "E00", 2, 0), result("E06", "E01", 0, 0, done=False)]
+    monkeypatch.setattr(odds_api, "_get", lambda p, **k: (calls.append(p) or events, "300"))
+    world["events"] = [event("E07", "E00"), event("E06", "E01")]
+    daily.run(NOW)
+    midnight = NOW + timedelta(hours=16)
+    assert daily.night(midnight) == 0
+    data = world["json"]()
+    assert {c["legs"][0]["home"]: c["status"] for c in data["coupons"] if c["kind"] == "single"} == {"E07": "won", "E06": "open"}
+    assert data["today"] == "2026-09-01" and data["fixtures"] == 2 and data["credits_left"] == 300
+    assert ["E0", "2026-09-01", "E07", "E00", 2, 0] in world["results"]()
+    assert calls == ["soccer_epl/scores"]                                # jedno zapytanie na ligę
+
+    events[1] = result("E06", "E01", 1, 0)
+    daily.night(midnight + timedelta(minutes=30))
+    assert {c["status"] for c in world["json"]()["coupons"]} == {"won"}
+    daily.night(midnight + timedelta(hours=1))
+    assert len(calls) == 2                                               # nic nie czeka, więc nie płacimy
+
+
+def test_football_data_ma_pierwszenstwo(world):
+    from picks import scores
+    config.SCORES_PATH.write_text('[["E0", "2026-09-01", "E07", "E00", 5, 5], ["E0", "2026-09-01", "E06", "E01", 1, 1]]', encoding="utf-8")
+    row = {"league": "E0", "season": 2026, "date": pd.Timestamp("2026-09-01"), "home": "E07", "away": "E00", "hg": 2., "ag": 0.}
+    merged = scores.with_scores(pd.concat([world["hist"], pd.DataFrame([row])], ignore_index=True))
+    day = merged[merged.date == "2026-09-01"]
+    assert sorted(zip(day.home, day.hg)) == [("E06", 1), ("E07", 2)]
+
+
+def test_blad_wynikow_nie_blokuje_strony(world, monkeypatch):
+    world["events"] = [event("E07", "E00")]
+    daily.run(NOW)
+    def boom(p, **k):
+        raise odds_api.OddsError("HTTP 500")
+    monkeypatch.setattr(odds_api, "_get", boom)
+    assert daily.night(NOW + timedelta(hours=16)) == 1
+    assert "HTTP 500" in world["json"]()["warnings"][0]

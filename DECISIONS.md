@@ -5,7 +5,8 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 ## Dane
 - **Kursy zamknięcia nie są używane.** Pliki football-data.co.uk zawierają kursy przedmeczowe (`AvgH`) i zamknięcia (`AvgCH`). Tych drugich nie znamy w chwili typowania, więc nie są ani cechą, ani ceną zakładu.
 - **Backtest liczy wypłaty po kursie średnim (`Avg`)**, nie maksymalnym. Kurs maksymalny zawyżałby ROI.
-- **Wyniki do rozliczeń pochodzą z football-data.co.uk**, a nie z płatnego endpointu wyników The Odds API. Pojawiają się z opóźnieniem, więc typ może przez kilka dni mieć status „w grze”.
+- **Wyniki do rozliczeń: o 0:10 z The Odds API**, bo football-data.co.uk ma opóźnienie. Gdy oba źródła znają mecz, liczy się football-data. Model uczy się tylko na football-data.
+- **Nocne wyniki kosztują 2 kredyty za ligę, która tego dnia grała.** Raz rozliczony typ się nie zmienia, nawet gdy wynik zostanie później poprawiony.
 - **Niedopasowana drużyna oznacza pominięcie meczu i wpis w logu.** Program nigdy nie zgaduje nazwy.
 - **Kurs typu:** 1X2 po kursie Betclic (`betclic_fr`, jedyny Betclic w API). Betclic nie podaje tam rynku goli, więc powyżej/poniżej 2.5 idzie po medianie rynku. Źródło kursu widać przy każdym typie.
 - **Mecz bez kompletu kursów (1X2 i linia 2.5) jest pomijany.** Model potrzebuje obu rynków.

@@ -85,16 +85,33 @@ def markdown(data: dict, now: datetime) -> str:
     return "\n".join(out) + "\n"
 
 
-def export(db, now: datetime, fixtures: int, remaining, warnings: list[str]) -> dict:
+def export_night(db, now: datetime, remaining, warnings: list[str]) -> dict:
+    """Po północy pokazujemy nadal wczorajsze kupony, bo nowe powstaną dopiero rano."""
+    path = config.WEB_DATA / "data.json"
+    old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return export(db, now, old.get("fixtures", 0), remaining or old.get("credits_left"), warnings, old.get("today"))
+
+
+def export(db, now: datetime, fixtures: int, remaining, warnings: list[str], today: str | None = None) -> dict:
     data = build(store.coupons(db), now, fixtures, remaining, warnings)
+    data["today"] = today or data["today"]
     config.WEB_DATA.mkdir(parents=True, exist_ok=True)
     (config.WEB_DATA / "data.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     config.REPORT_PATH.write_text(markdown(data, now), encoding="utf-8")
     return data
 
 
-def export_offers(matches: list[dict], waiting: int, fetched_at: str, hist, now: datetime) -> None:
-    """Dane do zakładki Obstaw: oferta na 7 dni i wyniki do rozliczania w przeglądarce."""
+def export_results(hist, now: datetime) -> None:
+    """Wyniki, z których przeglądarka rozlicza kupony użytkownika."""
+    since = now.replace(tzinfo=None) - timedelta(days=config.RESULTS_DAYS)
+    recent = hist[(hist.date >= since) & hist.hg.notna()]
+    rows = [[r.league, r.date.date().isoformat(), r.home, r.away, int(r.hg), int(r.ag)] for r in recent.itertuples()]
+    text = "[\n" + ",\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n]\n"  # wiersz na mecz: małe zmiany w git
+    (config.WEB_DATA / "results.json").write_text(text, encoding="utf-8")
+
+
+def export_offers(matches: list[dict], waiting: int, fetched_at: str) -> None:
+    """Dane do zakładki Obstaw: oferta na 7 dni."""
     offers = [{"id": f"{m['league']}|{m['match_date']}|{m['home']}|{m['away']}", "league": m["league"],
                "league_name": config.LEAGUES[m["league"]][1], "home": m["home"], "away": m["away"],
                "kickoff": m["kickoff"], "date": m["match_date"], "best": suggest(m["probs"], m["price"]),
@@ -103,9 +120,3 @@ def export_offers(matches: list[dict], waiting: int, fetched_at: str, hist, now:
     data = {"fetched_at": fetched_at, "waiting": waiting, "matches": offers,
             "tax": {"threshold": config.TAX_THRESHOLD, "rate": config.TAX_RATE}, "void_after_days": config.VOID_AFTER_DAYS}
     (config.WEB_DATA / "offers.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-
-    since = now.replace(tzinfo=None) - timedelta(days=config.RESULTS_DAYS)
-    recent = hist[(hist.date >= since) & hist.hg.notna()]
-    rows = [[r.league, r.date.date().isoformat(), r.home, r.away, int(r.hg), int(r.ag)] for r in recent.itertuples()]
-    text = "[\n" + ",\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n]\n"  # wiersz na mecz: małe zmiany w git
-    (config.WEB_DATA / "results.json").write_text(text, encoding="utf-8")
