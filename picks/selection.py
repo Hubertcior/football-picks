@@ -2,7 +2,7 @@
 from itertools import combinations
 from math import prod
 
-from . import config
+from . import config, stats
 
 SELECTIONS = {"h": ("1X2", "1 (gospodarze)"), "d": ("1X2", "X (remis)"), "a": ("1X2", "2 (goście)"),
               "o": ("Gole 2.5", "powyżej 2.5"), "u": ("Gole 2.5", "poniżej 2.5")}
@@ -17,15 +17,18 @@ def best_pick(probs: dict, odds: dict) -> dict | None:
 
 
 def suggest(probs: dict, odds: dict) -> str:
-    """Typ podpowiadany na stronie: najbardziej prawdopodobny z kursem co najmniej 1.5."""
+    """Typ podpowiadany na stronie: najbardziej prawdopodobny z kursem co najmniej SUGGEST_MIN_ODDS."""
     options = [s for s in SELECTIONS if odds[s] >= config.SUGGEST_MIN_ODDS] or list(SELECTIONS)
     return max(options, key=lambda s: probs[s])
 
 
 def daily_coupon(matches: list[dict]) -> list[tuple[dict, str]]:
-    """Kupon dnia: 1-3 typy z różnych meczów o łącznym kursie około 2.0 i największej szansie trafienia."""
+    """Kupon dnia: 1-3 typy z różnych meczów o łącznym kursie około 2.0 i największej szansie trafienia.
+
+    Bez kartek, rożnych i fauli: te rozliczają się dopiero po kilku dniach, a kupon dnia ma mieć wynik w nocy.
+    """
     options = [(i, s, m["price"][s], m["probs"][s]) for i, m in enumerate(matches) for s in m["price"]
-               if (m["price"][s] or 0) >= config.DAILY_MIN_LEG]
+               if (m["price"][s] or 0) >= config.DAILY_MIN_LEG and not stats.is_stat(s)]
     for low, high in config.DAILY_ODDS:
         found = []
         for n in range(1, config.DAILY_MAX_LEGS + 1):
@@ -44,8 +47,13 @@ def make_coupons(picks: list[dict]) -> list[list[dict]]:
     return [[p] for p in ranked] + pairs
 
 
-def leg_status(sel: str, hg: float, ag: float) -> str:
-    if sel[1:].isdigit():  # linia goli, np. o15 = powyżej 1.5
+def leg_status(sel: str, hg: float, ag: float, totals: dict | None = None) -> str | None:
+    """None oznacza, że typ czeka na statystyki meczu."""
+    if stats.is_stat(sel):
+        if totals is None:
+            return None
+        won = (totals[sel[0]] > int(sel[2:]) / 10) == (sel[1] == "o")
+    elif sel[1:].isdigit():  # linia goli, np. o15 = powyżej 1.5
         won = (hg + ag > int(sel[1:]) / 10) == (sel[0] == "o")
     else:
         won = {"h": hg > ag, "d": hg == ag, "a": hg < ag, "o": hg + ag > 2.5, "u": hg + ag < 2.5,

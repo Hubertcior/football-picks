@@ -3,6 +3,7 @@
 python -m liga.sync            pełna synchronizacja
 python -m liga.sync settle     tylko rozliczenie (nocą)
 python -m liga.sync invite     zaproszenie dla administratora
+python -m liga.sync reset NICK kod do nowego hasła (także dla administratora)
 """
 import json
 import os
@@ -55,19 +56,32 @@ def place_daily(conn, legs: list[dict]) -> int:
 
 def settle(conn, results, now: datetime) -> int:
     """Te same reguły co w kuponach modelu. Ponowne uruchomienie niczego nie zmienia."""
+    from picks import stats
     from picks.selection import leg_status
-    from picks.settle import leg_result
-    for m in conn.execute("select * from liga.matches where status = 'open' and kickoff <= now()").fetchall():
+    from picks.settle import leg_result, played
+    todo = conn.execute("""select * from liga.matches m where (status = 'open' and kickoff <= now()) or (status = 'finished'
+                             and exists (select 1 from liga.picks where match_id = m.id and status = 'open'))""").fetchall()
+    for m in todo:
         leg = {"league": m["league"], "home": m["home"], "away": m["away"], "match_date": m["match_date"].isoformat(), "selection": "h"}
-        found = leg_result(leg, results, now)
-        if not found:
-            continue
-        score = found[1]
+        if m["status"] == "open":
+            found = leg_result(leg, results, now)
+            if not found:
+                continue
+            score = found[1]
+            conn.execute("update liga.matches set status = %s, score = %s where id = %s",
+                         ("finished" if score else "void", score, m["id"]))
+        else:
+            score = m["score"]  # wynik już jest, brakowało kartek, rożnych i fauli
+        row = played(leg, results)
+        totals = stats.totals(row) if score and row is not None else None
+        if totals:
+            conn.execute("update liga.matches set stats = %s where id = %s", (json.dumps(totals), m["id"]))
         hg, ag = map(int, score.split(":")) if score else (0, 0)
-        conn.execute("update liga.matches set status = %s, score = %s where id = %s",
-                     ("finished" if score else "void", score, m["id"]))
+        late = (now.date() - m["match_date"]).days > config.VOID_AFTER_DAYS  # statystyk nie będzie: zwrot
         for p in conn.execute("select id, sel from liga.picks where match_id = %s and status = 'open'", (m["id"],)).fetchall():
-            conn.execute("update liga.picks set status = %s where id = %s", (leg_status(p["sel"], hg, ag) if score else "void", p["id"]))
+            status = leg_status(p["sel"], hg, ag, totals) if score else "void"
+            if status or late:
+                conn.execute("update liga.picks set status = %s where id = %s", (status or "void", p["id"]))
     # jedna przegrana kończy kupon; zwrócony mecz ma kurs 1
     return conn.execute(
         """update liga.coupons c set status = r.status,
@@ -94,6 +108,12 @@ def main() -> int:
         from .server import create_invite
         with connect() as conn:
             print(create_invite(conn, makes_admin=True))
+        return 0
+    if "reset" in sys.argv:
+        from .server import create_reset
+        with connect() as conn:
+            row = conn.execute("select id from liga.players where nick = %s and not is_model", (sys.argv[-1],)).fetchone()
+            print(create_reset(conn, row["id"]) if row else "Nie ma takiego gracza.")
         return 0
     from picks import history, scores
     night = "settle" in sys.argv

@@ -7,14 +7,23 @@ from . import config, store
 from .selection import leg_status, payout
 
 
+def _same(leg: dict, results: pd.DataFrame):
+    same = results[(results.league == leg["league"]) & (results.home == leg["home"]) & (results.away == leg["away"])]
+    return same, (same["date"] - pd.Timestamp(leg["match_date"])).dt.days
+
+
+def played(leg: dict, results: pd.DataFrame):
+    """Wiersz z wynikiem tego meczu albo None."""
+    same, gap = _same(leg, results)
+    exact = same[gap.abs() <= 1]
+    return exact.iloc[0] if len(exact) else None
+
+
 def leg_result(leg: dict, results: pd.DataFrame, now: datetime) -> tuple[str, str | None] | None:
     """(status, wynik) albo None, gdy wyniku jeszcze nie ma."""
     planned = pd.Timestamp(leg["match_date"])
-    same = results[(results.league == leg["league"]) & (results.home == leg["home"]) & (results.away == leg["away"])]
-    gap = (same["date"] - planned).dt.days
-    exact = same[gap.abs() <= 1]
-    if len(exact):
-        r = exact.iloc[0]
+    same, gap = _same(leg, results)
+    if (r := played(leg, results)) is not None:
         return leg_status(leg["selection"], r.hg, r.ag), f"{int(r.hg)}:{int(r.ag)}"
     waited = (pd.Timestamp(now.date()) - planned).days
     if ((gap > 1) & (gap <= 330)).any() or waited > config.VOID_AFTER_DAYS:

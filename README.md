@@ -63,6 +63,13 @@ Przełącznik nad meczami wybiera tryb: **Liga (punkty)** albo **Prywatnie (zł)
 - Podwójna szansa: wyliczona z prawdziwych kursów 1X2.
 - Gole z przesuwaną linią 0,5–5,5 oraz „obie drużyny strzelą”: **kurs modelu**, z marżą 6%. Nie zużywają kredytów API, ale nie są to kursy bukmachera.
 
+- Kartki, rzuty rożne i faule w meczu z przesuwaną linią: **kurs modelu**, też bez kredytów. Kartki to żółte i czerwone, po 1. Rozliczają się dopiero, gdy football-data.co.uk poda statystyki, zwykle po kilku dniach; do tego czasu kupon jest w grze. Gdy statystyk nie ma po 30 dniach, typ jest zwracany.
+- Nie ma strzelców, spalonych ani goli głową: brakuje do nich danych.
+
+## Nowe hasło
+
+Administrator otwiera profil gracza, wybiera „Gracz nie pamięta hasła” i wysyła mu link (działa raz, 24 godziny). Administrator, który sam zapomniał hasła, tworzy kod poleceniem `python -m liga.sync reset NICK` i otwiera stronę z końcówką `#haslo/KOD`.
+
 ## Kupon AI na dziś
 
 Codziennie rano model układa jeden kupon z dzisiejszych meczów: 1–3 typy o łącznym kursie około 2,0 i największej szansie trafienia. Prowadzi do niego przycisk na górze strony, a „Kopiuj kupon” przenosi typy na własny kupon (tak samo działa przy kuponach innych graczy). W lidze stawia go konto Model.

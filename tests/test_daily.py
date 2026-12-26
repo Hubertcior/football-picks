@@ -8,7 +8,7 @@ import pytest
 import requests
 
 from conftest import synthetic
-from picks import config, daily, history, odds_api, store
+from picks import config, daily, history, odds_api, stats, store
 from picks.settle import leg_result
 
 NOW = datetime(2026, 9, 1, 7, tzinfo=timezone.utc)
@@ -29,6 +29,7 @@ def world(tmp_path, monkeypatch):
         monkeypatch.setattr(config, name, tmp_path / name)
     monkeypatch.setattr(config, "WEB_DATA", tmp_path / "web")
     monkeypatch.setattr(config, "FIRST_TRAIN_SEASON", 2023)
+    monkeypatch.setattr(stats, "MIN_TRAIN", 50)
     monkeypatch.setattr(history, "download", lambda today: {"E0"})
     monkeypatch.setattr(history, "load", lambda: state["hist"].copy())
     monkeypatch.setattr(odds_api, "fetch", lambda now: {"leagues": {"E0": state["events"]}, "errors": state["errors"], "remaining": 400,
@@ -157,7 +158,7 @@ def test_oferta_na_7_dni_nie_zmienia_typow_modelu(world):
     assert len(world["json"]()["coupons"]) == 1                          # model typuje tylko najbliższą dobę
     assert world["json"]()["fixtures"] == 1
     m = offers["matches"][0]
-    assert set(m["picks"]) >= set("hdaou") | {"hd", "o15", "by"} and m["best"] == "h"
+    assert set(m["picks"]) >= set("hdaou") | {"hd", "o15", "by", "ko45", "ru95", "fo235"} and m["best"] == "h"
     assert world["results"]()[-1][0] == "E0"
 
 

@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 
 from conftest import synthetic
-from picks import config, features
+from picks import config, features, stats
 from picks.model import Models
 
 COLS = ["elo_diff", "form_pts", "form_gd", "form_sot", "goals_sum", "sot_sum", "rest_diff", "dc_h", "dc_d", "dc_a", "dc_o"]
@@ -18,6 +18,20 @@ def test_przyszlosc_nie_zmienia_cech():
         part = features.build(cut, parallel=False)
         today = cut.index[cut.date == day]
         pd.testing.assert_frame_equal(full.loc[today, COLS], part.loc[today, COLS])
+
+
+def test_statystyki_widza_tylko_przeszlosc():
+    df = features.add_market(synthetic(seasons=(2024, 2025)))
+    full, cols = stats.add_rates(df), [f"{k}_{x}" for k in stats.COLUMNS for x in ("mean", "rate")]
+    day = sorted(df.date.unique())[-5]
+    cut = df[df.date <= day].copy()
+    cut.loc[cut.date == day, ["hg", "ag", "kh", "ka", "rh", "ra", "fh", "fa"]] = np.nan
+    today = cut.index[cut.date == day]
+    assert full.loc[today, cols].notna().all().all()
+    pd.testing.assert_frame_equal(full.loc[today, cols], stats.add_rates(cut).loc[today, cols])
+    other = df.copy()
+    other.loc[other.date < day, "kh"] += 3                                   # kontrola: przeszłość ma znaczenie
+    assert not np.allclose(full.loc[today, "k_mean"], stats.add_rates(other).loc[today, "k_mean"])
 
 
 def test_test_wykrywa_przeszlosc():

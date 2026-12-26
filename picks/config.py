@@ -37,7 +37,7 @@ MAX_SINGLES = MAX_COUPONS - MAX_DOUBLES
 WINDOW_HOURS = 26        # typujemy mecze z najbliższej doby (z zapasem na opóźnienie crona)
 
 OFFER_HOURS = 7 * 24     # mecze, które użytkownik może sam obstawić na stronie
-SUGGEST_MIN_ODDS = 1.5   # niższe kursy to zwykle oczywisty faworyt
+SUGGEST_MIN_ODDS = 1.25   # niższe kursy to zwykle oczywisty faworyt
 RESULTS_DAYS = 200       # wyniki udostępniane stronie do rozliczania kuponów użytkownika
 
 MODEL_MARGIN = 0.06      # marża kursów liczonych przez model, podobna do bukmacherskiej

@@ -175,7 +175,6 @@ def test_laczony_kupon_i_kurs_z_serwera(api, conn):
 def test_dodatkowe_typy_w_lidze(api, conn):
     h, _ = player(conn)
     match(conn, odds='{"h":2.1,"d":3.4,"a":3.6,"o":1.9,"u":1.95,"hd":1.3,"o15":1.25,"by":1.8}'), match(conn, "m2", home="C", away="D")
-    assert api.get("/api/me", headers=h).json()["extra"]
     for sel, odds in (("hd", 1.3), ("o15", 1.25), ("by", 1.8)):
         assert put(api, h, leg(sel, odds=odds)).status_code == 201, sel
     assert put(api, h, leg("by", "m2", 1.8)).status_code == 409              # tego typu nie ma w ofercie meczu
@@ -185,6 +184,74 @@ def test_dodatkowe_typy_w_lidze(api, conn):
     with dict_conn() as c:
         assert sync.settle(c, results((day, "A", "B", 1, 0)), NOW) == 3
     assert {c["legs"][0]["sel"]: c["profit"] for c in coupons(api, h)} == {"hd": .3, "o15": -1, "by": -1}
+
+
+def test_statystyki_rozliczaja_sie_pozniej(api, conn):
+    h, _ = player(conn)
+    match(conn, odds='{"h":2.1,"ko45":2.0,"ru95":1.8}')
+    for sel, odds in (("h", 2.1), ("ko45", 2.0), ("ru95", 1.8)):
+        assert put(api, h, leg(sel, odds=odds)).status_code == 201, sel
+    day = conn.execute("select match_date from liga.matches").fetchone()[0]
+    start(conn)
+    fast = results((day, "A", "B", 1, 0))
+    with dict_conn() as c:
+        assert sync.settle(c, fast, NOW) == 1                                # wynik meczu od razu
+        assert sync.settle(c, fast, NOW) == 0
+    legs = {x["legs"][0]["sel"]: x["legs"][0] for x in coupons(api, h)}
+    assert legs["ko45"]["status"] == "open" and legs["ko45"]["score"] == "1:0" and legs["ko45"]["stats"] is None
+    full = fast.assign(kh=2., ka=3., rh=6., ra=4., fh=10., fa=12.)
+    with dict_conn() as c:
+        assert sync.settle(c, full, NOW) == 2                                # statystyki po kilku dniach
+        assert sync.settle(c, full, NOW) == 0
+    assert {c["legs"][0]["sel"]: c["profit"] for c in coupons(api, h)} == {"h": 1.1, "ko45": 1, "ru95": -1}
+    assert coupons(api, h)[0]["legs"][0]["stats"] == {"k": 5, "r": 10, "f": 22}
+
+
+def test_statystyki_nie_przyszly_zwrot(api, conn):
+    h, _ = player(conn)
+    match(conn, odds='{"ko45":2.0}')
+    put(api, h, leg("ko45", odds=2.0))
+    day = conn.execute("select match_date from liga.matches").fetchone()[0]
+    start(conn)
+    with dict_conn() as c:
+        assert sync.settle(c, results((day, "A", "B", 1, 0)), NOW) == 0
+        assert sync.settle(c, results((day, "A", "B", 1, 0)), NOW + timedelta(days=32)) == 1
+    assert coupons(api, h)[0]["status"] == "void"
+
+
+def test_nowe_haslo_z_linku(api, conn, monkeypatch):
+    boss, boss_id = player(conn, "Szef", admin=True)
+    ala, ala_id = player(conn, "Ala")
+    changed = []
+    monkeypatch.setattr(server, "set_auth_password", lambda uid, password: changed.append((uid, password)) or "ala@example.com")
+    url = f"/api/players/{ala_id}/reset"
+    assert api.post(url).status_code == 401 and api.post(url, headers=ala).status_code == 403
+    assert api.post(f"/api/players/{boss_id}/reset", headers=boss).status_code == 403   # nie administrator
+    assert api.post(f"/api/players/{sync.MODEL}/reset", headers=boss).status_code == 404
+    old = api.post(url, headers=boss).json()["code"]
+    code = api.post(url, headers=boss).json()["code"]
+    use = lambda c, p="nowehaslo1": api.post("/api/password", json={"code": c, "password": p})
+    assert use(old).status_code == 403                                       # nowy link unieważnia poprzedni
+    assert use(code, "krotkie").status_code == 422
+    assert conn.execute("select count(*) from liga.resets where code_hash = %s", (code,)).fetchone()[0] == 0  # w bazie tylko skrót
+    assert use(code).json() == {"email": "ala@example.com"} and changed == [(ala_id, "nowehaslo1")]
+    assert use(code).status_code == 403 and len(changed) == 1                # działa raz
+    late = api.post(url, headers=boss).json()["code"]
+    conn.execute("update liga.resets set expires_at = now() - interval '1 second' where used_at is null")
+    assert use(late).status_code == 403
+
+
+def test_nieudana_zmiana_hasla_nie_zuzywa_linku(api, conn, monkeypatch):
+    boss, _ = player(conn, "Szef", admin=True)
+    _, ala_id = player(conn, "Ala")
+    code = api.post(f"/api/players/{ala_id}/reset", headers=boss).json()["code"]
+
+    def broken(*a):
+        raise server.HTTPException(503, "x")
+    monkeypatch.setattr(server, "set_auth_password", broken)
+    assert api.post("/api/password", json={"code": code, "password": "nowehaslo1"}).status_code == 503
+    monkeypatch.setattr(server, "set_auth_password", lambda *a: "ala@example.com")
+    assert api.post("/api/password", json={"code": code, "password": "nowehaslo1"}).status_code == 200
 
 
 def test_zle_kupony(api, conn):

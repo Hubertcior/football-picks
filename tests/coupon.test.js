@@ -99,3 +99,15 @@ test("dodatkowe typy: te same wyniki co w Pythonie", () => {
   assert.deepEqual(won(1, 3), ["o05", "o15", "o35", "da", "ha", "by"]);
   assert.deepEqual(["o", "u15", "by", "hd", "h"].map(C.modelOdds), [false, true, true, false, false]);
 });
+
+test("kartki: wynik od razu, rozliczenie dopiero ze statystykami", () => {
+  const leg = { id: "m", league: "E0", home: "A", away: "B", date: "2026-08-20", kickoff: "2026-08-20T18:00:00Z", sel: "ko45", odds: 2, status: "open", score: null };
+  const c = { legs: [leg], status: "open", stake: 10 }, rules = { void_after_days: 30, tax: { threshold: 2280, rate: .1 } }, now = Date.parse("2026-08-21T06:00:00Z");
+  const score = ["E0", "2026-08-20", "A", "B", 1, 0];
+  const waiting = C.settle(c, [score], now, rules);
+  assert.equal(waiting.status, "open"); assert.equal(waiting.legs[0].score, "1:0");
+  const won = C.settle(c, [[...score, 5, 9, 24]], now, rules);
+  assert.equal(won.status, "won"); assert.equal(won.payout, 20); assert.equal(won.legs[0].stats.k, 5);
+  assert.equal(C.settle(c, [[...score, 4, 9, 24]], now, rules).status, "lost");
+  assert.equal(C.settle(c, [score], now + 40 * 864e5, rules).status, "void"); // statystyki nie przyszły: zwrot
+});

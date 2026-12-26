@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 from . import config, store
 from .selection import daily_coupon, SELECTIONS, suggest
+from .stats import totals
 
 STATUS = {"won": "wygrana", "lost": "przegrana", "void": "zwrot", None: "w grze"}
 
@@ -105,7 +106,8 @@ def export_results(hist, now: datetime) -> None:
     """Wyniki, z których przeglądarka rozlicza kupony użytkownika."""
     since = now.replace(tzinfo=None) - timedelta(days=config.RESULTS_DAYS)
     recent = hist[(hist.date >= since) & hist.hg.notna()]
-    rows = [[r.league, r.date.date().isoformat(), r.home, r.away, int(r.hg), int(r.ag)] for r in recent.itertuples()]
+    # na końcu kartki, rożne i faule, jeśli już są
+    rows = [[r.league, r.date.date().isoformat(), r.home, r.away, int(r.hg), int(r.ag), *(totals(r) or {}).values()] for r in recent.itertuples()]
     text = "[\n" + ",\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n]\n"  # wiersz na mecz: małe zmiany w git
     (config.WEB_DATA / "results.json").write_text(text, encoding="utf-8")
 

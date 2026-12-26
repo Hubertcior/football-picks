@@ -43,6 +43,21 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Kupon AI też z nich korzysta.** Różnica wobec wersji bez nich mieści się w przypadku (2023–2025: ROI -2,7% wobec +2,7%, przedziały po ok. ±8 punktów).
 - **Kolejność wdrożenia: migracja bazy, serwer, strona.** Bez migracji zapis kuponu AI z nowym typem by się nie udał. Strona pokazuje nowe typy w lidze dopiero, gdy serwer je obsługuje (`extra` w `/api/me`).
 
+## Kartki, rzuty rożne i faule
+- **Oczekiwana liczba z regresji Poissona:** tempo obu drużyn w stosunku do ligi, średnia ligi i to, jak wyrównany jest mecz. Ustawienia dobrane na sezonach 2017-2022 i raz potwierdzone na 2023-2025 (5255 meczów): powyżej 4.5 kartki przewidziane 42,0%, było 41,8%; powyżej 9.5 rożnego 50,3% i 49,8%; powyżej 23.5 faulu 50,3% i 48,8%.
+- **Faule i kartki model przewiduje wyraźnie lepiej niż średnia ligi, rożne tylko trochę.** Kursy są jednak modelu, więc nie mówią nic o przewadze nad bukmacherem.
+- **Kupon AI na dziś ich nie używa,** bo rozliczają się dopiero po kilku dniach, a kupon dnia ma mieć wynik w nocy.
+
+## Nowe hasło
+- **Jednorazowy link od administratora zamiast e-maila,** żeby nie potrzebować zewnętrznej usługi pocztowej. W bazie jest tylko skrót kodu.
+- **Administrator może w ten sposób wejść na konto gracza.** W lidze znajomych to akceptujemy; kont innych administratorów to nie dotyczy.
+- **Urządzenia zalogowane przed zmianą hasła mogą pozostać zalogowane.**
+
+## Wygląd
+- **Karta meczu pokazuje trzy wyniki i podpowiedź AI, reszta jest w działach** (gole, podwójna szansa, kartki, rożne, faule), z których widać jeden naraz.
+- **Na telefonie menu jest na dole,** a pasek kuponu tuż nad nim.
+- **Podpowiedź AI to najbardziej prawdopodobny typ z kursem od 1,25** (wcześniej 1,5). Przy wyraźnym faworycie stary próg podpowiadał typ z ok. 30% szans.
+
 ## Kupon AI na dziś
 - **1–3 typy z różnych meczów, łączny kurs 1,85–2,20, największa szansa trafienia.** Gdy nic nie pasuje, zakres to 1,60–2,60. Typy z kursem poniżej 1,25 odpadają.
 - **Kupon bywa singlem.** Wymuszenie co najmniej 2 typów dało na sezonach 2017–2022 ROI -13%, a wersja 1–3 typy około -1%.

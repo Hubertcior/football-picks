@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
-from . import config, features, goals, history, odds_api, report, scores, store
+from . import config, features, goals, history, odds_api, report, scores, stats, store
 from .model import Models, usable
 from .selection import best_pick, make_coupons
 from .settle import settle
@@ -42,10 +42,13 @@ def analyse(hist: pd.DataFrame, fixtures: list[dict]) -> list[dict]:
     todo = feats[feats.kickoff.notna() & usable(feats)]
     if todo.empty:
         return []
-    probs = Models(feats[feats.kickoff.isna()], int(todo.season.iloc[0])).predict(todo)
+    season = int(todo.season.iloc[0])
+    probs = Models(feats[feats.kickoff.isna()], season).predict(todo)
+    extra = stats.probabilities(rated := stats.add_rates(feats), season, rated.loc[todo.index])
     return [{"league": r.league, "home": r.home, "away": r.away, "kickoff": r.kickoff,
              "match_date": r.date.date().isoformat(), "price": r["price"], "source": r["source"],
              "probs": {s: float(probs.at[i, f"p_{s}"]) for s in "hdaou"},
+             "stats": extra.loc[i].dropna().to_dict(),
              "market": {s: float(r[f"mk_{s}"]) for s in "hdaou"}} for i, r in todo.iterrows()]
 
 
@@ -105,7 +108,7 @@ def run(now: datetime | None = None) -> int:
         with config.UNMAPPED_PATH.open("a", encoding="utf-8") as f:
             f.writelines(f"{today} {m}\n" for m in missing)
 
-    matches = [goals.extend(m) for m in analyse(hist, fixtures)]
+    matches = [stats.extend(goals.extend(m), m["stats"]) for m in analyse(hist, fixtures)]
     today_count = sum(odds_api.in_window(odds_api.parse_time(f["kickoff"]), now) for f in fixtures)
     if store.has_coupons(db, today.isoformat()):
         print("Kupony na dziś już istnieją; nic nie dopisuję.")

@@ -107,3 +107,17 @@ def test_rozliczanie_dodatkowych_typow():
     assert won(0, 0) == {"u05", "u15", "u35", "hd", "da", "bn"}
     assert won(2, 0) == {"o05", "o15", "u35", "hd", "ha", "bn"}
     assert won(1, 3) == {"o05", "o15", "o35", "da", "ha", "by"}
+
+
+def test_kartki_rozne_i_faule_czekaja_na_statystyki():
+    from picks.selection import daily_coupon, leg_status
+    from picks.stats import totals
+    seen = {"k": 5, "r": 9, "f": 24}
+    assert leg_status("ko45", 1, 0) is None                                  # wynik jest, statystyk jeszcze nie ma
+    assert [leg_status(s, 1, 0, seen) for s in ("ko45", "ku45", "ro95", "ru95", "fo235")] == ["won", "lost", "lost", "won", "won"]
+    row = lambda **kw: type("R", (), kw)
+    assert totals(row(hg=1, ag=0)) is None
+    assert totals(row(kh=2., ka=3., rh=4., ra=5., fh=10., fa=float("nan"))) is None
+    assert totals(row(kh=2., ka=3., rh=4., ra=5., fh=10., fa=14.)) == seen
+    m = {"price": {"ko45": 2.0, "h": 1.9}, "probs": {"ko45": .99, "h": .5}}
+    assert [s for _, s in daily_coupon([m])] == ["h"]                        # kupon dnia musi rozliczyć się w nocy

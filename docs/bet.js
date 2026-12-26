@@ -26,7 +26,7 @@ const Bet = (() => {
       return { matches: offers.matches, coupons, tax: offers.tax,
         note: `Kursy z ${time(offers.fetched_at, { dateStyle: "long", timeStyle: "short" })}, odświeżane raz dziennie.` +
           (offers.waiting ? ` Mecze czekające na komplet kursów: ${offers.waiting}.` : "") +
-          " Podpowiedź to najbardziej prawdopodobny typ z kursem od 1,5. To nie znaczy, że się opłaca: backtest nie wykazał przewagi nad bukmacherem." };
+          " Podpowiedź to najbardziej prawdopodobny typ z kursem od 1,25. To nie znaczy, że się opłaca: backtest nie wykazał przewagi nad bukmacherem." };
     },
     async place(legs, stake) {
       if (gone(legs, 0)) throw new UserError("Usunięto mecz, który już się zaczął. Sprawdź kupon i postaw ponownie.", 409);
@@ -45,7 +45,7 @@ const Bet = (() => {
     summary(list) {
       const s = Coupon.stats(list);
       return [el("div", { class: "tiles" }, tile("Skuteczność", pct(s.hit), `${s.wins} z ${s.settled} rozliczonych`), tile("Zysk", (s.profit > 0 ? "+" : "") + zl(s.profit)),
-        tile("ROI", pct(s.roi, true)), tile("W grze", String(s.open))), el("h2", {}, "Kupony")];
+        tile("ROI", pct(s.roi, true)), tile("W grze", String(s.open)))];
     },
     foot: "Kupony są zapisane tylko w tej przeglądarce i nie liczą się do rankingu. Wyczyszczenie jej danych je usunie. Wygrane liczymy bez podatku 12% od stawki.",
   });

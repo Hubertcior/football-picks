@@ -7,9 +7,13 @@ const Coupon = (() => {
   const BASE = ["h", "d", "a", "o", "u"];
   // Linia goli: "o" i "u" to 2,5, a np. "o15" to powyżej 1,5. Dla innych typów null.
   const goalLine = (sel) => (/^[ou]$/.test(sel) ? 2.5 : /^[ou]\d\d$/.test(sel) ? Number(sel.slice(1)) / 10 : null);
+  // Kartki (k), rzuty rożne (r) i faule (f): "ko45" to powyżej 4,5 kartki. Dla innych typów null.
+  const STATS = ["k", "r", "f"];
+  const statLine = (sel) => (/^[krf][ou]\d{2,3}$/.test(sel) ? Number(sel.slice(2)) / 10 : null);
+  const wonStat = (sel, stats) => (stats[sel[0]] > statLine(sel)) === (sel[1] === "o");
   const won = (sel, h, a) => (goalLine(sel) === null ? RESULT[sel](h, a) : (h + a > goalLine(sel)) === (sel[0] === "o"));
   // Tych kursów nie podaje bukmacher: liczy je model.
-  const modelOdds = (sel) => !BASE.includes(sel) && (goalLine(sel) !== null || sel[0] === "b");
+  const modelOdds = (sel) => !BASE.includes(sel) && (goalLine(sel) !== null || statLine(sel) !== null || sel[0] === "b");
 
   // Dodaje typ, zamienia inny typ z tego samego meczu albo usuwa kliknięty ponownie.
   function toggle(slip, leg) {
@@ -39,10 +43,16 @@ const Coupon = (() => {
 
   function legResult(leg, results, now, voidAfter) {
     let moved = false;
-    for (const [league, date, home, away, hg, ag] of results) {
+    for (const [league, date, home, away, hg, ag, ...rest] of results) {
       if (league !== leg.league || home !== leg.home || away !== leg.away) continue;
       const gap = Math.round((Date.parse(date) - Date.parse(leg.date)) / DAY);
-      if (Math.abs(gap) <= 1) return { status: won(leg.sel, hg, ag) ? "won" : "lost", score: `${hg}:${ag}` };
+      if (Math.abs(gap) <= 1) {
+        const score = `${hg}:${ag}`;
+        if (statLine(leg.sel) === null) return { status: won(leg.sel, hg, ag) ? "won" : "lost", score };
+        if (!rest.length) return { status: (now - Date.parse(leg.date)) / DAY > voidAfter + 1 ? "void" : "open", score }; // czeka na statystyki
+        const stats = Object.fromEntries(STATS.map((k, i) => [k, rest[i]]));
+        return { status: wonStat(leg.sel, stats) ? "won" : "lost", score, stats };
+      }
       if (gap > 1 && gap <= 330) moved = true;
     }
     return moved || (now - Date.parse(leg.date)) / DAY > voidAfter + 1 ? { status: "void", score: null } : null;
@@ -69,8 +79,8 @@ const Coupon = (() => {
   // Statystyki profilu. Kupon należy do dnia swojego ostatniego meczu (czas polski); zwroty i kupony w grze się nie liczą.
   const RANGES = [["do 1,5", 0, 1.5], ["1,5–2", 1.5, 2], ["2–3", 2, 3], ["3–5", 3, 5], ["5–10", 5, 10], ["od 10", 10, Infinity]];
   const DAYS = ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"];
-  const TYPES = [["Wygrana gospodarzy", "h"], ["Remis", "d"], ["Wygrana gości", "a"], ["Podwójna szansa", "2"], ["Dużo goli (powyżej linii)", "o"], ["Mało goli (poniżej linii)", "u"], ["Obie strzelą: tak lub nie", "b"]];
-  const typeOf = (sel) => (goalLine(sel) !== null || sel[0] === "b" ? sel[0] : sel.length === 2 ? "2" : sel);
+  const TYPES = [["Wygrana gospodarzy", "h"], ["Remis", "d"], ["Wygrana gości", "a"], ["Podwójna szansa", "2"], ["Dużo goli (powyżej linii)", "o"], ["Mało goli (poniżej linii)", "u"], ["Obie strzelą: tak lub nie", "b"], ["Kartki", "k"], ["Rzuty rożne", "r"], ["Faule", "f"]];
+  const typeOf = (sel) => (goalLine(sel) !== null || statLine(sel) !== null || sel[0] === "b" ? sel[0] : sel.length === 2 ? "2" : sel);
   const plDay = (iso) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
   function profile(coupons) {
     const end = (c) => c.legs.reduce((x, l) => (Date.parse(l.kickoff) > Date.parse(x) ? l.kickoff : x), c.legs[0].kickoff);
@@ -104,6 +114,6 @@ const Coupon = (() => {
     return [...players].sort((a, b) => { const x = key(a), y = key(b), i = x.findIndex((v, k) => v !== y[k]); return i < 0 ? a.nick.localeCompare(b.nick, "pl") : x[i] - y[i]; });
   };
 
-  return { BASE, goalLine, modelOdds, won, rank, profile, LOCK, locksAt, editable, toggle, totalOdds, chance, winnings, parseStake, settle, stats };
+  return { STATS, goalLine, statLine, modelOdds, won, rank, profile, LOCK, locksAt, editable, toggle, totalOdds, chance, winnings, parseStake, settle, stats };
 })();
 if (typeof module !== "undefined") module.exports = Coupon;

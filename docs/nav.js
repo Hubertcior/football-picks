@@ -13,6 +13,7 @@ const Nav = (() => {
   function route() {
     const [name, code] = location.hash.slice(1).split("/"); // np. #liga/KOD, #gracz/ID
     if (name === "liga") { setMode("liga"); if (code) Liga.invite(code); } // zaproszenia: #liga/KOD
+    if (name === "haslo" && code) { setMode("liga"); Liga.reset(code); }   // nowe hasło: #haslo/KOD
     if (name === "obstaw") setMode("prywatnie");                           // starsze linki i zakładki
     const view = MODEL.includes(name) || name === "model" || name === "ai" ? "model" : name === "kupony" ? name : LEAGUE.includes(name) ? "ranking" : "mecze";
     const part = MODEL.includes(name) ? name : "dzis", game = view === "mecze" || view === "kupony";

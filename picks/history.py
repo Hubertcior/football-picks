@@ -6,7 +6,7 @@ from datetime import date
 import pandas as pd
 import requests
 
-from . import config
+from . import config, stats
 
 URL = "https://www.football-data.co.uk/mmz4281/{season}/{league}.csv"
 # nazwa u nas -> (kolumna od 2019/20, kolumna do 2018/19); tylko kursy PRZEDMECZOWE
@@ -61,6 +61,9 @@ def parse(raw: bytes, season: int, league: str) -> pd.DataFrame:
     })
     for name, col in (("hst", "HST"), ("ast", "AST")):
         out[name] = pd.to_numeric(df[col], errors="coerce") if col in df else float("nan")
+    for k, sides in stats.COLUMNS.items():
+        for side, cols in zip("ha", sides):
+            out[k + side] = sum(pd.to_numeric(df[c], errors="coerce") if c in df else float("nan") for c in cols)
     for name, cols in ODDS.items():
         col = next((c for c in cols if c in df), None)
         out[name] = pd.to_numeric(df[col], errors="coerce") if col else float("nan")

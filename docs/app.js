@@ -17,9 +17,12 @@ const time = (iso, opts) => new Date(iso).toLocaleString("pl-PL", { timeZone: "E
 const day = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });
 const status = (s) => el("span", { class: "status " + s }, STATUS[s]);
 const button = (text, onclick, attrs = {}) => { const b = el("button", { type: "button", ...attrs }, text); b.onclick = onclick; return b; };
-const notice = (text) => el("div", { class: "warn", role: "status" }, text);
+const DONE = ["Kupon postawiony.", "Zmiany zapisane.", "Kupon anulowany."]; // te komunikaty to potwierdzenia, nie ostrzeżenia
+const notice = (text) => el("div", { class: DONE.includes(text) ? "warn ok" : "warn", role: "status" }, text);
 const localDay = (iso) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
-const pickLabel = (m, sel) => (Coupon.goalLine(sel) !== null ? `Gole ${sel[0] === "o" ? "powyżej" : "poniżej"} ${num(Coupon.goalLine(sel), 1)}`
+const STAT_NAMES = { k: "Kartki", r: "Rzuty rożne", f: "Faule" };
+const pickLabel = (m, sel) => (Coupon.statLine(sel) !== null ? `${STAT_NAMES[sel[0]]} ${sel[1] === "o" ? "powyżej" : "poniżej"} ${num(Coupon.statLine(sel), 1)}`
+  : Coupon.goalLine(sel) !== null ? `Gole ${sel[0] === "o" ? "powyżej" : "poniżej"} ${num(Coupon.goalLine(sel), 1)}`
   : { h: `Wygra ${m.home}`, d: "Remis", a: `Wygra ${m.away}`, hd: `${m.home} lub remis`, da: `Remis lub ${m.away}`, ha: `${m.home} lub ${m.away}, bez remisu`,
     by: "Obie drużyny strzelą", bn: "Nie strzelą obie" }[sel]);
 const empty = (title, text) => el("div", { class: "empty" }, el("strong", {}, title), el("p", { class: "muted" }, text));

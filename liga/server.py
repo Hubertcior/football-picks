@@ -84,6 +84,14 @@ def create_invite(conn, created_by=None, makes_admin=False) -> str:
     return code
 
 
+def create_reset(conn, player_id) -> str:
+    """Kod do ustawienia nowego hasła. Poprzedni niewykorzystany kod tego gracza przestaje działać."""
+    code = secrets.token_urlsafe(16)
+    conn.execute("delete from liga.resets where player_id = %s and used_at is null", (player_id,))
+    conn.execute("insert into liga.resets (code_hash, player_id) values (%s, %s)", (code_hash(code), player_id))
+    return code
+
+
 def _auth_admin(method: str, path: str, **kwargs) -> httpx.Response:
     key = os.environ["SUPABASE_SECRET_KEY"]
     return httpx.request(method, f"{os.environ['SUPABASE_URL']}/auth/v1/admin/{path}",
@@ -104,6 +112,20 @@ def create_auth_user(email: str, password: str) -> str:
         raise HTTPException(422, "Popraw e-mail albo wybierz mocniejsze hasło.")
     print(f"Supabase Auth: HTTP {r.status_code} {error}")  # bez e-maila i hasła
     raise HTTPException(503, "Rejestracja chwilowo nie działa. Spróbuj za chwilę.")
+
+
+def set_auth_password(user_id, password: str) -> str:
+    """Zmienia hasło i zwraca e-mail konta, żeby strona mogła od razu zalogować."""
+    try:
+        r = _auth_admin("PUT", f"users/{user_id}", json={"password": password})
+    except httpx.HTTPError:
+        raise HTTPException(503, "Zmiana hasła chwilowo nie działa. Spróbuj za chwilę.") from None
+    if r.is_success:
+        return r.json()["email"]
+    if r.status_code == 422:
+        raise HTTPException(422, "Wybierz mocniejsze hasło.")
+    print(f"Supabase Auth: HTTP {r.status_code}")  # bez e-maila i hasła
+    raise HTTPException(503, "Zmiana hasła chwilowo nie działa. Spróbuj za chwilę.")
 
 
 def delete_auth_user(user_id: str) -> None:
@@ -146,7 +168,7 @@ def register(data: Registration, conn: Db) -> dict:
 
 @app.get("/api/me")
 def me(player: Player) -> dict:
-    return {"extra": True, "id": player["id"], "nick": player["nick"], "is_admin": player["is_admin"]}
+    return {"id": player["id"], "nick": player["nick"], "is_admin": player["is_admin"]}
 
 
 @app.post("/api/invites", status_code=201)
@@ -156,6 +178,36 @@ def invite(player: Player, conn: Db) -> dict:
     code = create_invite(conn, player["id"])
     conn.commit()
     return {"code": code}
+
+
+@app.post("/api/players/{player_id}/reset", status_code=201)
+def reset(player_id: UUID, player: Player, conn: Db) -> dict:
+    if not player["is_admin"]:
+        raise HTTPException(403, "Link do hasła może utworzyć tylko administrator.")
+    row = conn.execute("select is_admin from liga.players where id = %s and not is_model", (player_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Nie ma takiego gracza.")
+    if row["is_admin"]:  # administrator nie przejmie konta innego administratora
+        raise HTTPException(403, "Hasła administratora nie można zmienić w ten sposób.")
+    code = create_reset(conn, player_id)
+    conn.commit()
+    return {"code": code}
+
+
+class NewPassword(BaseModel):
+    code: str = Field(min_length=10, max_length=100)
+    password: str = Field(min_length=8, max_length=72)
+
+
+@app.post("/api/password")
+def new_password(data: NewPassword, conn: Db) -> dict:
+    row = conn.execute("update liga.resets set used_at = now() where code_hash = %s and used_at is null and expires_at > now() "
+                       "returning player_id", (code_hash(data.code),)).fetchone()
+    if not row:
+        raise HTTPException(403, "Link jest nieważny albo już wykorzystany. Poproś administratora o nowy.")
+    email = set_auth_password(row["player_id"], data.password)  # błąd wycofuje transakcję, więc link dalej działa
+    conn.commit()
+    return {"email": email}
 
 
 @app.get("/api/matches")
@@ -168,8 +220,7 @@ def matches(player: Player, conn: Db) -> list[dict]:
 
 class LegIn(BaseModel):
     match_id: str = Field(max_length=200)
-    sel: Literal["h", "d", "a", "o", "u", "hd", "da", "ha", "by", "bn",
-                 "o05", "u05", "o15", "u15", "o35", "u35", "o45", "u45", "o55", "u55"]
+    sel: str = Field(pattern=r"^([hdaou]|hd|da|ha|by|bn|[ou][01345]5|[krf][ou]\d{2,3})$")
     odds: float  # kurs widoczny na ekranie; służy tylko do wykrycia, że się zmienił
 
 

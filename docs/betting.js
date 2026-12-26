@@ -14,14 +14,24 @@ const Ai = (() => {
     if (!today()) return el("section", { class: "ai-coupon" }, title, el("p", { class: "muted" }, "Pojawi się po porannej aktualizacji, zwykle przed 8:00."));
     if (!coupon.legs.length) return el("section", { class: "ai-coupon" }, title, el("p", { class: "muted" }, "Dziś nie ma meczów, z których dałoby się ułożyć kupon."));
     return el("section", { class: "ai-coupon" }, title, couponCard(coupon, {
-      title: `kurs ${num(Coupon.totalOdds(coupon.legs))}`, note: `Szansa trafienia wg modelu: ${pct(Coupon.chance(coupon.legs))}. To prognoza, nie pewniak.` }));
+      title: total(), note: `Szansa trafienia wg modelu: ${pct(Coupon.chance(coupon.legs))}. To prognoza, nie pewniak.` }));
+  }
+  const total = () => `kurs ${num(Coupon.totalOdds(coupon.legs))}`;
+  // Nad listą meczów: jeden wiersz, który można rozwinąć.
+  function mini(open, onToggle) {
+    if (!today()?.legs.length) return null;
+    const box = el("details", { class: "card mini", ...(open && { open: "" }) }, el("summary", {}, "Kupon AI na dziś", el("span", { class: "muted" }, " · " + total())), card());
+    box.ontoggle = () => onToggle(box.open);
+    return box;
   }
   const today = () => (coupon?.day === localDay(new Date().toISOString()) ? coupon : null);
-  return { loading, card, coupon: today };
+  return { loading, card, mini, coupon: today };
 })();
 
+// Przy kartkach, rożnych i faulach pokazujemy też, ile ich było. Te dane przychodzą kilka dni po meczu.
+const statNote = (l) => (Coupon.statLine(l.sel) === null || !l.score ? "" : l.stats ? ` · ${STAT_NAMES[l.sel[0]].toLowerCase()}: ${l.stats[l.sel[0]]}` : l.status === "open" ? " · czeka na statystyki" : "");
 const couponLegs = (legs) => legs.map((l) => el("div", { class: "leg" }, el("div", { class: "match" }, `${l.home} – ${l.away}`, l.score ? ` ${l.score}` : ""),
-  el("div", { class: "muted" }, time(l.kickoff, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), l.status === "open" ? "" : ` · ${STATUS[l.status]}`, Coupon.modelOdds(l.sel) ? " · kurs modelu" : ""),
+  el("div", { class: "muted" }, time(l.kickoff, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), l.status === "open" ? "" : ` · ${STATUS[l.status]}`, statNote(l), Coupon.modelOdds(l.sel) ? " · kurs modelu" : ""),
   el("div", { class: "pick" }, el("span", {}, pickLabel(l, l.sel)), el("b", {}, num(l.odds)))));
 
 // Karta kuponu tylko do oglądania, z przyciskiem kopiującym typy na własny kupon.
@@ -34,8 +44,8 @@ function couponCard(c, { title, note, copy = true }) {
 
 function createBetting(o) {
   let data = null, slip = [], editing = null, tab = "mecze", league = "all", stakeText = "", message = "", open = false;
-  let busy = false, next = null;
-  const expanded = new Set(), lines = new Map(); // rozwinięte mecze i wybrane linie goli
+  let busy = false, next = null, aiOpen = false, shown = null; // shown: „open” albo „done” w Moich kuponach
+  const expanded = new Set(), lines = new Map(), sections = new Map(); // rozwinięte mecze, ustawione linie i wybrane działy typów
   const started = (x) => new Date(x.kickoff) <= new Date();
   const find = (id) => data.matches.find((m) => m.id === id);
 
@@ -85,52 +95,77 @@ function createBetting(o) {
     const kept = editing?.legs.find((l) => l.id === m.id && l.sel === sel);
     return kept ?? { id: m.id, league: m.league, home: m.home, away: m.away, date: m.date, kickoff: m.kickoff, sel, ...m.picks[sel], status: "open", score: null };
   }
-  function pickButton(m, sel, best) {
-    const leg = legOf(m, sel), on = slip.some((x) => x.id === m.id && x.sel === sel), key = `${m.id}|${sel}`;
-    const b = button("", () => { slip = Coupon.toggle(slip, leg); message = ""; render(key); }, { class: best ? "bet best" : "bet", "aria-pressed": String(on), "data-key": key });
-    b.append(el("span", {}, pickLabel(m, sel), el("small", {}, `szansa wg modelu ${pct(leg.prob)}${Coupon.modelOdds(sel) ? " · kurs modelu" : ""}`)), el("b", {}, num(leg.odds)));
+  function pickButton(m, sel, kind = "") {
+    const leg = legOf(m, sel), on = slip.some((x) => x.id === m.id && x.sel === sel), key = `${kind}${m.id}|${sel}`;
+    const b = button("", () => { slip = Coupon.toggle(slip, leg); message = ""; render(key); }, { class: ("bet " + kind).trim(), "aria-pressed": String(on), "data-key": key });
+    const chance = `${num(100 * leg.prob, 0)}% szans`;
+    if (kind === "main") { // wynik meczu: trzy przyciski obok siebie
+      b.setAttribute("aria-label", `${pickLabel(m, sel)}, kurs ${num(leg.odds)}, ${chance}`);
+      b.append(el("span", {}, { h: m.home, d: "Remis", a: m.away }[sel]), el("b", {}, num(leg.odds)), el("small", {}, chance));
+    } else b.append(el("span", {}, kind === "best" ? el("small", {}, "Podpowiedź AI") : null, pickLabel(m, sel), el("small", {}, chance)), el("b", {}, num(leg.odds)));
     return b;
   }
-  // Suwak linii goli. Zmiana podmienia tylko dwa przyciski, żeby nie przerywać przesuwania.
-  function goalPicker(m) {
-    const all = ["o05", "o15", "o", "o35", "o45", "o55"].map((s) => [s, s.replace("o", "u")]).filter((pair) => pair.some((s) => m.picks[s]));
-    const chosen = slip.find((x) => x.id === m.id && Coupon.goalLine(x.sel) !== null)?.sel.replace("u", "o");
-    let at = all.findIndex(([s]) => s === (lines.get(m.id) ?? chosen ?? "o"));
-    if (at < 0) at = 0;
-    const box = el("div", { class: "bets two" }), label = el("b", {}), id = "linia-" + m.id;
+  // Suwak z linią: gole, a z literą kind kartki, rożne albo faule. Zmiana podmienia tylko dwa przyciski, żeby nie przerywać przesuwania.
+  function linePicker(m, title, kind = "") {
+    const lineOf = kind ? Coupon.statLine : Coupon.goalLine, key = m.id + "|" + kind;
+    const over = [...new Set(Object.keys(m.picks).filter((s) => lineOf(s) !== null && s.startsWith(kind)).map((s) => s.replace("u", "o")))].sort((a, b) => lineOf(a) - lineOf(b));
+    if (!over.length) return null;
+    const all = over.map((s) => [s, s.replace("o", "u")]);
+    const chosen = slip.find((x) => x.id === m.id && lineOf(x.sel) !== null && x.sel.startsWith(kind))?.sel.replace("u", "o");
+    const even = over.reduce((a, b) => (Math.abs((m.picks[b]?.prob ?? 1) - .5) < Math.abs((m.picks[a]?.prob ?? 1) - .5) ? b : a)); // najbardziej wyrównana
+    let at = over.indexOf(lines.get(key) ?? chosen ?? (kind ? even : "o"));
+    if (at < 0) at = over.indexOf(even);
+    const box = el("div", { class: "bets two" }), label = el("b", {}), id = "linia-" + key;
     const show = () => {
-      label.textContent = num(Coupon.goalLine(all[at][0]), 1);
-      box.replaceChildren(...all[at].filter((s) => m.picks[s]).map((s) => pickButton(m, s, false)));
+      label.textContent = num(lineOf(all[at][0]), 1);
+      box.replaceChildren(...all[at].filter((s) => m.picks[s]).map((s) => pickButton(m, s)));
     };
     const range = el("input", { type: "range", id, min: 0, max: all.length - 1, step: 1, "data-key": id });
     range.value = at;
-    range.oninput = () => { at = Number(range.value); lines.set(m.id, all[at][0]); show(); range.setAttribute("aria-valuetext", label.textContent); };
+    range.oninput = () => { at = Number(range.value); lines.set(key, all[at][0]); show(); range.setAttribute("aria-valuetext", label.textContent); };
     show();
     range.setAttribute("aria-valuetext", label.textContent);
-    return el("div", { class: "group" }, el("label", { for: id, class: "pick" }, el("span", {}, "Liczba goli w meczu"), label), all.length > 1 ? range : null, box);
+    return el("div", { class: "group" }, el("label", { for: id, class: "pick" }, el("span", {}, title), label), all.length > 1 ? range : null, box);
   }
   function group(m, title, sels, two) {
     const list = sels.filter((s) => m.picks[s]);
-    return list.length ? el("div", { class: "group" }, el("div", { class: "muted" }, title), el("div", { class: two ? "bets two" : "bets" }, list.map((s) => pickButton(m, s, false)))) : null;
+    return list.length ? el("div", { class: "group" }, el("div", { class: "muted" }, title), el("div", { class: two ? "bets two" : "bets" }, list.map((s) => pickButton(m, s)))) : null;
   }
+  // Działy dodatkowych typów. Widać jeden naraz, żeby karta meczu była krótka.
+  const SECTIONS = [["gole", "Gole", (m) => [linePicker(m, "Liczba goli w meczu"), group(m, "Czy obie drużyny strzelą", ["by", "bn"], true)]],
+    ["szansa", "Podwójna szansa", (m) => [group(m, "Wystarczy jeden z dwóch wyników", ["hd", "da", "ha"])]],
+    ...Coupon.STATS.map((k) => [k, STAT_NAMES[k], (m) => [linePicker(m, `${STAT_NAMES[k]} w meczu, obie drużyny razem`, k)]])];
+  const sectionOf = (sel) => (Coupon.statLine(sel) !== null ? sel[0] : Coupon.goalLine(sel) !== null || sel[0] === "b" ? "gole" : "szansa");
   function match(m) {
-    const more = el("details", expanded.has(m.id) ? { open: "" } : {}, el("summary", {}, "Inne typy"),
-      group(m, "Wynik meczu", ["h", "d", "a"]), group(m, "Podwójna szansa", ["hd", "da", "ha"]), goalPicker(m), group(m, "Czy obie drużyny strzelą", ["by", "bn"], true));
-    more.ontoggle = () => (more.open ? expanded.add(m.id) : expanded.delete(m.id));
-    return el("article", { class: "card" }, el("div", { class: "match" }, `${m.home} – ${m.away}`),
-      el("div", { class: "muted" }, `${m.league_name} · ${time(m.kickoff, { hour: "2-digit", minute: "2-digit" })}`),
-      el("div", { class: "muted hint" }, "Najlepiej dopasowany typ"), pickButton(m, m.best, true), more);
+    const mine = slip.find((x) => x.id === m.id), extra = mine && !["h", "d", "a"].includes(mine.sel);
+    const ready = SECTIONS.map(([k, name, view]) => [k, name, view(m).filter(Boolean)]).filter(([, , view]) => view.length);
+    const wanted = sections.get(m.id) ?? (extra ? sectionOf(mine.sel) : "gole"), [current, , view] = ready.find(([k]) => k === wanted) ?? ready[0] ?? [];
+    const more = !ready.length ? null : el("details", expanded.has(m.id) ? { open: "" } : {},
+      el("summary", {}, "Więcej typów", extra ? el("span", { class: "chosen" }, ` · wybrano: ${pickLabel(m, mine.sel)}`) : null),
+      el("div", { class: "filters chips" }, ready.map(([k, name]) => button(name, () => { sections.set(m.id, k); render(`dz-${m.id}|${k}`); }, { "aria-pressed": String(k === current), "data-key": `dz-${m.id}|${k}` }))),
+      view, current === "szansa" ? null : el("p", { class: "muted" }, "Te kursy liczy nasz model, nie bukmacher" + (current === "gole" ? " (oprócz linii 2,5)." : ". Wynik znamy dopiero po kilku dniach.")));
+    if (more) more.ontoggle = () => (more.open ? expanded.add(m.id) : expanded.delete(m.id));
+    return el("article", { class: mine ? "card picked" : "card" },
+      el("div", { class: "muted" }, `${time(m.kickoff, { hour: "2-digit", minute: "2-digit" })} · ${m.league_name}`), el("div", { class: "match" }, `${m.home} – ${m.away}`),
+      el("div", { class: "bets three" }, ["h", "d", "a"].filter((s) => m.picks[s]).map((s) => pickButton(m, s, "main"))), pickButton(m, m.best, "best"), more);
   }
+  const dayName = (d) => { // „Dziś, 26 grudnia”
+    const at = (n) => localDay(new Date(Date.now() + n * 864e5).toISOString()), date = new Date(d + "T12:00:00Z");
+    const word = d === at(0) ? "dziś" : d === at(1) ? "jutro" : date.toLocaleDateString("pl-PL", { weekday: "long" });
+    return `${word[0].toUpperCase()}${word.slice(1)}, ${date.toLocaleDateString("pl-PL", { day: "numeric", month: "long" })}`;
+  };
+  const help = () => (data.coupons.length || slip.length ? null : el("div", { class: "card help" }, el("strong", {}, "Jak postawić pierwszy kupon"),
+    el("ol", {}, ["Kliknij kurs przy meczu. Możesz połączyć kilka meczów.", "Otwórz pasek „Kupon”, który pojawi się na dole.", "Kliknij „Postaw”. Do 10 minut przed pierwszym meczem możesz wszystko zmienić."].map((t) => el("li", {}, t)))));
   function matchesView() {
     const all = data.matches.filter((m) => !started(m));
-    if (!all.length) return [Ai.card(), empty("Brak meczów do obstawienia", "Nowe mecze pojawią się po porannej aktualizacji.")];
+    if (!all.length) return [empty("Brak meczów do obstawienia", "Nowe mecze pojawią się po porannej aktualizacji.")];
     const leagues = [...new Map(all.map((m) => [m.league, m.league_name]))];
     if (!leagues.some(([k]) => k === league)) league = "all";
     const list = all.filter((m) => league === "all" || m.league === league);
     return [
-      Ai.card(),
-      el("div", { class: "filters" }, [["all", "Wszystkie"], ...leagues].map(([k, n]) => button(n, () => { league = k; render("lg-" + k); }, { "aria-pressed": String(league === k), "data-key": "lg-" + k }))),
-      ...[...new Set(list.map((m) => localDay(m.kickoff)))].flatMap((d) => [el("h2", {}, day(d)), el("div", { class: "cards" }, list.filter((m) => localDay(m.kickoff) === d).map(match))]),
+      help(), Ai.mini(aiOpen, (open) => { aiOpen = open; }),
+      el("div", { class: "filters chips" }, [["all", "Wszystkie"], ...leagues].map(([k, n]) => button(n, () => { league = k; render("lg-" + k); }, { "aria-pressed": String(league === k), "data-key": "lg-" + k }))),
+      ...[...new Set(list.map((m) => localDay(m.kickoff)))].flatMap((d) => [el("h2", {}, dayName(d)), el("div", { class: "cards" }, list.filter((m) => localDay(m.kickoff) === d).map(match))]),
       el("p", { class: "muted" }, data.note)];
   }
 
@@ -152,7 +187,7 @@ function createBetting(o) {
       try { await (editing ? o.change(editing, slip, stake) : o.place(slip, stake)); }
       catch (e) { if (e instanceof UserError && e.status === 409) { data = await o.load(); refreshSlip(); } throw e; }
       const text = editing ? "Zmiany zapisane." : "Kupon postawiony.";
-      endSlip(); tab = "moje"; data = await o.load(); message = text;
+      endSlip(); shown = "open"; tab = "moje"; data = await o.load(); message = text;
       Nav.go("kupony");
     });
   }
@@ -201,13 +236,18 @@ function createBetting(o) {
     return el("article", { class: "card" },
       el("div", { class: "top" }, el("span", {}, o.stakeText(c), el("span", { class: "muted" }, ` · kurs ${num(Coupon.totalOdds(c.legs))}`)), status(c.status)),
       couponLegs(c.legs),
-      el("p", {}, o.outcome(c, data)),
+      el("p", { class: "outcome" }, o.outcome(c, data)),
       c.status === "open" ? el("p", { class: "muted" }, can ? `Edycja do ${lockTime(c.legs)}` : "Edycja zamknięta") : null,
       can ? el("div", { class: "filters actions" }, button("Edytuj", () => startEdit(c)), cancel) : null);
   }
   function mineView() {
     if (!data.coupons.length) return [empty("Nie masz jeszcze kuponów", "Wybierz typy w zakładce Mecze i kliknij Postaw.")];
-    return [...(o.summary?.(data.coupons) ?? []), el("div", { class: "cards" }, data.coupons.map(card)), el("p", { class: "muted" }, o.foot)];
+    const open = data.coupons.filter((c) => c.status === "open"), done = data.coupons.filter((c) => c.status !== "open");
+    const view = shown ?? (open.length ? "open" : "done"), list = view === "open" ? open : done;
+    return [...(o.summary?.(data.coupons) ?? []),
+      el("div", { class: "filters" }, [["open", `W grze (${open.length})`], ["done", `Rozliczone (${done.length})`]].map(([k, n]) => button(n, () => { shown = k; render("mk-" + k); }, { "aria-pressed": String(k === view), "data-key": "mk-" + k }))),
+      list.length ? el("div", { class: "cards" }, list.map(card)) : empty(view === "open" ? "Nic teraz nie gra" : "Jeszcze nic nie rozliczono", view === "open" ? "Wybierz typy w zakładce Mecze." : "Wyniki pojawiają się po północy."),
+      el("p", { class: "muted" }, o.foot)];
   }
   return { show, reset, fill };
 }
