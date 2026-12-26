@@ -1,6 +1,6 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-const VIEWS = ["dzis", "historia", "statystyki", "backtest"];
+const VIEWS = ["dzis", "obstaw", "historia", "statystyki", "backtest"];
 const STATUS = { won: "wygrana", lost: "przegrana", open: "w grze", void: "zwrot" };
 
 // Element DOM z tekstem wstawianym bezpiecznie (nigdy przez innerHTML).
@@ -35,7 +35,7 @@ function coupon(c) {
 function renderToday(d) {
   const list = d.coupons.filter((c) => c.date === d.today);
   $("view-dzis").replaceChildren(
-    el("h2", {}, `Kupony na ${day(d.today)}`),
+    el("h2", {}, `Kupony modelu na ${day(d.today)}`),
     list.length ? el("div", { class: "cards" }, list.map(coupon))
       : d.fixtures ? empty("Dziś bez typów", `Sprawdzonych meczów: ${d.fixtures}. Żaden kurs nie dał wymaganej przewagi.`)
         : empty("Brak meczów", "W najbliższej dobie nie gra żadna z pięciu lig."));
@@ -176,13 +176,13 @@ async function load(name) {
 addEventListener("hashchange", route);
 route();
 load("data").then((d) => {
-  $("meta").textContent = `Aktualizacja: ${time(d.updated_at, { dateStyle: "long", timeStyle: "short" })} · Kuponów: ${d.coupons.length}`;
+  $("meta").textContent = `Aktualizacja: ${time(d.updated_at, { dateStyle: "long", timeStyle: "short" })} · Kuponów modelu: ${d.coupons.length}`;
   if (Date.now() - new Date(d.updated_at) > 48 * 3600e3) $("warnings").append(el("div", { class: "warn" }, "Dane mają ponad dwa dni. Automat mógł się zatrzymać."));
   if (d.warnings.length) $("warnings").append(el("div", { class: "warn" }, d.warnings.map((w) => el("div", {}, w))));
   renderToday(d); renderHistory(d); renderStats(d);
 }).catch((e) => {
   console.error(e);
   $("meta").textContent = "Brak danych";
-  for (const v of VIEWS.slice(0, 3)) $("view-" + v).replaceChildren(empty("Nie udało się wczytać danych", "Odśwież stronę albo sprawdź ostatni przebieg automatu."));
+  for (const v of ["dzis", "historia", "statystyki"]) $("view-" + v).replaceChildren(empty("Nie udało się wczytać danych", "Odśwież stronę albo sprawdź ostatni przebieg automatu."));
 });
 load("backtest").then(renderBacktest).catch((e) => { console.error(e); $("view-backtest").replaceChildren(empty("Brak wyników backtestu", "Uruchom: python -m picks backtest")); });

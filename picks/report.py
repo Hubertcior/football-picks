@@ -3,7 +3,7 @@ import json
 from datetime import datetime, timedelta
 
 from . import config, store
-from .selection import SELECTIONS
+from .selection import SELECTIONS, suggest
 
 STATUS = {"won": "wygrana", "lost": "przegrana", "void": "zwrot", None: "w grze"}
 
@@ -91,3 +91,21 @@ def export(db, now: datetime, fixtures: int, remaining, warnings: list[str]) -> 
     (config.WEB_DATA / "data.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     config.REPORT_PATH.write_text(markdown(data, now), encoding="utf-8")
     return data
+
+
+def export_offers(matches: list[dict], waiting: int, fetched_at: str, hist, now: datetime) -> None:
+    """Dane do zakładki Obstaw: oferta na 7 dni i wyniki do rozliczania w przeglądarce."""
+    offers = [{"id": f"{m['league']}|{m['match_date']}|{m['home']}|{m['away']}", "league": m["league"],
+               "league_name": config.LEAGUES[m["league"]][1], "home": m["home"], "away": m["away"],
+               "kickoff": m["kickoff"], "date": m["match_date"], "best": suggest(m["probs"], m["price"]),
+               "picks": {s: {"odds": m["price"][s], "prob": round(m["probs"][s], 4), "source": m["source"][s]}
+                         for s in SELECTIONS}} for m in sorted(matches, key=lambda m: (m["kickoff"], m["home"]))]
+    data = {"fetched_at": fetched_at, "waiting": waiting, "matches": offers,
+            "tax": {"threshold": config.TAX_THRESHOLD, "rate": config.TAX_RATE}, "void_after_days": config.VOID_AFTER_DAYS}
+    (config.WEB_DATA / "offers.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    since = now.replace(tzinfo=None) - timedelta(days=config.RESULTS_DAYS)
+    recent = hist[(hist.date >= since) & hist.hg.notna()]
+    rows = [[r.league, r.date.date().isoformat(), r.home, r.away, int(r.hg), int(r.ag)] for r in recent.itertuples()]
+    text = "[\n" + ",\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n]\n"  # wiersz na mecz: małe zmiany w git
+    (config.WEB_DATA / "results.json").write_text(text, encoding="utf-8")

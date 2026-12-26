@@ -19,7 +19,7 @@ def to_fixtures(odds: dict, hist: pd.DataFrame, now: datetime) -> tuple[list[dic
         known = set(h.home) | set(h.away)
         for e in events:
             kickoff = odds_api.parse_time(e["kickoff"])
-            if not odds_api.in_window(kickoff, now):
+            if not odds_api.in_window(kickoff, now, config.OFFER_HOURS):
                 continue
             home, away = (map_team(league, e[k], known) for k in ("home", "away"))
             missing += [f"{league}: {e[k]}" for k, v in (("home", home), ("away", away)) if v is None]
@@ -32,8 +32,10 @@ def to_fixtures(odds: dict, hist: pd.DataFrame, now: datetime) -> tuple[list[dic
     return rows, missing
 
 
-def predict(hist: pd.DataFrame, fixtures: list[dict]) -> list[dict]:
-    """Najlepszy typ dla każdego meczu, o ile spełnia zasady."""
+def analyse(hist: pd.DataFrame, fixtures: list[dict]) -> list[dict]:
+    """Prawdopodobieństwa modelu i rynku dla każdego meczu z kompletem kursów."""
+    if not fixtures:
+        return []
     data = pd.concat([hist, pd.DataFrame(fixtures)], ignore_index=True)
     data[[f"odds_{s}" for s in "hdaou"]] = data[[f"odds_{s}" for s in "hdaou"]].astype(float)
     feats = features.build(data)
@@ -41,13 +43,20 @@ def predict(hist: pd.DataFrame, fixtures: list[dict]) -> list[dict]:
     if todo.empty:
         return []
     probs = Models(feats[feats.kickoff.isna()], int(todo.season.iloc[0])).predict(todo)
+    return [{"league": r.league, "home": r.home, "away": r.away, "kickoff": r.kickoff,
+             "match_date": r.date.date().isoformat(), "price": r["price"], "source": r["source"],
+             "probs": {s: float(probs.at[i, f"p_{s}"]) for s in "hdaou"},
+             "market": {s: float(r[f"mk_{s}"]) for s in "hdaou"}} for i, r in todo.iterrows()]
+
+
+def auto_picks(matches: list[dict], now: datetime) -> list[dict]:
+    """Typy modelu: tylko najbliższa doba i tylko mecze spełniające zasady."""
     picks = []
-    for i, r in todo.iterrows():
-        best = best_pick({s: float(probs.at[i, f"p_{s}"]) for s in "hdaou"}, r["price"])
-        if best:
-            picks.append(best | {"league": r.league, "home": r.home, "away": r.away, "kickoff": r.kickoff,
-                                 "match_date": r.date.date().isoformat(), "source": r["source"][best["sel"]],
-                                 "market_prob": float(r[f"mk_{best['sel']}"])})
+    for m in matches:
+        best = best_pick(m["probs"], m["price"])
+        if best and odds_api.in_window(odds_api.parse_time(m["kickoff"]), now):
+            picks.append(best | {k: m[k] for k in ("league", "home", "away", "kickoff", "match_date")}
+                         | {"source": m["source"][best["sel"]], "market_prob": m["market"][best["sel"]]})
     return picks
 
 
@@ -75,19 +84,23 @@ def run(now: datetime | None = None) -> int:
         with config.UNMAPPED_PATH.open("a", encoding="utf-8") as f:
             f.writelines(f"{today} {m}\n" for m in missing)
 
+    matches = analyse(hist, fixtures)
+    today_count = sum(odds_api.in_window(odds_api.parse_time(f["kickoff"]), now) for f in fixtures)
     if store.has_coupons(db, today.isoformat()):
         print("Kupony na dziś już istnieją; nic nie dopisuję.")
-    elif fixtures:
+    elif today_count:
         used = store.used_matches(db)
-        picks = [p for p in predict(hist, fixtures)
+        picks = [p for p in auto_picks(matches, now)
                  if (p["league"], p["home"], p["away"], p["match_date"]) not in used]
         coupons = make_coupons(picks)
         store.save(db, coupons, now.isoformat(timespec="seconds"), today.isoformat())
-        print(f"Meczów: {len(fixtures)}, typów z przewagą: {len(picks)}, kuponów: {len(coupons)}")
+        print(f"Meczów: {today_count}, typów z przewagą: {len(picks)}, kuponów: {len(coupons)}")
     else:
         print("Brak meczów w najbliższej dobie.")
 
-    report.export(db, now, len(fixtures), odds["remaining"], warnings)
+    report.export(db, now, today_count, odds["remaining"], warnings)
+    report.export_offers(matches, len(fixtures) - len(matches), odds["fetched_at"], hist, now)
+    print(f"Oferta na 7 dni: {len(matches)} meczów")
     db.close()
     print(f"Pozostało kredytów API: {odds['remaining']}")
     for w in warnings:

@@ -3,7 +3,7 @@ import pytest
 
 from picks import dixon_coles
 from picks.backtest import summarize
-from picks.selection import best_pick, leg_status, make_coupons, payout
+from picks.selection import best_pick, leg_status, make_coupons, payout, suggest
 
 
 def pick(name, edge=1.1):
@@ -67,3 +67,9 @@ def test_dixon_coles_odtwarza_sile_druzyn():
     p = fit.probs("mocna", "slaba")
     assert p[0] > .7 and sum(p[:3]) == pytest.approx(1) and 0 < p[3] < 1
     assert fit.home == pytest.approx(.2, abs=.08)
+
+
+def test_podpowiedz_pomija_oczywistego_faworyta():
+    probs = {"h": .8, "d": .12, "a": .08, "o": .6, "u": .4}
+    assert suggest(probs, {"h": 1.2, "d": 7, "a": 12, "o": 1.6, "u": 2.3}) == "o"
+    assert suggest(probs, {"h": 1.55, "d": 7, "a": 12, "o": 1.6, "u": 2.3}) == "h"

@@ -13,6 +13,12 @@ def best_pick(probs: dict, odds: dict) -> dict | None:
     return max(options, key=lambda o: o["edge"]) if options else None
 
 
+def suggest(probs: dict, odds: dict) -> str:
+    """Typ podpowiadany na stronie: najbardziej prawdopodobny z kursem co najmniej 1.5."""
+    options = [s for s in SELECTIONS if odds[s] >= config.SUGGEST_MIN_ODDS] or list(SELECTIONS)
+    return max(options, key=lambda s: probs[s])
+
+
 def make_coupons(picks: list[dict]) -> list[list[dict]]:
     """Do 7 singli i do 3 podwójnych z rozłącznych par najlepszych typów."""
     ranked = sorted(picks, key=lambda p: (-p["edge"], p["home"]))[:config.MAX_SINGLES]

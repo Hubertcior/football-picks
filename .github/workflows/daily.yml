@@ -29,7 +29,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Testy
-        run: python -m pytest -q -n auto
+        run: python -m pytest -q -n auto && node --test tests/coupon.test.js
       - name: Historia z poprzednich przebiegów
         uses: actions/cache@v6
         with:

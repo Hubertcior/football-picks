@@ -31,7 +31,8 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "FIRST_TRAIN_SEASON", 2023)
     monkeypatch.setattr(history, "download", lambda today: {"E0"})
     monkeypatch.setattr(history, "load", lambda: state["hist"].copy())
-    monkeypatch.setattr(odds_api, "fetch", lambda now: {"leagues": {"E0": state["events"]}, "errors": state["errors"], "remaining": 400})
+    monkeypatch.setattr(odds_api, "fetch", lambda now: {"leagues": {"E0": state["events"]}, "errors": state["errors"], "remaining": 400,
+                                                         "fetched_at": now.isoformat()})
     # przewaga na zawołanie: model daje 60% na gospodarza
     real = daily.Models
 
@@ -39,6 +40,8 @@ def world(tmp_path, monkeypatch):
         def predict(self, df, variant="final"):
             return super().predict(df).assign(p_h=.6, p_o=.4, p_u=.4)
     monkeypatch.setattr(daily, "Models", Sure)
+    state["offers"] = lambda: json.loads((tmp_path / "web" / "offers.json").read_text(encoding="utf-8"))
+    state["results"] = lambda: json.loads((tmp_path / "web" / "results.json").read_text(encoding="utf-8"))
     state["json"] = lambda: json.loads((tmp_path / "web" / "data.json").read_text(encoding="utf-8"))
     return state
 
@@ -144,3 +147,34 @@ def test_klucz_nie_wycieka_w_bledach(monkeypatch):
     with pytest.raises(odds_api.OddsError) as e:
         odds_api._get("soccer_epl/events")
     assert "TAJNY" not in str(e.value) and e.value.__cause__ is None
+
+
+def test_oferta_na_7_dni_nie_zmienia_typow_modelu(world):
+    world["events"] = [event("E07", "E00"), event("E06", "E01", hours=100), event("E05", "E02", hours=170)]
+    daily.run(NOW)
+    offers = world["offers"]()
+    assert [m["home"] for m in offers["matches"]] == ["E07", "E06"]      # trzeci jest za ponad 7 dni
+    assert len(world["json"]()["coupons"]) == 1                          # model typuje tylko najbliższą dobę
+    assert world["json"]()["fixtures"] == 1
+    m = offers["matches"][0]
+    assert set(m["picks"]) == set("hdaou") and m["best"] == "h"
+    assert world["results"]()[-1][0] == "E0"
+
+
+def test_mecz_bez_linii_goli_czeka(world):
+    e = event("E07", "E00")
+    for part in ("average", "price", "source"):
+        e[part] = {k: v for k, v in e[part].items() if k in "hda"}
+    world["events"] = [e]
+    daily.run(NOW)
+    assert world["offers"]()["matches"] == [] and world["offers"]()["waiting"] == 1
+
+
+def test_stary_cache_z_krotszym_oknem_jest_pomijany(tmp_path, monkeypatch):
+    path = tmp_path / "cache.json"
+    path.write_text(json.dumps({"date": "2026-09-01", "leagues": {"E0": []}, "remaining": 1}), encoding="utf-8")
+    monkeypatch.setattr(config, "CACHE_PATH", path)
+    calls = []
+    monkeypatch.setattr(odds_api, "_get", lambda p, **k: (calls.append(p) or [], "480"))
+    odds_api.fetch(NOW)
+    assert len(calls) == 5

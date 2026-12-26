@@ -40,9 +40,18 @@ python -m venv .venv
 .venv\Scripts\python -m picks backtest   # przelicz backtest
 .venv\Scripts\python -m picks serve      # strona pod http://localhost:8000
 .venv\Scripts\python -m pytest -n 4      # testy
+node --test tests/coupon.test.js         # testy kuponów na stronie
 ```
 
 Klucz do The Odds API musi być w pliku `.env` jako `ODDS_API_KEY=...`. Przed ręcznym przebiegiem zrób `git pull`, bo bazę zmienia też automat.
+
+## Własne kupony
+
+W zakładce **Obstaw** są mecze na 7 dni do przodu. Przy każdym widać jeden najlepiej dopasowany typ, a reszta jest pod „Inne typy”. Typy z różnych meczów można łączyć, wpisać dowolną wirtualną stawkę i śledzić wynik w „Moje kupony”.
+
+- Kupony są zapisane **tylko w tej przeglądarce**. Telefon i komputer mają osobne listy, a wyczyszczenie danych przeglądarki je usuwa.
+- Rozliczają się przy otwarciu strony, gdy automat pobierze wyniki.
+- Kupon można anulować, dopóki nie zaczął się pierwszy mecz.
 
 ## Jak to działa
 
@@ -60,7 +69,7 @@ Klucz do The Odds API musi być w pliku `.env` jako `ODDS_API_KEY=...`. Przed r�
 | `picks/selection.py` | zasady wyboru typów i wypłat |
 | `picks/store.py`, `settle.py` | baza i rozliczenia |
 | `picks/backtest.py` | backtest |
-| `docs/` | strona |
+| `docs/` | strona (`bet.js` i `coupon.js`: własne kupony) |
 
 ## Znane braki
 

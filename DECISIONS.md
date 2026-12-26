@@ -9,8 +9,8 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Niedopasowana drużyna oznacza pominięcie meczu i wpis w logu.** Program nigdy nie zgaduje nazwy.
 - **Kurs typu:** 1X2 po kursie Betclic (`betclic_fr`, jedyny Betclic w API). Betclic nie podaje tam rynku goli, więc powyżej/poniżej 2.5 idzie po medianie rynku. Źródło kursu widać przy każdym typie.
 - **Mecz bez kompletu kursów (1X2 i linia 2.5) jest pomijany.** Model potrzebuje obu rynków.
-- **Darmowa lista meczów jest sprawdzana przed płatnym pobraniem kursów.** Liga bez meczów w najbliższej dobie nie kosztuje kredytów; liga z meczami kosztuje 2.
-- **Typujemy mecze z najbliższych 26 godzin**, które jeszcze się nie zaczęły. Zapas chroni przed opóźnieniem harmonogramu GitHuba.
+- **Darmowa lista meczów jest sprawdzana przed płatnym pobraniem kursów.** Liga bez meczów w ciągu 7 dni nie kosztuje kredytów; liga z meczami kosztuje 2.
+- **Model typuje mecze z najbliższych 26 godzin**, które jeszcze się nie zaczęły. Zapas chroni przed opóźnieniem harmonogramu GitHuba.
 
 ## Model i backtest
 - **Model końcowy** to regresja logistyczna (sklearn) na kursach, Dixon-Coles, Elo i formie z 5 meczów. Kalibracja: temperature scaling.
@@ -29,6 +29,12 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Limit 10 dziennie dotyczy łącznie singli i kuponów podwójnych.**
 - **„Kurs meczu 1.8-2.2” dotyczy każdego pojedynczego typu**, także wewnątrz kuponu podwójnego.
 - **Zapisanych typów nie da się zmienić**: pilnują tego wyzwalacze w SQLite. Rozliczenia są w osobnej tabeli.
+
+## Własne kupony użytkownika
+- **Zapis w przeglądarce (localStorage)**, bo strona nie ma serwera ani kont. Są osobno od kuponów i statystyk modelu.
+- **„Najlepiej dopasowany typ” to najbardziej prawdopodobny wynik z kursem od 1.5.** Bez tego progu byłby to prawie zawsze oczywisty faworyt. To nie to samo co typ modelu, który wymaga przewagi 1.05.
+- **Kursy na 7 dni kosztują do 10 kredytów dziennie**, czyli do 310 miesięcznie z limitu 500.
+- **Rozliczanie, zwroty i podatek działają jak w kuponach modelu.** Jeden typ na mecz w kuponie.
 
 ## Podatek
 - Zgodnie ze specyfikacją ROI jest liczone bez podatku 12% od stawki.

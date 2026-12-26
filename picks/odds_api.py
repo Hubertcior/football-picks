@@ -43,9 +43,9 @@ def parse_time(text: str) -> datetime:
     return datetime.fromisoformat(text.replace("Z", "+00:00"))
 
 
-def in_window(kickoff: datetime, now: datetime) -> bool:
+def in_window(kickoff: datetime, now: datetime, hours: int = config.WINDOW_HOURS) -> bool:
     """Tylko mecze, które się jeszcze nie zaczęły, z najbliższych godzin."""
-    return now < kickoff <= now + timedelta(hours=config.WINDOW_HOURS)
+    return now < kickoff <= now + timedelta(hours=hours)
 
 
 def compact(event: dict) -> dict:
@@ -81,10 +81,10 @@ def compact(event: dict) -> dict:
 def fetch(now: datetime) -> dict:
     """Zwraca {leagues: {liga: [mecze]}, errors, remaining}. Ten sam dzień = cache, 0 kredytów."""
     today = now.astimezone(config.WARSAW).date().isoformat()
-    cache = {"date": today, "leagues": {}, "remaining": None}
+    cache = {"date": today, "hours": config.OFFER_HOURS, "leagues": {}, "remaining": None}
     if config.CACHE_PATH.exists():
         old = json.loads(config.CACHE_PATH.read_text(encoding="utf-8"))
-        if old["date"] == today:
+        if old["date"] == today and old.get("hours") == config.OFFER_HOURS:
             cache = old
     errors = []
     for league, (sport, _) in config.LEAGUES.items():
@@ -93,9 +93,10 @@ def fetch(now: datetime) -> dict:
         try:
             # lista meczów jest darmowa; za kursy płacimy tylko, gdy jest co typować
             events, left = _get(f"{sport}/events")
-            if any(in_window(parse_time(e["commence_time"]), now) for e in events):
+            if any(in_window(parse_time(e["commence_time"]), now, config.OFFER_HOURS) for e in events):
                 events, left = _get(f"{sport}/odds", regions="eu", markets="h2h,totals", oddsFormat="decimal")
-                cache["leagues"][league] = [compact(e) for e in events if in_window(parse_time(e["commence_time"]), now)]
+                cache["leagues"][league] = [compact(e) for e in events
+                                            if in_window(parse_time(e["commence_time"]), now, config.OFFER_HOURS)]
             else:
                 cache["leagues"][league] = []
             cache["remaining"] = int(float(left)) if left else cache["remaining"]
