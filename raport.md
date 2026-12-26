@@ -2,11 +2,11 @@
 
 **Kupony wirtualne.** To nie jest zachęta do gry.
 
-Aktualizacja: 2026-12-26 18:29. Kuponów łącznie: 0.
+Aktualizacja: 2026-12-26 18:47. Kuponów łącznie: 0.
 
 ## Dzisiejsze typy
 
-Sprawdzono meczów: 5. Żaden kurs nie spełnił warunków.
+Sprawdzono meczów: 4. Żaden kurs nie spełnił warunków.
 
 ## Wyniki
 
