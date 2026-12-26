@@ -11,12 +11,13 @@ const Ai = (() => {
     .catch((e) => console.error(e));
   function card() {
     const title = el("h2", {}, "Kupon AI na dziś");
-    if (!coupon || coupon.day !== localDay(new Date().toISOString())) return el("section", {}, title, el("p", { class: "muted" }, "Pojawi się po porannej aktualizacji, zwykle przed 8:00."));
-    if (!coupon.legs.length) return el("section", {}, title, el("p", { class: "muted" }, "Dziś nie ma meczów, z których dałoby się ułożyć kupon."));
-    return el("section", {}, title, couponCard(coupon, {
+    if (!today()) return el("section", { class: "ai-coupon" }, title, el("p", { class: "muted" }, "Pojawi się po porannej aktualizacji, zwykle przed 8:00."));
+    if (!coupon.legs.length) return el("section", { class: "ai-coupon" }, title, el("p", { class: "muted" }, "Dziś nie ma meczów, z których dałoby się ułożyć kupon."));
+    return el("section", { class: "ai-coupon" }, title, couponCard(coupon, {
       title: `kurs ${num(Coupon.totalOdds(coupon.legs))}`, note: `Szansa trafienia wg modelu: ${pct(Coupon.chance(coupon.legs))}. To prognoza, nie pewniak.` }));
   }
-  return { loading, card };
+  const today = () => (coupon?.day === localDay(new Date().toISOString()) ? coupon : null);
+  return { loading, card, coupon: today };
 })();
 
 const couponLegs = (legs) => legs.map((l) => el("div", { class: "leg" }, el("div", { class: "match" }, `${l.home} – ${l.away}`, l.score ? ` ${l.score}` : ""),
@@ -28,7 +29,7 @@ function couponCard(c, { title, note, copy = true }) {
   const can = copy && c.status === "open" && c.legs.some((l) => new Date(l.kickoff) > new Date());
   return el("article", { class: "card" }, el("div", { class: "top" }, el("span", {}, title), status(c.status)), couponLegs(c.legs),
     note ? el("p", { class: "muted" }, note) : null,
-    can ? el("div", { class: "filters actions" }, button("Postaw to samo", () => Nav.copy(c.legs))) : null);
+    can ? el("div", { class: "actions" }, button("Kopiuj kupon", () => Nav.copy(c.legs), { class: "copy" })) : null);
 }
 
 function createBetting(o) {

@@ -1,4 +1,5 @@
 """Testy na prawdziwym Postgresie (LIGA_TEST_DB). Podstawiamy tylko Supabase Auth."""
+import json
 import os
 import time
 import uuid
@@ -262,6 +263,19 @@ def test_migracja_zachowuje_dotychczasowe_typy(conn):
     assert sorted(rows, key=str) == sorted([(uid, "m1", "h", 2.1), (uid, "m1", "o", 1.9), (uid, "m2", "d", 3.4)], key=str)
 
 
+def test_publiczny_profil_modelu(conn, monkeypatch, tmp_path):
+    monkeypatch.setattr(sync.config, "WEB_DATA", tmp_path)
+    match(conn)
+    read = lambda: json.loads((tmp_path / "model.json").read_text(encoding="utf-8"))
+    with dict_conn() as c:
+        sync.export_model(c)
+        assert read() == {"nick": "Model", "is_model": True, "coupons": []}
+        sync.place_daily(c, [{"id": "m1", "sel": "h"}])
+        player(conn, "Tajny")
+        sync.export_model(c)
+    assert [x["odds"] for x in read()["coupons"][0]["legs"]] == [2.1] and "Tajny" not in str(read())
+
+
 def test_kupony_graczy_i_profil(api, conn):
     a, ua = player(conn)
     b, ub = player(conn, "Bob")
@@ -277,7 +291,7 @@ def test_kupony_graczy_i_profil(api, conn):
     conn.execute("update liga.coupons set status = 'won', profit = 2.4 where signature = 'potem:d'")
     r = api.get(f"/api/players/{ub}", headers=a)
     p = r.json()
-    assert (p["nick"], p["open"], p["won"], p["settled"], p["profit"], p["best"], p["me"], len(p["coupons"])) == ("Bob", 1, 1, 1, 2.4, 2.4, False, 2)
+    assert (p["nick"], p["me"], sorted((c["status"], c["profit"]) for c in p["coupons"])) == ("Bob", False, [("open", None), ("won", 2.4)])
     assert "is_admin" not in r.text and "email" not in r.text
     assert api.get(f"/api/players/{ua}", headers=a).json()["me"]
     assert api.get(f"/api/players/{uuid.uuid4()}", headers=a).status_code == 404

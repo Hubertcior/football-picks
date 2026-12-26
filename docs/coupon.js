@@ -59,6 +59,36 @@ const Coupon = (() => {
       hit: done.length ? wins / done.length : null, roi: stake ? profit / stake : null };
   }
 
-  return { LOCK, locksAt, editable, toggle, totalOdds, chance, winnings, parseStake, settle, stats };
+  // Statystyki profilu. Kupon należy do dnia swojego ostatniego meczu (czas polski); zwroty i kupony w grze się nie liczą.
+  const RANGES = [["do 1,5", 0, 1.5], ["1,5–2", 1.5, 2], ["2–3", 2, 3], ["3–5", 3, 5], ["5–10", 5, 10], ["od 10", 10, Infinity]];
+  const DAYS = ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"];
+  const TYPES = [["Wygrana gospodarzy", "h"], ["Remis", "d"], ["Wygrana gości", "a"], ["Gole powyżej 2,5", "o"], ["Gole poniżej 2,5", "u"]];
+  const plDay = (iso) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
+  function profile(coupons) {
+    const end = (c) => c.legs.reduce((x, l) => (Date.parse(l.kickoff) > Date.parse(x) ? l.kickoff : x), c.legs[0].kickoff);
+    const done = coupons.filter((c) => c.status === "won" || c.status === "lost").map((c) => ({ won: c.status === "won", profit: c.profit, odds: totalOdds(c.legs), end: end(c), day: plDay(end(c)) }))
+      .sort((a, b) => Date.parse(a.end) - Date.parse(b.end));
+    const rate = (label, items) => ({ label, n: items.length, won: items.filter((x) => x.won).length });
+    const wins = done.filter((c) => c.won), profit = done.reduce((s, c) => s + c.profit, 0);
+    let sum = 0;
+    const days = [...new Set(done.map((c) => c.day))].map((d) => {
+      const list = done.filter((c) => c.day === d), won = list.filter((c) => c.won).length;
+      sum += list.reduce((s, c) => s + c.profit, 0);
+      return { day: d, won, lost: list.length - won, total: Math.round(sum * 100) / 100 };
+    });
+    let streak = 0;
+    for (let i = done.length - 1; i >= 0 && done[i].won === done.at(-1).won; i--) streak += done.at(-1).won ? 1 : -1;
+    const legs = coupons.flatMap((c) => c.legs).filter((l) => l.status === "won" || l.status === "lost").map((l) => ({ sel: l.sel, won: l.status === "won" }));
+    return {
+      settled: done.length, won: wins.length, open: coupons.filter((c) => c.status === "open").length, profit, days, streak,
+      roi: done.length ? profit / done.length : null, best: wins.length ? Math.max(...wins.map((c) => c.profit)) : null,
+      wonOdds: wins.length ? wins.reduce((s, c) => s + c.odds, 0) / wins.length : null, form: done.slice(-10).map((c) => c.won),
+      byOdds: RANGES.map(([label, lo, hi]) => rate(label, done.filter((c) => c.odds >= lo && c.odds < hi))).filter((r) => r.n),
+      byWeekday: DAYS.map((label, i) => rate(label, done.filter((c) => (new Date(c.day + "T12:00:00Z").getUTCDay() + 6) % 7 === i))).filter((r) => r.n),
+      byType: TYPES.map(([label, sel]) => rate(label, legs.filter((l) => l.sel === sel))).filter((r) => r.n),
+    };
+  }
+
+  return { profile, LOCK, locksAt, editable, toggle, totalOdds, chance, winnings, parseStake, settle, stats };
 })();
 if (typeof module !== "undefined") module.exports = Coupon;

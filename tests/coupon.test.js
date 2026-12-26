@@ -66,3 +66,22 @@ test("kupon od 16:00 zamyka się o 15:50, nawet gdy inne mecze są później", (
   assert.equal(C.editable(c, Date.parse("2026-12-26T15:50:00+01:00")), false);
   assert.equal(C.editable({ ...c, status: "won" }, 0), false);
 });
+
+test("profil: dni, kursy, seria i rodzaje typów", () => {
+  const c = (status, profit, legs) => ({ status, profit, legs: legs.map(([sel, odds, st, kickoff]) => ({ sel, odds, status: st, kickoff })) });
+  const p = C.profile([
+    c("open", null, [["h", 2, "open", "2026-12-28T19:00:00Z"]]),
+    c("won", 2, [["o", 1.5, "won", "2026-12-26T14:00:00Z"], ["h", 2, "won", "2026-12-26T23:30:00Z"]]), // w Polsce już niedziela
+    c("won", 0.9, [["h", 1.9, "won", "2026-12-26T14:00:00Z"]]),
+    c("lost", -1, [["d", 3.4, "lost", "2026-12-25T14:00:00Z"]]),
+    c("void", 0, [["a", 3, "void", "2026-12-25T14:00:00Z"]]),
+  ]);
+  assert.deepEqual(p.days, [{ day: "2026-12-25", won: 0, lost: 1, total: -1 }, { day: "2026-12-26", won: 1, lost: 0, total: -0.1 }, { day: "2026-12-27", won: 1, lost: 0, total: 1.9 }]);
+  assert.deepEqual([p.settled, p.won, p.open, p.streak, p.best, p.wonOdds], [3, 2, 1, 2, 2, 2.45]);
+  assert.deepEqual(p.form, [false, true, true]);
+  assert.deepEqual(p.byOdds, [{ label: "1,5–2", n: 1, won: 1 }, { label: "3–5", n: 2, won: 1 }]);
+  assert.deepEqual(p.byWeekday.map((x) => x.label), ["piątek", "sobota", "niedziela"]);
+  assert.deepEqual(p.byType, [{ label: "Wygrana gospodarzy", n: 2, won: 2 }, { label: "Remis", n: 1, won: 0 }, { label: "Gole powyżej 2,5", n: 1, won: 1 }]);
+  const none = C.profile([]);
+  assert.deepEqual([none.settled, none.roi, none.best, none.streak, none.days.length], [0, null, null, 0, 0]);
+});

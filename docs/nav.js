@@ -14,7 +14,7 @@ const Nav = (() => {
     const [name, code] = location.hash.slice(1).split("/"); // np. #liga/KOD, #gracz/ID
     if (name === "liga") { setMode("liga"); if (code) Liga.invite(code); } // zaproszenia: #liga/KOD
     if (name === "obstaw") setMode("prywatnie");                           // starsze linki i zakładki
-    const view = MODEL.includes(name) || name === "model" ? "model" : name === "kupony" ? name : LEAGUE.includes(name) ? "ranking" : "mecze";
+    const view = MODEL.includes(name) || name === "model" || name === "ai" ? "model" : name === "kupony" ? name : LEAGUE.includes(name) ? "ranking" : "mecze";
     const part = MODEL.includes(name) ? name : "dzis", game = view === "mecze" || view === "kupony";
     $("view-gra").hidden = !game; $("view-ranking").hidden = view !== "ranking"; $("view-model").hidden = view !== "model";
     $("view-liga").hidden = mode !== "liga"; $("view-obstaw").hidden = mode === "liga";
@@ -24,6 +24,7 @@ const Nav = (() => {
     mark(document.querySelectorAll("#view-model .filters a"), part);
     for (const b of $("tryb").children) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
     scrollTo(0, 0);
+    if (name === "ai") Profile.ready.then(() => { if (location.hash === "#ai") document.querySelector("#view-dzis .ai-coupon")?.scrollIntoView(); });
     if (view === "ranking") Liga.showRanking(name, code);
     else if (game) (mode === "liga" ? Liga : Bet).show(view === "kupony" ? "moje" : "mecze");
   }

@@ -35,17 +35,6 @@ function coupon(c) {
     c.payout === null ? null : el("p", { class: "muted" }, `Wypłata: ${num(c.payout)} zł`));
 }
 
-function renderToday(d) {
-  const list = d.coupons.filter((c) => c.date === d.today);
-  $("view-dzis").replaceChildren(
-    Ai.card(),
-    el("h2", {}, `Typy z przewagą na ${day(d.today)}`),
-    el("p", { class: "muted" }, `Osobny test modelu, niezależny od kuponu AI. Typ powstaje tylko wtedy, gdy model widzi przewagę nad kursem, więc większość dni jest pusta. Kuponów łącznie: ${d.coupons.length}.`),
-    list.length ? el("div", { class: "cards" }, list.map(coupon))
-      : d.fixtures ? empty("Dziś bez typów", `Sprawdzonych meczów: ${d.fixtures}. Żaden kurs nie dał wymaganej przewagi.`)
-        : empty("Brak meczów", "W najbliższej dobie nie gra żadna z pięciu lig."));
-}
-
 function renderHistory(d, filter = "all") {
   const count = (k) => (k === "all" ? d.coupons.length : d.coupons.filter((c) => c.status === k).length);
   const keys = ["all", "won", "lost", "open"].concat(count("void") ? ["void"] : []);
@@ -57,6 +46,7 @@ function renderHistory(d, filter = "all") {
   });
   const dates = [...new Set(list.map((c) => c.date))];
   $("view-historia").replaceChildren(
+    el("p", { class: "muted" }, "Osobny test modelu, niezależny od kuponu AI. Typ powstaje tylko wtedy, gdy model widzi przewagę nad kursem, więc większość dni jest pusta." + (d.coupons.some((c) => c.date === d.today) ? "" : ` Dziś (${day(d.today)}) nic nie wybrał.`)),
     el("div", { class: "filters" }, buttons),
     ...(list.length
       ? dates.flatMap((x) => [el("h2", {}, day(x)), el("div", { class: "cards" }, list.filter((c) => c.date === x).map(coupon))])
@@ -78,48 +68,63 @@ function svg(tag, attrs, text) {
   return n;
 }
 
-function bankrollChart(d) {
-  const pts = [{ date: null, value: d.start_bankroll }, ...d.bankroll];
-  const fig = el("figure", { role: "group", "aria-label": "Wykres bankrolla" });
-  const tip = el("div", { class: "tip", hidden: "" });
-  const draw = () => {
-    const W = Math.max(fig.clientWidth - 28, 200), H = 240, L = 62, R = 12, T = 12, B = 28;
-    const vals = pts.map((p) => p.value), rough = Math.max(Math.max(...vals) - Math.min(...vals), 200) / 4;
-    const mag = 10 ** Math.floor(Math.log10(rough)), step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= rough);
-    const lo = Math.floor(Math.min(...vals) / step) * step, hi = Math.max(Math.ceil(Math.max(...vals) / step) * step, lo + step);
-    const x = (i) => L + (i / (pts.length - 1)) * (W - L - R), y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
-    const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, height: H, tabindex: 0, role: "img",
-      "aria-label": `Bankroll: start ${pln(pts[0].value)}, teraz ${pln(vals.at(-1))}` });
-    for (let v = lo; v <= hi + step / 2; v += step) {
-      s.append(svg("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: v === d.start_bankroll ? "#777" : "#333" }),
-        svg("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, num(v, 0)));
-    }
-    const label = (p) => (p.date ? p.date.slice(8) + "." + p.date.slice(5, 7) : "start");
-    s.append(svg("text", { x: L, y: H - 6 }, label(pts[0])), svg("text", { x: W - R, y: H - 6, "text-anchor": "end" }, label(pts.at(-1))));
-    s.append(svg("path", { d: pts.map((p, i) => `${i ? "L" : "M"}${x(i)} ${y(p.value)}`).join(""), fill: "none", stroke: "#338ced", "stroke-width": 2, "stroke-linejoin": "round" }));
-    const line = svg("line", { y1: T, y2: H - B, stroke: "#a3a3a3", visibility: "hidden" });
-    const dot = svg("circle", { r: 5, fill: "#338ced", stroke: "#191919", "stroke-width": 2, cx: x(pts.length - 1), cy: y(vals.at(-1)) });
-    s.append(line, dot);
-    let at = pts.length - 1;
+// Rama wykresu: szerokość z ekranu, dymek pod palcem lub kursorem, strzałki na klawiaturze.
+// draw(s, W) rysuje i zwraca { x(i), mark(i | null) }.
+function chart({ name, summary, n, height, text, draw }) {
+  const fig = el("figure", { role: "group", "aria-label": name }), tip = el("div", { class: "tip", hidden: "" });
+  const paint = () => {
+    const W = Math.max(fig.clientWidth - 28, 200);
+    const s = svg("svg", { viewBox: `0 0 ${W} ${height}`, height, tabindex: 0, role: "img", "aria-label": summary });
+    const { x, mark } = draw(s, W);
+    let at = n - 1;
     const show = (i) => {
-      at = Math.min(Math.max(i, 0), pts.length - 1);
-      const px = x(at), py = y(pts[at].value);
-      line.setAttribute("x1", px); line.setAttribute("x2", px); line.setAttribute("visibility", "visible");
-      dot.setAttribute("cx", px); dot.setAttribute("cy", py);
-      tip.textContent = `${pts[at].date ? day(pts[at].date) : "Start"}: ${pln(pts[at].value)}`;
-      tip.hidden = false;
-      tip.style.left = Math.min(Math.max(px + 14 - tip.offsetWidth / 2, 4), fig.clientWidth - tip.offsetWidth - 4) + "px";
+      at = Math.min(Math.max(i, 0), n - 1);
+      mark(at); tip.textContent = text(at); tip.hidden = false;
+      tip.style.left = Math.min(Math.max(x(at) + 14 - tip.offsetWidth / 2, 4), fig.clientWidth - tip.offsetWidth - 4) + "px";
       tip.style.top = "4px";
     };
-    const hide = () => { tip.hidden = true; line.setAttribute("visibility", "hidden"); dot.setAttribute("cx", x(pts.length - 1)); dot.setAttribute("cy", y(vals.at(-1))); at = pts.length - 1; };
-    s.onpointermove = s.onpointerdown = (e) => show(Math.round(((e.clientX - s.getBoundingClientRect().left - L) / (W - L - R)) * (pts.length - 1)));
-    s.onpointerleave = s.onblur = hide;
-    s.onkeydown = (e) => { const m = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (m) { e.preventDefault(); show(at + m); } };
+    s.onpointermove = s.onpointerdown = (e) => {
+      const px = e.clientX - s.getBoundingClientRect().left;
+      let best = 0;
+      for (let i = 1; i < n; i++) if (Math.abs(x(i) - px) < Math.abs(x(best) - px)) best = i;
+      show(best);
+    };
+    s.onpointerleave = s.onblur = () => { tip.hidden = true; mark(null); at = n - 1; };
+    s.onkeydown = (e) => { const m = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (m) { e.preventDefault(); show(tip.hidden ? at : at + m); } };
     fig.replaceChildren(s, tip);
   };
   let width = 0;
-  new ResizeObserver(() => { if (fig.clientWidth && fig.clientWidth !== width) { width = fig.clientWidth; draw(); } }).observe(fig);
+  new ResizeObserver(() => requestAnimationFrame(() => { if (fig.clientWidth && fig.clientWidth !== width) { width = fig.clientWidth; paint(); } })).observe(fig);
   return fig;
+}
+const niceStep = (rough) => { const mag = 10 ** Math.floor(Math.log10(rough)); return [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= rough); };
+const shortDay = (d) => d.slice(8) + "." + d.slice(5, 7);
+
+// Linia salda w czasie. points: [{ date, value }], pierwszy punkt to start (date: null).
+function lineChart(points, { name, format, axis, minRange, left }) {
+  const vals = points.map((p) => p.value), H = 240, R = 12, T = 12, B = 28;
+  return chart({ name, n: points.length, height: H, summary: `${name}: start ${format(vals[0])}, teraz ${format(vals.at(-1))}`,
+    text: (i) => `${points[i].date ? day(points[i].date) : "Start"}: ${format(vals[i])}`,
+    draw(s, W) {
+      const step = niceStep(Math.max(Math.max(...vals) - Math.min(...vals), minRange) / 4);
+      const lo = Math.floor(Math.min(...vals) / step) * step, hi = Math.max(Math.ceil(Math.max(...vals) / step) * step, lo + step);
+      const x = (i) => left + (i / (points.length - 1)) * (W - left - R), y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
+      for (let v = lo; v <= hi + step / 2; v += step) {
+        s.append(svg("line", { x1: left, x2: W - R, y1: y(v), y2: y(v), stroke: Math.abs(v - vals[0]) < step / 1e6 ? "#777" : "#333" }), svg("text", { x: left - 8, y: y(v) + 4, "text-anchor": "end" }, axis(v)));
+      }
+      const label = (p) => (p.date ? shortDay(p.date) : "start"), last = points.length - 1;
+      s.append(svg("text", { x: left, y: H - 6 }, label(points[0])), svg("text", { x: W - R, y: H - 6, "text-anchor": "end" }, label(points[last])),
+        svg("path", { d: points.map((p, i) => `${i ? "L" : "M"}${x(i)} ${y(p.value)}`).join(""), fill: "none", stroke: "#338ced", "stroke-width": 2, "stroke-linejoin": "round" }));
+      const line = svg("line", { y1: T, y2: H - B, stroke: "#a3a3a3", visibility: "hidden" }), dot = svg("circle", { r: 5, fill: "#338ced", stroke: "#191919", "stroke-width": 2 });
+      s.append(line, dot);
+      const mark = (i) => {
+        const k = i ?? last;
+        line.setAttribute("x1", x(k)); line.setAttribute("x2", x(k)); line.setAttribute("visibility", i === null ? "hidden" : "visible");
+        dot.setAttribute("cx", x(k)); dot.setAttribute("cy", y(vals[k]));
+      };
+      mark(null);
+      return { x, mark };
+    } });
 }
 
 function renderStats(d) {
@@ -130,11 +135,12 @@ function renderStats(d) {
       return { main: k === "all", cells: [`${name}, ${label}`, pct(s.roi, true), pct(s.hit), String(s.won + s.lost), pln(s.profit, true)] };
     }));
   $("view-statystyki").replaceChildren(
+    el("p", { class: "muted" }, "Wyniki typów z przewagą, po 100 wirtualnych zł. Wyniki kuponów AI są w Profilu AI."),
     el("div", { class: "tiles" },
       tile("Skuteczność", pct(a.hit), `${a.won} z ${settled} rozliczonych`), tile("Zysk", pln(a.profit, true), "od początku"),
       tile("ROI, 7 dni", pct(w.roi, true), `rozliczone: ${w.won + w.lost}`), tile("ROI, całość", pct(a.roi, true), `w grze: ${a.open}`)),
     el("h2", {}, "Bankroll"),
-    d.bankroll.length ? bankrollChart(d) : empty("Wykres czeka na wyniki", `Start: ${pln(d.start_bankroll)}. Linia pojawi się po pierwszym rozliczeniu.`),
+    d.bankroll.length ? lineChart([{ date: null, value: d.start_bankroll }, ...d.bankroll], { name: "Bankroll", format: pln, axis: (v) => num(v, 0), minRange: 200, left: 62 }) : empty("Wykres czeka na wyniki", `Start: ${pln(d.start_bankroll)}. Linia pojawi się po pierwszym rozliczeniu.`),
     d.bankroll.length ? el("details", {}, el("summary", {}, "Pokaż dane wykresu"),
       table(["Dzień", "Bankroll"], [...d.bankroll].reverse().map((b) => ({ cells: [day(b.date), pln(b.value)] })))) : "",
     el("h2", {}, "Single i podwójne"), table(["Grupa", "ROI", "Skuteczność", "Rozliczone", "Zysk"], rows),
@@ -173,16 +179,14 @@ async function load(name) {
   return r.json();
 }
 
-load("data").then(async (d) => {
+load("data").then((d) => {
   $("meta").textContent = `Aktualizacja: ${time(d.updated_at, { dateStyle: "long", timeStyle: "short" })}`;
   if (Date.now() - new Date(d.updated_at) > 48 * 3600e3) $("warnings").append(el("div", { class: "warn" }, "Dane mają ponad dwa dni. Automat mógł się zatrzymać."));
   if (d.warnings.length) $("warnings").append(el("div", { class: "warn" }, d.warnings.map((w) => el("div", {}, w))));
   renderHistory(d); renderStats(d);
-  await Ai.loading;
-  renderToday(d);
 }).catch((e) => {
   console.error(e);
   $("meta").textContent = "Brak danych";
-  for (const v of ["dzis", "historia", "statystyki"]) $("view-" + v).replaceChildren(empty("Nie udało się wczytać danych", "Odśwież stronę albo sprawdź ostatni przebieg automatu."));
+  for (const v of ["historia", "statystyki"]) $("view-" + v).replaceChildren(empty("Nie udało się wczytać danych", "Odśwież stronę albo sprawdź ostatni przebieg automatu."));
 });
 load("backtest").then(renderBacktest).catch((e) => { console.error(e); $("view-backtest").replaceChildren(empty("Brak wyników backtestu", "Uruchom: python -m picks backtest")); });

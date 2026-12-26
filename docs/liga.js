@@ -55,6 +55,7 @@ const Liga = (() => {
       const matches = m.map((x) => ({ ...x, picks: Object.fromEntries(Object.keys(x.odds).map((s) => [s, { odds: x.odds[s], prob: x.probs[s] }])) }));
       return { matches, coupons, note: "Każdy kupon kosztuje 1 punkt, bez względu na liczbę typów. Kursy są odświeżane raz dziennie, rano." };
     },
+    summary: () => [el("p", {}, el("a", { class: "pill", href: "#gracz/" + me.id }, "Mój profil i wykresy"))],
     place: (legs) => api("POST", "coupons", body(legs)),
     change: (c, legs) => api("PUT", "coupons/" + c.id, body(legs)),
     cancel: (c) => api("DELETE", "coupons/" + c.id),
@@ -115,20 +116,10 @@ const Liga = (() => {
   }
   function playerCoupon(c, withNick) {
     const mine = c.nick === me.nick, odds = `kurs ${num(Coupon.totalOdds(c.legs))}`;
-    return couponCard(c, { copy: !mine, note: c.profit === null ? `Możliwy zysk: ${pts(Coupon.totalOdds(c.legs) - 1)}` : `Wynik: ${pts(c.profit)}`,
+    return couponCard(c, { copy: !mine, note: Profile.couponNote(c),
       title: withNick ? [el("a", { href: "#gracz/" + c.player_id }, nick({ ...c, me: mine })), el("span", { class: "muted" }, " · " + odds)] : odds });
   }
-  function profileView() {
-    const p = profile, open = p.coupons.filter((c) => c.status === "open"), done = p.coupons.filter((c) => c.status !== "open");
-    const list = (title, items) => (items.length ? [el("h2", {}, title), el("div", { class: "cards" }, items.map((c) => playerCoupon(c, false)))] : []);
-    return [
-      el("p", {}, el("a", { href: "#gracze" }, "← Kupony graczy")),
-      el("h2", { class: "nick" }, nick(p)),
-      el("p", { class: "muted" }, p.is_model ? "Nasz model. Codziennie rano stawia jeden kupon o kursie około 2,0." : `W lidze od ${day(localDay(p.joined))}`),
-      el("div", { class: "tiles" }, tile("Zysk", pts(p.profit), "od początku"), tile("Skuteczność", pct(p.settled ? p.won / p.settled : null), `${p.won} z ${p.settled} rozliczonych`),
-        tile("W grze", String(p.open)), tile("Najlepszy kupon", p.best === null ? "–" : pts(p.best))),
-      ...(p.coupons.length ? [...list("W grze", open), ...list("Rozliczone", done)] : [empty("Brak kuponów", "Ten gracz jeszcze nic nie postawił.")])];
-  }
+  const profileView = () => [el("p", {}, el("a", { href: "#gracze" }, "← Kupony graczy")), ...Profile.view(profile)];
 
   function rankingView() {
     const min = ranking.min_for_roi, byRoi = sort === "roi";
@@ -157,7 +148,7 @@ const Liga = (() => {
   function renderRanking(focus) {
     if (!session) return;
     $("view-ranking").replaceChildren(...[
-      me && el("div", { class: "top" }, el("span", {}, "Grasz jako ", el("strong", {}, me.nick)), button("Wyloguj", logout)),
+      me && el("div", { class: "top" }, el("span", {}, "Grasz jako ", el("a", { href: "#gracz/" + me.id }, me.nick)), button("Wyloguj", logout)),
       me && page === "ranking" && inviteBox(),
       page !== "gracz" && el("div", { class: "filters" }, [["ranking", "Tabela"], ["gracze", "Kupony graczy"]].map(([k, n]) => el("a", { class: "pill", href: "#" + k, "aria-current": k === page ? "page" : null }, n))),
       message && notice(message),

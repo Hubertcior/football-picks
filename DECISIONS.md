@@ -32,6 +32,11 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **„Kurs meczu 1.8-2.2” dotyczy każdego pojedynczego typu**, także wewnątrz kuponu podwójnego.
 - **Zapisanych typów nie da się zmienić**: pilnują tego wyzwalacze w SQLite. Rozliczenia są w osobnej tabeli.
 
+## Profile i wykresy
+- **Statystyki liczy przeglądarka z listy kuponów**, więc profil gracza i AI mają te same wykresy. Kupon należy do dnia swojego ostatniego meczu.
+- **Profil AI jest publiczny (`docs/data/model.json`)**, bo zakładka Model działa bez logowania. Profile graczy widzi tylko liga.
+- **Trafione są niebieskie i w górę, przegrane czerwone i w dół.** Zielony z czerwonym myli się przy daltonizmie.
+
 ## Kupon AI na dziś
 - **1–3 typy z różnych meczów, łączny kurs 1,85–2,20, największa szansa trafienia.** Gdy nic nie pasuje, zakres to 1,60–2,60. Typy z kursem poniżej 1,25 odpadają.
 - **Kupon bywa singlem.** Wymuszenie co najmniej 2 typów dało na sezonach 2017–2022 ROI -13%, a wersja 1–3 typy około -1%.

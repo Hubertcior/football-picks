@@ -51,13 +51,15 @@ Klucz do The Odds API musi być w pliku `.env` jako `ODDS_API_KEY=...`. Przed r�
 - **Mecze**: mecze do obstawienia i pasek kuponu.
 - **Moje kupony**: postawione kupony, edycja i anulowanie.
 - **Ranking**: tabela ligi, kupony wszystkich graczy (dziś, jutro, wszystkie), profile, zaproszenia i wylogowanie.
-- **Model**: kupon AI na dziś, typy z przewagą, historia, statystyki i backtest.
+- **Model**: profil AI z dzisiejszym kuponem, typy z przewagą, ich statystyki i backtest.
+
+Profil gracza i profil AI wyglądają tak samo: forma, saldo, trafienia dzień po dniu, skuteczność według kursów, dni tygodnia i rodzajów typów.
 
 Przełącznik nad meczami wybiera tryb: **Liga (punkty)** albo **Prywatnie (zł)**.
 
 ## Kupon AI na dziś
 
-Codziennie rano model układa jeden kupon z dzisiejszych meczów: 1–3 typy o łącznym kursie około 2,0 i największej szansie trafienia. Prowadzi do niego przycisk na górze strony, a „Postaw to samo” kopiuje go na własny kupon. W lidze stawia go konto Model.
+Codziennie rano model układa jeden kupon z dzisiejszych meczów: 1–3 typy o łącznym kursie około 2,0 i największej szansie trafienia. Prowadzi do niego przycisk na górze strony, a „Kopiuj kupon” przenosi typy na własny kupon (tak samo działa przy kuponach innych graczy). W lidze stawia go konto Model.
 
 W backteście (sezony 2023/24–2025/26) trafiał w 53,5% z 540 dni, z ROI +2,7%. Przedział 95% (od −5,4% do +10,7%) obejmuje zero, więc **to nie dowodzi przewagi nad bukmacherem**.
 
