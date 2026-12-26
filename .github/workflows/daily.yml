@@ -60,6 +60,7 @@ jobs:
         continue-on-error: true
         env:
           LIGA_DATABASE_URL: ${{ secrets.LIGA_DATABASE_URL }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
         run: if [ -n "$LIGA_DATABASE_URL" ]; then python -m liga.sync "$TRYB"; else echo "Liga niepodłączona"; fi
       - name: Zapisz bazę do repo
         run: |

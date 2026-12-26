@@ -25,19 +25,28 @@ const Liga = (() => {
   }
   async function loadMe(fresh = false) {
     if (me && !fresh) return;
+    const first = !me;
     me = await api("GET", "me");
+    if (first) Push.ready.then(() => { const d = Push.body(); if (d && me?.push_key) return api("POST", "devices", d); }).catch(console.warn); // urządzenie zawsze przypisane do zalogowanego gracza
     if (session.nick !== me.nick) save({ ...session, nick: me.nick });
     badge();
   }
 
   // Liczba zaproszeń do znajomych czekających na odpowiedź.
   const waiting = () => (friends ? friends.incoming.length : me?.requests ?? 0);
-  const called = (b) => b.state === "open" && b.players.some((p) => p.me && p.status === "waiting");
-  const calls = () => me?.battles ?? 0;
+  const called = (b) => b.state === "open" && Date.parse(b.match.kickoff) > Date.now() && b.players.some((p) => p.me && p.status === "waiting");
+  const calls = () => (me?.battle_kickoffs ?? []).filter((k) => Date.parse(k) > Date.now()).length; // po rozpoczęciu meczu wyzwanie przepada
+  let shown = 0; // ile wyzwań pokazuje kropka
   function badge() {
+    shown = calls();
     const a = document.querySelector('nav a[href="#ranking"]'), n = session ? waiting() + calls() : 0;
     a.querySelector(".badge")?.remove();
     if (n) a.append(count(n, "Czeka na Ciebie: "));
+    for (const [page, k] of [["bitwy", calls()], ["znajomi", waiting()]]) {
+      const tab = document.querySelector(`#view-ranking .tabs a[href="#${page}"]`);
+      tab?.querySelector(".badge")?.remove();
+      if (k) tab?.append(count(k, "Czeka na Ciebie: "));
+    }
   }
   const count = (n, text) => el("span", { class: "badge" }, el("span", { class: "hidden" }, text), String(n));
 
@@ -216,15 +225,42 @@ const Liga = (() => {
     const input = el("input", { id: "szukaj", type: "search", autocomplete: "off", placeholder: "np. Kacper", maxlength: 20, "data-key": "szukaj" });
     input.value = search; input.oninput = () => { search = input.value; filter(); };
     filter();
-    return [...list("Zaproszenia do Ciebie", friends.incoming, "chce Cię dodać do znajomych"),
+    return [pushBox(), ...list("Zaproszenia do Ciebie", friends.incoming, "chce Cię dodać do znajomych"),
       ...(friends.friends.length ? list(`Twoi znajomi (${friends.friends.length})`, friends.friends) : [el("h2", {}, "Twoi znajomi"), empty("Nikogo tu jeszcze nie ma", "Dodaj gracza z listy poniżej. Gdy przyjmie zaproszenie, zobaczysz wspólny ranking.")]),
       ...list("Wysłane zaproszenia", friends.outgoing, "czeka na odpowiedź"),
       el("h2", {}, "Dodaj gracza z ligi"), others.length ? el("div", { class: "search" }, el("label", { for: "szukaj" }, "Nick gracza"), input) : null, found, none,
       inviteBox()].filter(Boolean);
   }
 
+  // --- powiadomienia ---
+  const NOTICE = "Damy znać o wyzwaniu na bitwę, zaproszeniu do znajomych i wygranym kuponie.";
+  // Propozycja znika po włączeniu; wyłączyć można na własnym profilu (always).
+  function pushBox(always = false) {
+    const s = Push.state();
+    if (!me.push_key || s === "none" || (s === "on" && !always)) return null;
+    const text = { on: NOTICE, off: NOTICE, denied: "Są zablokowane w ustawieniach przeglądarki. Odblokuj je tam dla tej strony.",
+      install: "Na iPhonie działają po dodaniu aplikacji do ekranu początkowego: w Safari wybierz Udostępnij, a potem „Do ekranu początkowego”." }[s];
+    const toggle = s === "off" ? button("Włącz", () => run(async () => {
+      let device;
+      try { device = await Push.enable(me.push_key); } catch (e) { console.warn(e); throw new UserError("Ta przeglądarka nie pozwoliła włączyć powiadomień."); }
+      if (!device) return;
+      try { await api("POST", "devices", device); } catch (e) { await Push.disable(); throw e; }
+      message = "Powiadomienia włączone.";
+    }), { class: "primary" }) : s === "on" ? button("Wyłącz", () => run(async () => { const { endpoint } = Push.body(); await Push.disable(); await api("DELETE", "devices", { endpoint }); message = "Powiadomienia wyłączone."; })) : null;
+    return el("div", { class: "card push" }, el("div", {}, el("strong", {}, "Powiadomienia"), el("p", { class: "muted" }, text)), toggle);
+  }
+  // Ciche odświeżenie liczników: po powiadomieniu i po powrocie do aplikacji.
+  async function refreshCounts() {
+    if (!session || !me || busy) return;
+    if (page === "bitwy" && !answering && !$("view-ranking").hidden) { run(reload); return; }
+    try { const list = await api("GET", "friends"); await loadMe(true); friends = list; badge(); } catch (e) { console.warn(e); }
+  }
+  Push.listen((m) => { if (m.type === "news") refreshCounts(); else if (m.type === "open") { if (m.page === "kupony") Nav.setMode("liga"); Nav.go(m.page); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshCounts(); });
+  setInterval(() => { if (calls() !== shown) { badge(); if (page === "bitwy") refreshCounts(); } }, 15e3); // kropka znika sama, gdy mecz się zaczyna
+
   // --- bitwy ---
-  const reload = async () => { battles = await api("GET", "battles"); me.battles = battles.battles.filter(called).length; };
+  const reload = async () => { battles = await api("GET", "battles"); me.battle_kickoffs = battles.battles.filter(called).map((b) => b.match.kickoff); };
   const picksBody = (p) => ({ result: p.result, goals: p.goals, both: p.both, guess: p.guess });
   function challengeView() { // bez meczu w adresie: najpierw wybór meczu
     const back = () => Nav.go("bitwy");
@@ -261,7 +297,7 @@ const Liga = (() => {
     const actions = (x) => (x.state !== "open" ? [] : called(x) ? [open(x, "Typuj", { class: "primary" }), leave(x, "Odrzuć")] : [open(x, "Zmień typy"), leave(x, x.mine ? "Odwołaj bitwę" : "Zrezygnuj")]);
     const part = (title, list) => (list.length ? [el("h2", {}, title), el("div", { class: "cards" }, list.map((x) => Battle.card(x, actions(x))))] : []);
     const soon = (list) => [...list].sort((x, y) => Date.parse(x.match.kickoff) - Date.parse(y.match.kickoff));
-    return [el("div", { class: "mycard" }, Kits.player(me.nick, "VS"), el("div", {}, el("strong", {}, "Jeden mecz, te same kursy"), el("p", {}, "Wygrywa ten, kto lepiej go przeczyta. Bitwy nie zmieniają rankingu.")), el("a", { class: "pill", href: "#bitwa" }, "Nowa bitwa")),
+    return [el("div", { class: "mycard" }, Kits.player(me.nick, "VS"), el("div", {}, el("strong", {}, "Jeden mecz, te same kursy"), el("p", {}, "Wygrywa ten, kto lepiej go przeczyta. Bitwy nie zmieniają rankingu.")), el("a", { class: "pill", href: "#bitwa" }, "Nowa bitwa")), pushBox(),
       ...part("Czekają na Twoje typy", soon(all.filter(called))), ...part("W grze", soon(all.filter((x) => (x.state === "open" && !called(x)) || x.state === "live"))),
       ...(battles.record.length ? [el("h2", {}, "Bilans ze znajomymi"), Battle.record(battles.record)] : []),
       ...part("Zakończone", all.filter((x) => x.state === "done" || x.state === "void")),
@@ -293,7 +329,7 @@ const Liga = (() => {
   function profileView() {
     const other = !profile.me && !profile.is_model, asked = friends.incoming.some((f) => f.id === profile.id);
     return [el("p", {}, el("a", { href: "#gracze" }, "Wróć do kuponów graczy")),
-      ...Profile.view(profile, { under: other ? el("div", { class: "filters befriend" }, asked ? el("span", {}, "Chce Cię dodać do znajomych.") : isFriend(profile.id) ? el("span", {}, "Jesteście znajomymi.") : null, friendButtons(profile.id)) : null }), resetBox()].filter(Boolean);
+      ...Profile.view(profile, { under: other ? el("div", { class: "filters befriend" }, asked ? el("span", {}, "Chce Cię dodać do znajomych.") : isFriend(profile.id) ? el("span", {}, "Jesteście znajomymi.") : null, friendButtons(profile.id)) : null }), profile.me && pushBox(true), resetBox()].filter(Boolean);
   }
 
   // Wynik gracza: współczynnik od 20 kuponów, wcześniej punkty.
@@ -336,12 +372,12 @@ const Liga = (() => {
 
   function renderRanking(focus) {
     if (!session) return;
-    badge();
     $("view-ranking").replaceChildren(...[
-      page !== "gracz" && el("div", { class: "switch tabs" }, [["ranking", "Tabela"], ["gracze", "Kupony"], ["bitwy", "Bitwy", calls()], ["znajomi", "Znajomi", waiting()]].map(([k, n, c]) => el("a", { href: "#" + k, "aria-current": k === page || (k === "bitwy" && page === "bitwa") ? "page" : null }, n, c ? count(c, "Czeka na Ciebie: ") : null))),
+      page !== "gracz" && el("div", { class: "switch tabs" }, [["ranking", "Tabela"], ["gracze", "Kupony"], ["bitwy", "Bitwy"], ["znajomi", "Znajomi"]].map(([k, n]) => el("a", { href: "#" + k, "aria-current": k === page || (k === "bitwy" && page === "bitwa") ? "page" : null }, n))),
       message && notice(message),
       ...(me && friends && { ranking, gracze: feed, gracz: profile, znajomi: ranking, bitwy: battles, bitwa: offer }[page] ? { ranking: rankingView, gracze: feedView, gracz: profileView, znajomi: friendsView, bitwy: battlesView, bitwa: challengeView }[page]() : message ? [button("Spróbuj ponownie", () => showRanking(page, playerId))] : [empty("Wczytuję…", "Pierwsze połączenie może potrwać kilka sekund.")]),
       me && ["ranking", "gracz"].includes(page) && el("div", { class: "account" }, el("span", {}, `Grasz jako ${me.nick}`), button("Wyloguj", logout))].filter(Boolean));
+    badge();
     if (focus) [...$("view-ranking").querySelectorAll("[data-key]")].find((n) => n.dataset.key === focus)?.focus({ preventScroll: true });
   }
   let queued = null;
@@ -364,6 +400,11 @@ const Liga = (() => {
   function forget() { me = ranking = feed = profile = friends = battles = offer = answering = resetLink = sure = null; inviteLink = search = ""; onlyFriends = false; badge(); }
   function logout() {
     fetch(`${LIGA.supabase}/auth/v1/logout?scope=local`, { method: "POST", headers: { apikey: LIGA.key, Authorization: "Bearer " + session.access } }).catch(() => {});
+    const device = Push.body(); // następna osoba na tym urządzeniu nie może dostawać cudzych powiadomień
+    if (device) {
+      fetch(LIGA.api + "/api/devices", { method: "DELETE", keepalive: true, body: JSON.stringify({ endpoint: device.endpoint }), headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access } }).catch(() => {});
+      Push.disable().catch(console.warn);
+    }
     save(null); forget(); message = ""; ui.reset(); forms();
   }
 

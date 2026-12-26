@@ -606,6 +606,94 @@ def test_bitwa_zasady(api, conn):
     assert fights(api, b)["battles"][0]["by"] is None
 
 
+# --- powiadomienia ---
+def device(n=1, host="fcm.googleapis.com"):
+    return {"endpoint": f"https://{host}/x/{n}", "p256dh": "BK" + "a" * 85, "auth": "a" * 22}
+
+
+@pytest.fixture
+def pushed(monkeypatch):
+    from py_vapid import Vapid
+    v = Vapid(); v.generate_keys()
+    raw = v.private_key.private_numbers().private_value.to_bytes(32, "big")
+    monkeypatch.setenv("VAPID_PRIVATE_KEY", __import__("base64").urlsafe_b64encode(raw).rstrip(b"=").decode())
+    sent = []
+    monkeypatch.setattr(server.push, "deliver", lambda d, m, ttl: sent.append((d["endpoint"][-1], m, ttl)) or not d["endpoint"].endswith("9"))
+    return sent
+
+
+def test_powiadomienie_o_wyzwaniu_i_zaproszeniu(api, conn, pushed):
+    (a, ala), (b, bea), (c, cel) = player(conn), player(conn, "Bea"), player(conn, "Cel")
+    friends(conn, ala, bea)
+    match(conn, odds=json.dumps(ODDS))
+    add = lambda h, x: api.post("/api/devices", headers=h, json=x).status_code
+    assert [add(a, device(1)), add(b, device(2)), add(b, device(9)), add(c, device(3))] == [204] * 4
+    assert add(b, device(host="zly.example")) == 422 == add(b, device(host="fcm.googleapis.com.zly.pl")) and api.post("/api/devices", json=device()).status_code == 401
+    assert call(api, a, [bea], total=9).status_code == 409 and pushed == []             # nieudane wyzwanie nic nie wysyła
+    assert call(api, a, [bea]).status_code == 201
+    assert sorted(x[0] for x in pushed) == ["2", "9"] and pushed[0][1]["title"] == "Ala wyzywa Cię na bitwę" and 60 <= pushed[0][2] < 3 * 86400
+    assert conn.execute("select count(*) from liga.devices where endpoint like '%9'").fetchone()[0] == 0  # wypisane urządzenie znika
+    me = api.get("/api/me", headers=b).json()
+    assert len(me["battle_kickoffs"]) == 1 and len(me["push_key"]) == 87
+    pushed.clear()
+    url = f"/api/friends/{cel}"
+    assert api.post(url, headers=a).json() == {"accepted": False} == api.post(url, headers=a).json()
+    assert [(x[0], x[1]["page"]) for x in pushed] == [("3", "znajomi")]                 # powtórka nie wysyła drugi raz
+    add(c, device(2))                                                                  # to samo urządzenie, inny gracz
+    api.request("DELETE", "/api/devices", headers=b, json={"endpoint": device(2)["endpoint"]})
+    assert conn.execute("select player_id from liga.devices where endpoint like '%2'").fetchone()[0] == cel
+
+
+def test_powiadomienie_o_wygranej_tylko_raz(api, conn, pushed):
+    a, ala = player(conn)
+    api.post("/api/devices", headers=a, json=device())
+    match(conn), put(api, a, leg()), put(api, a, leg("o")), put(api, a, leg("a"))
+    day = conn.execute("select match_date from liga.matches").fetchone()[0]
+    start(conn)
+    with dict_conn() as c:
+        sync.settle(c, results((day, "A", "B", 2, 1)), NOW)
+        wins = sync.new_wins(c)
+        assert len(wins) == 2 and sync.new_wins(c) == []
+        c.commit()
+        server.push.send(c, server.push.won(wins))
+    [(_, m, _)] = pushed
+    assert m["title"] == "Wygrane kupony: 2" and m["body"] == "+2,00 pkt w lidze."       # 1.1 + 0.9
+
+
+def test_wiadomosc_jest_podpisana_i_zaszyfrowana(monkeypatch):
+    import http_ece
+    import requests
+    from base64 import urlsafe_b64encode
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    text = lambda b: urlsafe_b64encode(b).rstrip(b"=").decode()
+    monkeypatch.setenv("VAPID_PRIVATE_KEY", text(OTHER.private_numbers().private_value.to_bytes(32, "big")))
+    d = {"endpoint": device()["endpoint"], "auth": text(b"a" * 16), "p256dh": text(KEY.public_key().public_bytes(Encoding.X962, PublicFormat.UncompressedPoint))}
+    seen, code = [], 201
+    def fake(self, req, **kw):
+        r = requests.Response()
+        r.status_code, r.request = code, req
+        seen.append(req)
+        return r
+    monkeypatch.setattr(requests.Session, "send", fake)
+    assert server.push.deliver(d, {"title": "Zażółć"}, 60)
+    assert json.loads(http_ece.decrypt(seen[0].body, private_key=KEY, auth_secret=b"a" * 16, version="aes128gcm")) == {"title": "Zażółć"}
+    assert "k=" + server.push.public_key() in seen[0].headers["Authorization"]
+    code = 410
+    assert not server.push.deliver(d, {}, 60)                                          # wypisane urządzenie
+    code = 500
+    assert server.push.deliver(d, {}, 60)
+
+
+def test_blad_wysylki_nie_psuje_wyzwania(api, conn, monkeypatch):
+    a, b = player(conn), player(conn, "Bea")
+    friends(conn, a[1], b[1])
+    match(conn, odds=json.dumps(ODDS))
+    api.post("/api/devices", headers=b[0], json=device())
+    assert api.get("/api/me", headers=a[0]).json()["push_key"] is None                 # bez klucza strona ich nie proponuje
+    monkeypatch.setenv("VAPID_PRIVATE_KEY", "zepsuty")
+    assert call(api, a[0], [b[1]]).status_code == 201
+
+
 # --- ranking ---
 def test_ranking(api, conn):
     a, ua = player(conn, "Ala")

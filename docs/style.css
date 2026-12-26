@@ -184,6 +184,9 @@ nav a{position:relative}nav .badge{position:absolute;top:5px;left:calc(50% + 6px
 .person-do{display:flex;gap:8px;margin-left:auto}.person-do button{min-height:44px}
 .search{margin-bottom:12px}.befriend{align-items:center;font-weight:600}
 
+/* Powiadomienia */
+.push{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:14px 0}.push>div{flex:1 1 200px;min-width:0}.push p{margin:2px 0 0}
+
 /* Bitwy */
 #view-ranking>.switch+.note,#view-ranking>.switch+.warn,#view-ranking>.ranks+button{margin-top:14px}
 .card-foot{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 12px;margin-top:8px}.card-foot details{flex:1 1 0;min-width:0}.card-foot details[open]{flex-basis:100%}

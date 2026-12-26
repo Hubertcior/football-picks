@@ -106,6 +106,13 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Bez kartek, rożnych i fauli,** bo ich statystyki przychodzą po kilku dniach. Jeden gracz może rzucić jedno wyzwanie na mecz.
 - **Bitwy nie dają punktów ligi,** żeby nie dało się ich nabijać kolegom.
 
+## Powiadomienia
+- **O zgodę pytamy dopiero po kliknięciu „Włącz”.** Tylko trzy powody: wyzwanie, zaproszenie do znajomych, wygrany kupon. Żadnych zachęt do gry.
+- **Wygrany kupon ogłasza poranny przebieg,** bo rozliczenie jest w nocy. Tabela `win_notices` pilnuje, żeby wiadomość poszła najwyżej raz.
+- **Wyzwanie wygasa z początkiem meczu:** niedostarczone powiadomienie przepada, a kropka znika.
+- **Błąd wysyłki niczego nie blokuje,** bo wysyłamy po zapisaniu zmian. Serwer łączy się tylko ze znanymi operatorami powiadomień.
+- **Wylogowanie wypisuje urządzenie,** żeby następna osoba nie dostawała cudzych wiadomości.
+
 ## Menu
 - **Cztery zakładki zamiast sześciu.** Liga i kupony prywatne miały ten sam ekran, więc łączy je przełącznik trybu, zapamiętywany w przeglądarce. Bez konta domyślny jest tryb prywatny.
 - **Ikona i pełny ekran działają przez sam manifest, bez trybu offline.** Pamięć offline mogłaby pokazywać stare kursy i starą wersję strony. Po 30 minutach w tle aplikacja wczytuje się od nowa, o ile nikt nie układa kuponu.

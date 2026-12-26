@@ -7,3 +7,4 @@ tzdata==2026.6
 pytest==9.2.0
 pytest-xdist==3.9.0
 psycopg[binary]==3.3.11
+pywebpush==2.5.0

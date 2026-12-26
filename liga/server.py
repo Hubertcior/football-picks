@@ -18,10 +18,11 @@ from psycopg.rows import dict_row
 from pydantic import BaseModel, Field, field_validator
 
 try:
-    from . import battles
+    from . import battles, push
     from .queries import coupons_where, profile_of
 except ImportError:  # na Vercel katalog liga/ jest katalogiem głównym
     import battles
+    import push
     from queries import coupons_where, profile_of
 
 SITE = os.environ.get("LIGA_SITE", "https://hubertcior.github.io")
@@ -29,6 +30,7 @@ MIN_FOR_ROI = 20
 MAX_LEGS = 20
 MAX_RIVALS = 5
 BATTLES_SHOWN = 50
+MAX_DEVICES = 10
 MAX_INVITES = 5  # niewykorzystane linki jednego gracza; administrator nie ma limitu
 WARSAW = ZoneInfo("Europe/Warsaw")
 
@@ -177,9 +179,10 @@ def register(data: Registration, conn: Db) -> dict:
 @app.get("/api/me")
 def me(player: Player, conn: Db) -> dict:
     waiting = conn.execute("select count(*) as n from liga.friends where to_id = %s and accepted_at is null", (player["id"],)).fetchone()
-    calls = conn.execute("""select count(*) as n from liga.battle_players p join liga.battles b on b.id = p.battle_id join liga.matches m on m.id = b.match_id
-                            where p.player_id = %s and p.result is null and not p.declined and m.status = 'open' and m.kickoff > now()""", (player["id"],)).fetchone()
-    return {"id": player["id"], "nick": player["nick"], "is_admin": player["is_admin"], "requests": waiting["n"], "battles": calls["n"]}
+    calls = conn.execute("""select m.kickoff from liga.battle_players p join liga.battles b on b.id = p.battle_id join liga.matches m on m.id = b.match_id
+                            where p.player_id = %s and p.result is null and not p.declined and m.status = 'open' and m.kickoff > now()""", (player["id"],)).fetchall()
+    return {"id": player["id"], "nick": player["nick"], "is_admin": player["is_admin"], "requests": waiting["n"], "battles": len(calls),
+            "battle_kickoffs": [c["kickoff"] for c in calls], "push_key": push.public_key()}
 
 
 @app.post("/api/invites", status_code=201)
@@ -372,8 +375,10 @@ def befriend(player_id: UUID, player: Player, conn: Db) -> dict:
         """insert into liga.friends as f (from_id, to_id) values (%s, %s)
            on conflict (least(from_id, to_id), greatest(from_id, to_id)) do update
              set accepted_at = case when f.from_id = excluded.to_id then coalesce(f.accepted_at, now()) else f.accepted_at end
-           returning accepted_at is not null as accepted""", (player["id"], player_id)).fetchone()
+           returning accepted_at is not null as accepted, xmax = 0 as added""", (player["id"], player_id)).fetchone()
     conn.commit()
+    if row.pop("added"):  # powtórzone kliknięcie nie wysyła drugiego powiadomienia
+        push.send(conn, {player_id: {"title": "Zaproszenie do znajomych", "body": f"{player['nick']} chce Cię dodać do znajomych.", "page": "znajomi", "tag": "znajomi"}})
     return row
 
 
@@ -419,7 +424,8 @@ def challenge(data: BattleIn, player: Player, conn: Db) -> dict:
                       {"me": player["id"], "r": list(rivals)}).fetchone()
     if ok["n"] != len(rivals):
         raise HTTPException(403, "Wyzwać możesz tylko znajomych.")
-    if not conn.execute("select 1 from liga.matches where id = %s", (data.match_id,)).fetchone():
+    m = conn.execute("select home, away, kickoff from liga.matches where id = %s", (data.match_id,)).fetchone()
+    if not m:
         raise HTTPException(404, "Nie ma takiego meczu.")
     with rules():
         b = conn.execute("insert into liga.battles (match_id, created_by) values (%s, %s) on conflict do nothing returning id, odds",
@@ -432,6 +438,10 @@ def challenge(data: BattleIn, player: Player, conn: Db) -> dict:
         if abs(sum(float(b["odds"][s]) for s in (data.result, data.goals, data.both)) - data.total) > 0.005:
             raise HTTPException(409, "Kursy się zmieniły. Sprawdź typy i wyślij ponownie.")
         conn.commit()
+    call = {"title": f"{player['nick']} wyzywa Cię na bitwę", "body": f"{m['home']} – {m['away']}, {m['kickoff'].astimezone(WARSAW):%d.%m, %H:%M}. Wytypuj przed meczem.",
+            "page": "bitwy", "tag": f"bitwa-{b['id']}"}
+    # niedostarczone wyzwanie wygasa z początkiem meczu
+    push.send(conn, {r: call for r in rivals}, ttl=max(60, int((m["kickoff"] - datetime.now(timezone.utc)).total_seconds())))
     return {"id": b["id"]}
 
 
@@ -452,6 +462,42 @@ def leave_battle(battle_id: UUID, player: Player, conn: Db) -> None:
                                    where battle_id = %s and player_id = %s""", (battle_id, player["id"])).rowcount:
                 raise HTTPException(404, "Nie bierzesz udziału w tej bitwie.")
         conn.commit()
+
+
+KEY64 = r"^[A-Za-z0-9_-]+=*$"
+
+
+class Endpoint(BaseModel):
+    endpoint: str = Field(max_length=1000)
+
+
+class Device(Endpoint):
+    p256dh: str = Field(pattern=KEY64, max_length=100)
+    auth: str = Field(pattern=KEY64, max_length=40)
+
+    @field_validator("endpoint")
+    @classmethod
+    def known_host(cls, v: str) -> str:
+        if not push.HOSTS.match(v):
+            raise ValueError("nieznany operator powiadomień")
+        return v
+
+
+@app.post("/api/devices", status_code=204)
+def add_device(data: Device, player: Player, conn: Db) -> None:
+    """Urządzenie należy do ostatnio zalogowanego na nim gracza."""
+    conn.execute("""insert into liga.devices (endpoint, player_id, p256dh, auth) values (%s, %s, %s, %s) on conflict (endpoint)
+                    do update set player_id = excluded.player_id, p256dh = excluded.p256dh, auth = excluded.auth, created_at = now()""",
+                 (data.endpoint, player["id"], data.p256dh, data.auth))
+    conn.execute("""delete from liga.devices where endpoint in
+                    (select endpoint from liga.devices where player_id = %s order by created_at desc offset %s)""", (player["id"], MAX_DEVICES))
+    conn.commit()
+
+
+@app.delete("/api/devices", status_code=204)
+def remove_device(data: Endpoint, player: Player, conn: Db) -> None:
+    conn.execute("delete from liga.devices where endpoint = %s and player_id = %s", (data.endpoint, player["id"]))
+    conn.commit()
 
 
 def period_start(period: str, now: datetime) -> datetime:

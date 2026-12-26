@@ -16,6 +16,7 @@ from psycopg.rows import dict_row
 from picks import config
 from picks.odds_api import load_env
 
+from . import push
 from .queries import profile_of
 
 MODEL = "00000000-0000-4000-8000-000000000001"
@@ -93,6 +94,13 @@ def settle(conn, results, now: datetime) -> int:
            where r.coupon_id = c.id and c.status = 'open' and r.status <> 'open'""").rowcount
 
 
+def new_wins(conn) -> list[dict]:
+    """Wygrane, o których gracze jeszcze nie wiedzą. Oznaczamy je przed wysyłką, żeby nikt nie dostał tej samej dwa razy."""
+    return conn.execute("""with fresh as (insert into liga.win_notices (coupon_id) select id from liga.coupons where status = 'won' and player_id <> %s
+                             on conflict do nothing returning coupon_id)
+                           select c.player_id, c.profit from liga.coupons c join fresh on fresh.coupon_id = c.id""", (MODEL,)).fetchall()
+
+
 def export_model(conn) -> None:
     """Publiczny profil konta Model: strona pokazuje go także bez logowania. Danych graczy tu nie ma."""
     p = profile_of(conn, MODEL)
@@ -123,6 +131,9 @@ def main() -> int:
         settled = settle(conn, scores.with_scores(history.load()), datetime.now(timezone.utc))
         model = 0 if night else place_daily(conn, json.loads((config.WEB_DATA / "kupon.json").read_text(encoding="utf-8"))["legs"])
         export_model(conn)
+        wins = [] if night else new_wins(conn)  # w nocy nie budzimy
+        conn.commit()
+        push.send(conn, push.won(wins))
     print(f"Liga: meczów {n}, rozliczonych kuponów {settled}, nowych kuponów modelu {model}")  # bez nicków: log jest publiczny
     return 0
 
