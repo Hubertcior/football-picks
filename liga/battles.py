@@ -54,11 +54,19 @@ def record(battles: list[dict]) -> list[dict]:
 
 def load(conn, me, now: datetime) -> list[dict]:
     """Bitwy gracza od najnowszego meczu, bez tych, które odrzucił."""
+    return _views(conn, "exists (select 1 from liga.battle_players x where x.battle_id = b.id and x.player_id = %s and not x.declined)", me, me, now)
+
+
+def by_ids(conn, ids: list, now: datetime) -> list[dict]:
+    """Bitwy bez punktu widzenia konkretnego gracza, do powiadomień o wyniku."""
+    return _views(conn, "b.id = any(%s)", ids, None, now)
+
+
+def _views(conn, where: str, arg, me, now: datetime) -> list[dict]:
     battles = conn.execute(
-        """select b.id, b.odds, b.created_by, c.nick as by_nick, m.home, m.away, m.league_name, m.kickoff, m.status, m.score
-           from liga.battles b join liga.battle_players x on x.battle_id = b.id and x.player_id = %s and not x.declined
-             join liga.matches m on m.id = b.match_id left join liga.players c on c.id = b.created_by
-           order by m.kickoff desc, b.created_at desc""", (me,)).fetchall()
+        f"""select b.id, b.odds, b.created_by, c.nick as by_nick, m.home, m.away, m.league_name, m.kickoff, m.status, m.score
+           from liga.battles b join liga.matches m on m.id = b.match_id left join liga.players c on c.id = b.created_by
+           where {where} order by m.kickoff desc, b.created_at desc""", (arg,)).fetchall()
     players = {}
     for p in conn.execute("""select p.*, u.nick from liga.battle_players p join liga.players u on u.id = p.player_id
                              where p.battle_id = any(%s) order by lower(u.nick)""", ([b["id"] for b in battles],)).fetchall():

@@ -184,6 +184,15 @@ nav a{position:relative}nav .badge{position:absolute;top:5px;left:calc(50% + 6px
 .person-do{display:flex;gap:8px;margin-left:auto}.person-do button{min-height:44px}
 .search{margin-bottom:12px}.befriend{align-items:center;font-weight:600}
 
+/* Reakcje */
+.reactions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}
+.react,.reactions button{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:44px;padding:4px 12px;border:1.5px solid var(--line);border-radius:22px;font-size:.92rem}
+.react>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.emoji{font-size:1.3rem;line-height:1}
+.reactions .react-add{color:var(--muted);border-style:dashed}
+.react-pick{scroll-margin-bottom:96px;display:flex;flex-basis:100%;gap:6px}.react-pick button{flex:1 1 0;justify-content:center;padding:4px 0;min-width:0}.react-pick .emoji{font-size:1.6rem}
+.react-error{flex-basis:100%;margin:0;color:var(--lost)}
+.react.fresh .emoji{animation:pop .45s cubic-bezier(.3,1.8,.5,1)}@keyframes pop{from{transform:scale(.2) rotate(-25deg)}}
+
 /* Powiadomienia */
 .push{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:14px 0}.push>div{flex:1 1 200px;min-width:0}.push p{margin:2px 0 0}
 

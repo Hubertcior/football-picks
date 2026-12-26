@@ -56,6 +56,21 @@ def send(conn, messages: dict, ttl: int = DAY) -> None:
         print(f"Powiadomienia: {type(e).__name__}")
 
 
+def fought(battles: list[dict]) -> dict:
+    """Wynik bitwy dla każdego, kto typował. Kilka bitew to jedna wiadomość."""
+    out = {}
+    for b in battles:
+        best = [p for p in b["players"] if p.get("won")]
+        for p in b["players"] if b["state"] == "done" else []:
+            if "points" not in p:
+                continue
+            title = ("Remis w bitwie" if len(best) > 1 else "Wygrywasz bitwę") if p["won"] else "Bitwę wygrywa" + ("ją " if len(best) > 1 else " ") + " i ".join(x["nick"] for x in best)
+            m, points = b["match"], f"{p['points']:.2f}".replace(".", ",")
+            out.setdefault(p["id"], []).append((p["won"] and len(best) == 1, title, f"{m['home']} – {m['away']} {m['score']}. Twoje punkty: {points}."))
+    return {p: {"title": x[0][1] if len(x) == 1 else f"Rozstrzygnięte bitwy: {len(x)}", "body": x[0][2] if len(x) == 1 else f"Wygrane: {sum(w for w, _, _ in x)}.",
+                "page": "bitwy", "tag": "wyniki-bitew"} for p, x in out.items()}
+
+
 def won(rows: list[dict]) -> dict:
     """Jedna wiadomość na gracza, także gdy wygrało kilka kuponów."""
     out = {}

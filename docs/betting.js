@@ -36,11 +36,11 @@ const couponLegs = (legs) => legs.map((l) => el("div", { class: "leg" }, Kits.du
   el("div", { class: "muted" }, time(l.kickoff, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), l.status === "open" ? "" : `, ${STATUS[l.status]}`, statNote(l), Coupon.modelOdds(l.sel) ? ", kurs modelu" : ""))));
 
 // Karta kuponu tylko do oglądania, z przyciskiem kopiującym typy na własny kupon.
-function couponCard(c, { title, note, copy = true }) {
+function couponCard(c, { title, note, copy = true, react = null }) {
   const can = copy && c.status === "open" && c.legs.some((l) => new Date(l.kickoff) > new Date());
   return el("article", { class: "card bill " + c.status }, el("div", { class: "top" }, el("span", {}, title), status(c.status)), couponLegs(c.legs),
     note ? el("p", { class: "muted" }, note) : null,
-    can ? el("div", { class: "actions" }, button("Kopiuj kupon", () => Nav.copy(c.legs), { class: "copy" })) : null);
+    can ? el("div", { class: "actions" }, button("Kopiuj kupon", () => Nav.copy(c.legs), { class: "copy" })) : null, Reactions.bar(c, react));
 }
 
 function createBetting(o) {
@@ -288,7 +288,7 @@ function createBetting(o) {
       couponLegs(c.legs),
       el("p", { class: "outcome" }, o.outcome(c, data)),
       c.status === "open" ? el("p", { class: "muted" }, can ? `Edycja do ${lockTime(c.legs)}` : "Edycja zamknięta") : null,
-      can ? el("div", { class: "filters actions" }, button("Edytuj", () => startEdit(c)), cancel) : null);
+      can ? el("div", { class: "filters actions" }, button("Edytuj", () => startEdit(c)), cancel) : null, Reactions.bar(c));
   }
   function mineView() {
     const tools = o.tools?.((fn) => act(async () => { const text = await fn(); data = await o.load(); message = text ?? ""; }), data.coupons.length) ?? null;

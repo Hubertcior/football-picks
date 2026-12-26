@@ -13,8 +13,8 @@ const Battle = (() => {
   const kickoff = (m) => [el("b", {}, time(m.kickoff, { hour: "2-digit", minute: "2-digit" })), el("span", {}, time(m.kickoff, { weekday: "short", day: "numeric", month: "short" }))];
 
   // Formularz wyzwania (z wyborem znajomych) albo odpowiedzi. Sam się przerysowuje; send(typy, rywale) zwraca obietnicę.
-  function form({ match: m, odds, friends = null, by = "", start = {}, text, send, back }) {
-    const box = el("section", { class: "duel" }), all = lines(odds), pick = { result: null, goals: null, both: null, guess: [1, 1], ...start }, chosen = new Set();
+  function form({ match: m, odds, friends = null, rivals = [], by = "", start = {}, text, send, back }) {
+    const box = el("section", { class: "duel" }), all = lines(odds), pick = { result: null, goals: null, both: null, guess: [1, 1], ...start }, chosen = new Set(rivals);
     let line = Math.max(all.indexOf(pick.goals?.replace("u", "o") ?? "o"), 0), hint = "";
     const choice = (part, sel) => {
       const b = button("", () => { pick[part] = pick[part] === sel ? null : sel; hint = ""; paint(sel); }, { class: "bet res", "aria-pressed": String(pick[part] === sel), "data-key": sel });
@@ -74,11 +74,11 @@ const Battle = (() => {
       p.picks ? el("ul", { class: "duel-picks" }, p.picks.map((s, i) => el("li", { class: p.hits ? (p.hits[i] ? "hit" : "miss") : null }, el("span", {}, i === 2 ? `Obie strzelą: ${short(b.match, s).toLowerCase()}` : i === 0 && s !== "d" ? `Wygra ${short(b.match, s)}` : short(b.match, s)), el("b", {}, num(b.odds[s])), p.hits ? el("span", { class: "mark" }, p.hits[i] ? "✓" : "✕", el("span", { class: "hidden" }, p.hits[i] ? " trafiony" : " nietrafiony")) : null)),
         el("li", { class: "exact" }, el("span", {}, "Dokładny wynik"), el("b", {}, p.guess.join(":")))) : null);
   }
-  function card(b, actions = []) {
+  function card(b, actions = [], react = null) {
     const middle = b.match.score ? [el("b", {}, b.match.score), el("span", {}, "koniec")] : kickoff(b.match);
     return el("article", { class: "card battle " + b.state, "data-battle": b.id, "aria-label": `Bitwa: ${b.match.home} – ${b.match.away}` },
       el("div", { class: "top" }, el("span", {}, headline(b)), el("span", { class: "status " + (b.state === "open" ? "open" : "") }, STATE[b.state])),
-      versus(b.match, middle), el("ul", { class: "duelists" }, b.players.map((p) => row(b, p))), actions.length ? el("div", { class: "filters actions" }, actions) : null);
+      versus(b.match, middle), el("ul", { class: "duelists" }, b.players.map((p) => row(b, p))), actions.length ? el("div", { class: "filters actions" }, actions) : null, Reactions.bar(b, react));
   }
   const record = (list) => el("ul", { class: "ranks" }, list.map((r) => el("li", {}, el("a", { class: "rank", href: "#gracz/" + r.id }, Kits.player(r.nick, [...r.nick][0].toUpperCase()),
     el("span", { class: "rank-name" }, el("strong", {}, r.nick), el("small", {}, r.drawn ? `remisy: ${r.drawn}` : r.won > r.lost ? "prowadzisz" : r.won < r.lost ? "prowadzi rywal" : "równo")),

@@ -16,7 +16,7 @@ from psycopg.rows import dict_row
 from picks import config
 from picks.odds_api import load_env
 
-from . import push
+from . import battles, push
 from .queries import profile_of
 
 MODEL = "00000000-0000-4000-8000-000000000001"
@@ -101,6 +101,13 @@ def new_wins(conn) -> list[dict]:
                            select c.player_id, c.profit from liga.coupons c join fresh on fresh.coupon_id = c.id""", (MODEL,)).fetchall()
 
 
+def new_battle_results(conn, now: datetime) -> list[dict]:
+    """Bitwy rozstrzygnięte od ostatniej wiadomości; też oznaczane przed wysyłką."""
+    ids = [r["battle_id"] for r in conn.execute("""insert into liga.battle_notices (battle_id) select b.id from liga.battles b join liga.matches m on m.id = b.match_id
+                                                   where m.status <> 'open' on conflict do nothing returning battle_id""").fetchall()]
+    return battles.by_ids(conn, ids, now)
+
+
 def export_model(conn) -> None:
     """Publiczny profil konta Model: strona pokazuje go także bez logowania. Danych graczy tu nie ma."""
     p = profile_of(conn, MODEL)
@@ -132,8 +139,10 @@ def main() -> int:
         model = 0 if night else place_daily(conn, json.loads((config.WEB_DATA / "kupon.json").read_text(encoding="utf-8"))["legs"])
         export_model(conn)
         wins = [] if night else new_wins(conn)  # w nocy nie budzimy
+        fights = [] if night else new_battle_results(conn, datetime.now(timezone.utc))
         conn.commit()
         push.send(conn, push.won(wins))
+        push.send(conn, push.fought(fights))
     print(f"Liga: meczów {n}, rozliczonych kuponów {settled}, nowych kuponów modelu {model}")  # bez nicków: log jest publiczny
     return 0
 

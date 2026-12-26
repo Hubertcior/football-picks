@@ -59,9 +59,9 @@ const Profile = (() => {
   }
 
   const couponNote = (c) => (c.profit === null ? `Możliwy zysk: ${pts(Coupon.totalOdds(c.legs) - 1)}` : `Wynik: ${pts(c.profit)}`);
-  function view(p, { top = [], skip = () => false, under = null } = {}) {
+  function view(p, { top = [], skip = () => false, under = null, react = null } = {}) {
     const s = Coupon.profile(p.coupons), copy = !p.me;
-    const card = (c) => couponCard(c, { copy, title: `kurs ${num(Coupon.totalOdds(c.legs))}`, note: couponNote(c) });
+    const card = (c) => couponCard(c, { copy, title: `kurs ${num(Coupon.totalOdds(c.legs))}`, note: couponNote(c), react: react?.(c) });
     const open = p.coupons.filter((c) => c.status === "open" && !skip(c)), done = p.coupons.filter((c) => c.status !== "open");
     const cards = el("div", { class: "cards" }, done.slice(0, PAGE).map(card));
     const more = done.length > PAGE ? button(`Pokaż wszystkie (${done.length})`, () => { cards.append(...done.slice(PAGE).map(card)); more.remove(); }) : null;

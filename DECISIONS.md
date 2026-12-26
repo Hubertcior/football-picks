@@ -104,11 +104,18 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Punkty i zwycięzca są liczone przy odczycie** (`liga/battles.py`) z typów i wyniku meczu. Nocne rozliczanie nie musiało się zmienić.
 - **Kto nie zdążył wytypować, nie ma porażki.** Gdy gotowa jest jedna osoba, bitwa przepada.
 - **Bez kartek, rożnych i fauli,** bo ich statystyki przychodzą po kilku dniach. Jeden gracz może rzucić jedno wyzwanie na mecz.
+- **O wyniku bitwy dowiaduje się też przegrany,** ale bez zachęty do odegrania się. „Rewanż” jest tylko w aplikacji, tak samo dla wygranego i przegranego.
 - **Bitwy nie dają punktów ligi,** żeby nie dało się ich nabijać kolegom.
 
+## Reakcje
+- **Pięć gotowych emotek zamiast komentarzy,** więc nie trzeba niczego moderować. Jedna reakcja na gracza; zmiana jej zastępuje poprzednią.
+- **Na własny kupon nie można reagować,** a na bitwę tylko będąc jej uczestnikiem.
+- **Nicki przy reakcjach widzą tylko zalogowani.** Dokłada je `with_reactions` w serwerze, a nie wspólne zapytanie, z którego powstaje publiczny profil AI.
+- **Reakcja nie wysyła powiadomienia,** żeby nie zasypywać telefonu.
+
 ## Powiadomienia
-- **O zgodę pytamy dopiero po kliknięciu „Włącz”.** Tylko trzy powody: wyzwanie, zaproszenie do znajomych, wygrany kupon. Żadnych zachęt do gry.
-- **Wygrany kupon ogłasza poranny przebieg,** bo rozliczenie jest w nocy. Tabela `win_notices` pilnuje, żeby wiadomość poszła najwyżej raz.
+- **O zgodę pytamy dopiero po kliknięciu „Włącz”.** Tylko cztery powody: wyzwanie, wynik bitwy, zaproszenie do znajomych, wygrany kupon. Żadnych zachęt do gry.
+- **Wygrany kupon i wynik bitwy ogłasza poranny przebieg,** bo rozliczenie jest w nocy. Tabele `win_notices` i `battle_notices` pilnują, żeby wiadomość poszła najwyżej raz.
 - **Wyzwanie wygasa z początkiem meczu:** niedostarczone powiadomienie przepada, a kropka znika.
 - **Błąd wysyłki niczego nie blokuje,** bo wysyłamy po zapisaniu zmian. Serwer łączy się tylko ze znanymi operatorami powiadomień.
 - **Wylogowanie wypisuje urządzenie,** żeby następna osoba nie dostawała cudzych wiadomości.

@@ -19,11 +19,11 @@ from pydantic import BaseModel, Field, field_validator
 
 try:
     from . import battles, push
-    from .queries import coupons_where, profile_of
+    from .queries import coupons_where, profile_of, with_reactions
 except ImportError:  # na Vercel katalog liga/ jest katalogiem głównym
     import battles
     import push
-    from queries import coupons_where, profile_of
+    from queries import coupons_where, profile_of, with_reactions
 
 SITE = os.environ.get("LIGA_SITE", "https://hubertcior.github.io")
 MIN_FOR_ROI = 20
@@ -324,7 +324,7 @@ def cancel(coupon_id: UUID, player: Player, conn: Db) -> None:
 
 @app.get("/api/coupons")
 def my_coupons(player: Player, conn: Db) -> list[dict]:
-    return coupons_where(conn, "c.player_id = %s", (player["id"],))
+    return with_reactions(conn, coupons_where(conn, "c.player_id = %s", (player["id"],)), player["id"])
 
 
 @app.get("/api/feed")
@@ -336,10 +336,11 @@ def feed(player: Player, conn: Db, when: Literal["today", "tomorrow", "all"] = "
                  and ((f.from_id = %s and f.to_id = c.player_id) or (f.to_id = %s and f.from_id = c.player_id)))"""
         args = (player["id"], player["id"])
     if when == "all":
-        return coupons_where(conn, who, args, 100)
+        return with_reactions(conn, coupons_where(conn, who, args, 100), player["id"])
     day = datetime.now(WARSAW).date() + timedelta(days=when == "tomorrow")
-    return coupons_where(conn, who + """ and exists (select 1 from liga.picks x join liga.matches y on y.id = x.match_id
+    rows = coupons_where(conn, who + """ and exists (select 1 from liga.picks x join liga.matches y on y.id = x.match_id
                                   where x.coupon_id = c.id and (y.kickoff at time zone 'Europe/Warsaw')::date = %s)""", (*args, day))
+    return with_reactions(conn, rows, player["id"])
 
 
 @app.get("/api/players/{player_id}")
@@ -348,7 +349,40 @@ def profile(player_id: UUID, player: Player, conn: Db) -> dict:
     row = profile_of(conn, player_id)
     if not row:
         raise HTTPException(404, "Nie ma takiego gracza.")
-    return row | {"me": player_id == player["id"]}
+    return row | {"me": player_id == player["id"], "coupons": with_reactions(conn, row["coupons"], player["id"])}
+
+
+class Reaction(BaseModel):
+    emoji: Literal["🔥", "👏", "😂", "😮", "🤞"] | None  # None cofa reakcję
+
+
+def react(conn, column: str, target, me, emoji: str | None) -> list[dict]:
+    """Zapisuje jedyną reakcję gracza i zwraca wszystkie reakcje na ten kupon albo bitwę."""
+    if emoji:
+        conn.execute(f"""insert into liga.reactions (player_id, {column}, emoji) values (%s, %s, %s)
+                         on conflict ({column}, player_id) do update set emoji = excluded.emoji""", (me, target, emoji))
+    else:
+        conn.execute(f"delete from liga.reactions where {column} = %s and player_id = %s", (target, me))
+    conn.commit()
+    return with_reactions(conn, [{"id": target}], me, column)[0]["reactions"]
+
+
+@app.put("/api/coupons/{coupon_id}/reaction")
+def react_to_coupon(coupon_id: UUID, data: Reaction, player: Player, conn: Db) -> list[dict]:
+    row = conn.execute("select player_id from liga.coupons where id = %s for key share", (coupon_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Tego kuponu już nie ma.")
+    if row["player_id"] == player["id"]:
+        raise HTTPException(403, "Reagować możesz tylko na kupony innych graczy.")
+    return react(conn, "coupon_id", coupon_id, player["id"], data.emoji)
+
+
+@app.put("/api/battles/{battle_id}/reaction")
+def react_to_battle(battle_id: UUID, data: Reaction, player: Player, conn: Db) -> list[dict]:
+    if not conn.execute("""select 1 from liga.battles b join liga.battle_players p on p.battle_id = b.id
+                           where b.id = %s and p.player_id = %s and not p.declined for key share""", (battle_id, player["id"])).fetchone():
+        raise HTTPException(404, "Nie bierzesz udziału w tej bitwie.")
+    return react(conn, "battle_id", battle_id, player["id"], data.emoji)
 
 
 @app.get("/api/friends")
@@ -412,7 +446,7 @@ def save_picks(conn, battle_id, player_id, x: BattlePicks) -> bool:
 @app.get("/api/battles")
 def my_battles(player: Player, conn: Db) -> dict:
     mine = battles.load(conn, player["id"], datetime.now(timezone.utc))
-    return {"battles": mine[:BATTLES_SHOWN], "record": battles.record(mine)}
+    return {"battles": with_reactions(conn, mine[:BATTLES_SHOWN], player["id"], "battle_id"), "record": battles.record(mine)}
 
 
 @app.post("/api/battles", status_code=201)

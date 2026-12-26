@@ -6,7 +6,7 @@ const Liga = (() => {
   let ranking = null, period = "season";
   let page = "ranking", playerId = null, profile = null, feed = null, when = "today"; // co widać w zakładce „Ranking”
   let flash = ""; // komunikat, który ma przetrwać przejście na inną stronę
-  let battles = null, offer = null, answering = null; // bitwy, mecze do wyzwania i bitwa, na którą odpowiadam
+  let battles = null, offer = null, answering = null, rematch = null; // rematch: rywale do rewanżu; bitwy, mecze do wyzwania i bitwa, na którą odpowiadam
   let friends = null, onlyFriends = false, search = "", sure = null; // znajomi: listy z serwera, filtr, szukanie i pytanie „na pewno?”
   let place = "view-liga"; // gdzie pokazać logowanie: przy meczach albo w rankingu
   const pts = (x) => (x > 0 ? "+" : "") + num(x, 2) + " pkt";
@@ -233,7 +233,7 @@ const Liga = (() => {
   }
 
   // --- powiadomienia ---
-  const NOTICE = "Damy znać o wyzwaniu na bitwę, zaproszeniu do znajomych i wygranym kuponie.";
+  const NOTICE = "Damy znać o wyzwaniu na bitwę i jej wyniku, zaproszeniu do znajomych i wygranym kuponie.";
   // Propozycja znika po włączeniu; wyłączyć można na własnym profilu (always).
   function pushBox(always = false) {
     const s = Push.state();
@@ -266,11 +266,21 @@ const Liga = (() => {
     const back = () => Nav.go("bitwy");
     if (!friends.friends.length) return [noFriends()];
     const m = playerId && offer.find((x) => x.id === decodeURIComponent(playerId));
-    if (m) return [Battle.form({ match: m, odds: m.odds, friends: friends.friends, text: "Wyślij wyzwanie", back,
+    if (m) return [Battle.form({ match: m, odds: m.odds, friends: friends.friends, rivals: rematch?.filter((p) => isFriend(p.id)).map((p) => p.id), text: "Wyślij wyzwanie", back,
       send: (picks, rivals, total) => keepForm(async () => { await api("POST", "battles", { ...picksBody(picks), match_id: m.id, rivals, total }); flash = "Wyzwanie wysłane."; }, back) })];
-    return [playerId ? notice("Tego meczu nie można już wybrać do bitwy.") : null, el("h2", {}, "Wybierz mecz na bitwę"), offer.length ? el("ul", { class: "ranks" }, offer.map((x) => el("li", {}, el("a", { class: "rank", href: "#bitwa/" + encodeURIComponent(x.id) }, Kits.duo(x.home, x.away),
+    return [playerId ? notice("Tego meczu nie można już wybrać do bitwy.") : null, el("h2", {}, rematch ? "Wybierz mecz na rewanż" : "Wybierz mecz na bitwę"), rematchNote(), offer.length ? el("ul", { class: "ranks" }, offer.map((x) => el("li", {}, el("a", { class: "rank", href: "#bitwa/" + encodeURIComponent(x.id) }, Kits.duo(x.home, x.away),
       el("span", { class: "rank-name" }, el("strong", {}, `${x.home} – ${x.away}`), el("small", {}, `${time(x.kickoff, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}, ${x.league_name}`)))))) : empty("Brak meczów na bitwę", "Nowe mecze pojawią się po porannej aktualizacji."), button("Wróć do bitew", back)].filter(Boolean);
   }
+  // Kto zagra w rewanżu. Wyzwać można tylko znajomych, więc pozostałych wymieniamy osobno.
+  function rematchNote() {
+    if (!rematch) return null;
+    const names = (ok) => rematch.filter((p) => isFriend(p.id) === ok).map((p) => p.nick).join(", ");
+    return el("p", { class: "muted" }, `Rywale: ${names(true)}.` + (names(false) ? ` Bez zaproszenia, bo nie jesteście znajomymi: ${names(false)}.` : ""));
+  }
+  const again = (b) => { // rewanż ma sens, gdy jest kogo wyzwać
+    const rivals = b.players.filter((p) => !p.me && p.status === "ready");
+    return rivals.some((p) => isFriend(p.id)) ? [button("Rewanż", () => { rematch = rivals; Nav.go("bitwa"); }, { "aria-label": `Rewanż: ${rivals.map((p) => p.nick).join(", ")}` })] : [];
+  };
   // Błąd zapisu nie może skasować ułożonych typów, więc formularz zostaje na ekranie, a komunikat pojawia się nad nim.
   async function keepForm(save, done) {
     if (busy) return;
@@ -294,8 +304,8 @@ const Liga = (() => {
     }
     const leave = (x, text) => button(sure === x.id ? "Na pewno?" : text, () => { if (sure !== x.id) { sure = x.id; renderRanking("lv-" + x.id); } else run(async () => { sure = null; await api("DELETE", "battles/" + x.id); await reload(); }); }, { "data-key": "lv-" + x.id });
     const open = (x, text, attrs) => button(text, () => run(async () => { answering = x.id; scrollTo(0, 0); }), attrs);
-    const actions = (x) => (x.state !== "open" ? [] : called(x) ? [open(x, "Typuj", { class: "primary" }), leave(x, "Odrzuć")] : [open(x, "Zmień typy"), leave(x, x.mine ? "Odwołaj bitwę" : "Zrezygnuj")]);
-    const part = (title, list) => (list.length ? [el("h2", {}, title), el("div", { class: "cards" }, list.map((x) => Battle.card(x, actions(x))))] : []);
+    const actions = (x) => (x.state === "done" ? again(x) : x.state !== "open" ? [] : called(x) ? [open(x, "Typuj", { class: "primary" }), leave(x, "Odrzuć")] : [open(x, "Zmień typy"), leave(x, x.mine ? "Odwołaj bitwę" : "Zrezygnuj")]);
+    const part = (title, list) => (list.length ? [el("h2", {}, title), el("div", { class: "cards" }, list.map((x) => Battle.card(x, actions(x), reactTo("battles", x))))] : []);
     const soon = (list) => [...list].sort((x, y) => Date.parse(x.match.kickoff) - Date.parse(y.match.kickoff));
     return [el("div", { class: "mycard" }, Kits.player(me.nick, "VS"), el("div", {}, el("strong", {}, "Jeden mecz, te same kursy"), el("p", {}, "Wygrywa ten, kto lepiej go przeczyta. Bitwy nie zmieniają rankingu.")), el("a", { class: "pill", href: "#bitwa" }, "Nowa bitwa")), pushBox(),
       ...part("Czekają na Twoje typy", soon(all.filter(called))), ...part("W grze", soon(all.filter((x) => (x.state === "open" && !called(x)) || x.state === "live"))),
@@ -320,16 +330,21 @@ const Liga = (() => {
       feed.length ? el("div", { class: "cards" }, feed.map((c) => playerCoupon(c, true)))
         : onlyFriends && !friends.friends.length ? noFriends() : empty(onlyFriends ? "Znajomi jeszcze nic nie postawili" : "Nikt jeszcze nic nie postawił", when === "all" ? "Kupony graczy pojawią się tutaj." : "Sprawdź „Wszystkie” albo postaw pierwszy kupon.")];
   }
+  // Wysyła reakcję i oddaje świeżą listę; błąd pokazuje sam pasek reakcji.
+  const reactTo = (kind, x) => async (emoji) => {
+    try { return await api("PUT", `${kind}/${x.id}/reaction`, { emoji }); }
+    catch (e) { if (signedOut(e) || e instanceof UserError) throw e; console.error(e); throw new UserError("Nie udało się zareagować. Spróbuj ponownie."); }
+  };
   function playerCoupon(c, withNick) {
     const mine = c.nick === me.nick, odds = `kurs ${num(Coupon.totalOdds(c.legs))}`;
-    return couponCard(c, { copy: !mine, note: Profile.couponNote(c),
+    return couponCard(c, { copy: !mine, note: Profile.couponNote(c), react: mine ? null : reactTo("coupons", c),
       title: withNick ? [el("a", { href: "#gracz/" + c.player_id }, nick({ ...c, me: mine })), el("span", { class: "muted" }, ", " + odds)] : odds });
   }
   const withScope = (filters) => { filters.append(scope()); return filters; };
   function profileView() {
     const other = !profile.me && !profile.is_model, asked = friends.incoming.some((f) => f.id === profile.id);
     return [el("p", {}, el("a", { href: "#gracze" }, "Wróć do kuponów graczy")),
-      ...Profile.view(profile, { under: other ? el("div", { class: "filters befriend" }, asked ? el("span", {}, "Chce Cię dodać do znajomych.") : isFriend(profile.id) ? el("span", {}, "Jesteście znajomymi.") : null, friendButtons(profile.id)) : null }), profile.me && pushBox(true), resetBox()].filter(Boolean);
+      ...Profile.view(profile, { under: other ? el("div", { class: "filters befriend" }, asked ? el("span", {}, "Chce Cię dodać do znajomych.") : isFriend(profile.id) ? el("span", {}, "Jesteście znajomymi.") : null, friendButtons(profile.id)) : null, react: profile.me ? null : (c) => reactTo("coupons", c) }), profile.me && pushBox(true), resetBox()].filter(Boolean);
   }
 
   // Wynik gracza: współczynnik od 20 kuponów, wcześniej punkty.
@@ -397,7 +412,7 @@ const Liga = (() => {
   }
 
   // Nic po poprzednim koncie nie może zostać na ekranie następnego.
-  function forget() { me = ranking = feed = profile = friends = battles = offer = answering = resetLink = sure = null; inviteLink = search = ""; onlyFriends = false; badge(); }
+  function forget() { me = ranking = feed = profile = friends = battles = offer = answering = rematch = resetLink = sure = null; inviteLink = search = ""; onlyFriends = false; badge(); }
   function logout() {
     fetch(`${LIGA.supabase}/auth/v1/logout?scope=local`, { method: "POST", headers: { apikey: LIGA.key, Authorization: "Bearer " + session.access } }).catch(() => {});
     const device = Push.body(); // następna osoba na tym urządzeniu nie może dostawać cudzych powiadomień
@@ -410,7 +425,7 @@ const Liga = (() => {
 
   // Serwer pytamy dopiero po wejściu w ligę.
   function show(tab) {
-    place = "view-liga"; message = "";
+    place = "view-liga"; message = ""; rematch = null;
     if (session) ui.show(tab); else forms();
   }
   function showRanking(name = "ranking", id = null) {
@@ -422,6 +437,7 @@ const Liga = (() => {
     }
     if (name !== page || id !== playerId) profile = null;
     page = name; playerId = id; sure = answering = null;
+    if (page !== "bitwa") rematch = null;
     if (page === "bitwa") offer = null; // formularz dopiero ze świeżymi kursami: odświeżenie skasowałoby wybrane typy
     if (!session) { forms(); return; }
     const keep = message;

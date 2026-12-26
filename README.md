@@ -101,8 +101,9 @@ Tryb **Liga** wymaga konta i liczy się do rankingu. Typy łączy się w kupon i
 
 - Konto zakłada się tylko z jednorazowym linkiem, ważnym 7 dni. Tworzy go każdy gracz w „Ranking” → „Znajomi” → „Zaproś kogoś spoza ligi” (do 5 niewykorzystanych naraz). Nowy gracz od razu jest znajomym zapraszającego.
 - Znajomych z ligi dodaje się w tej samej zakładce albo w profilu gracza; druga strona musi przyjąć zaproszenie. Filtr „Tylko znajomi” działa w tabeli i w kuponach graczy.
-- **Bitwa** (Ranking → Bitwy albo „Wyzwij znajomych” przy meczu): 2–6 znajomych typuje ten sam mecz po tych samych kursach: wynik, liczbę goli i czy obie strzelą. Trafiony typ daje tyle punktów, ile wynosi kurs, a remis rozstrzyga bliższy dokładny wynik. Typy rywali są zakryte do początku meczu. Bitwy nie wpływają na ranking.
-- **Powiadomienia** (Ranking → Bitwy, Znajomi albo własny profil → „Włącz”): o wyzwaniu na bitwę, zaproszeniu do znajomych i wygranym kuponie. Na iPhonie działają po dodaniu aplikacji do ekranu początkowego. Serwer i automat potrzebują tego samego klucza `VAPID_PRIVATE_KEY`; bez niego strona ich nie proponuje.
+- **Bitwa** (Ranking → Bitwy albo „Wyzwij znajomych” przy meczu): 2–6 znajomych typuje ten sam mecz po tych samych kursach: wynik, liczbę goli i czy obie strzelą. Trafiony typ daje tyle punktów, ile wynosi kurs, a remis rozstrzyga bliższy dokładny wynik. Typy rywali są zakryte do początku meczu. Bitwy nie wpływają na ranking. „Rewanż” pod rozstrzygniętą bitwą zaznacza tych samych rywali.
+- **Reakcje:** pod cudzym kuponem i pod bitwą, w której bierzesz udział, możesz zostawić jedną z pięciu emotek. Drugie kliknięcie ją cofa.
+- **Powiadomienia** (Ranking → Bitwy, Znajomi albo własny profil → „Włącz”): o wyzwaniu na bitwę i jej wyniku, zaproszeniu do znajomych i wygranym kuponie. Na iPhonie działają po dodaniu aplikacji do ekranu początkowego. Serwer i automat potrzebują tego samego klucza `VAPID_PRIVATE_KEY`; bez niego strona ich nie proponuje.
 - Kurs zapisuje serwer. Cały kupon można zmienić albo anulować do 10 minut przed jego pierwszym meczem.
 - Kupony rozlicza automat po północy. Trafiony kupon daje kurs minus 1 pkt, przegrany zabiera 1 pkt.
 - Ranking (tydzień albo sezon) ustawia graczy według współczynnika: punkty podzielone przez liczbę kuponów, od 20 rozliczonych. AI jest zawsze na górze, poza numeracją.

@@ -408,7 +408,9 @@ def test_publiczny_profil_modelu(conn, monkeypatch, tmp_path):
         sync.place_daily(c, [{"id": "m1", "sel": "h"}])
         player(conn, "Tajny")
         sync.export_model(c)
-    assert [x["odds"] for x in read()["coupons"][0]["legs"]] == [2.1] and "Tajny" not in str(read())
+        c.execute("insert into liga.reactions (player_id, coupon_id, emoji) select p.id, c.id, '🔥' from liga.players p, liga.coupons c where p.nick = 'Tajny'")
+        sync.export_model(c)                                                           # reakcje z nickami nie trafiają na publiczną stronę
+    assert [x["odds"] for x in read()["coupons"][0]["legs"]] == [2.1] and "Tajny" not in str(read()) and "reactions" not in str(read())
 
 
 def test_kupony_graczy_i_profil(api, conn):
@@ -606,6 +608,39 @@ def test_bitwa_zasady(api, conn):
     assert fights(api, b)["battles"][0]["by"] is None
 
 
+# --- reakcje ---
+def test_reakcje_na_kupon(api, conn):
+    (a, ala), (b, _), (c, _) = player(conn), player(conn, "Bea"), player(conn, "Cel")
+    match(conn), put(api, a, leg())
+    [x] = coupons(api, a)
+    assert x["reactions"] == []
+    url = f"/api/coupons/{x['id']}/reaction"
+    say = lambda h, e: api.put(url, headers=h, json={"emoji": e})
+    assert api.put(url, json={"emoji": "🔥"}).status_code == 401 and say(a, "🔥").status_code == 403 and say(b, "💩").status_code == 422
+    assert api.put(f"/api/coupons/{uuid.uuid4()}/reaction", headers=b, json={"emoji": "🔥"}).status_code == 404
+    assert say(b, "🔥").json() == [{"emoji": "🔥", "nick": "Bea", "me": True}]
+    assert say(c, "🔥").json()[0]["me"] is False and [r["emoji"] for r in say(b, "😂").json()] == ["😂", "🔥"]  # zmiana zastępuje
+    assert [r["nick"] for r in coupons(api, a)[0]["reactions"]] == ["Bea", "Cel"]
+    for path in ("feed?when=all", f"players/{ala}"):
+        got = api.get("/api/" + path, headers=b).json()
+        assert [r["me"] for r in (got if isinstance(got, list) else got["coupons"])[0]["reactions"]] == [True, False]
+    assert [r["nick"] for r in say(b, None).json()] == ["Cel"] and say(b, None).status_code == 200
+    assert api.delete(f"/api/coupons/{x['id']}", headers=a).status_code == 204             # anulowany kupon zabiera reakcje
+    assert conn.execute("select count(*) from liga.reactions").fetchone()[0] == 0 and say(b, "🔥").status_code == 404
+
+
+def test_reakcje_na_bitwe(api, conn):
+    (a, ala), (b, bea), (c, cel), (d, _) = player(conn), player(conn, "Bea"), player(conn, "Cel"), player(conn, "Dan")
+    friends(conn, ala, bea, cel)
+    match(conn, odds=json.dumps(ODDS)), call(api, a, [bea, cel])
+    x = fights(api, a)["battles"][0]["id"]
+    say = lambda h: api.put(f"/api/battles/{x}/reaction", headers=h, json={"emoji": "👏"}).status_code
+    api.delete(f"/api/battles/{x}", headers=c)
+    assert [say(h) for h in (a, b, c, d)] == [200, 200, 404, 404]                           # tylko grający
+    finish(conn, "2:1")
+    assert say(b) == 200 and [r["nick"] for r in fights(api, a)["battles"][0]["reactions"]] == ["Ala", "Bea"]
+
+
 # --- powiadomienia ---
 def device(n=1, host="fcm.googleapis.com"):
     return {"endpoint": f"https://{host}/x/{n}", "p256dh": "BK" + "a" * 85, "auth": "a" * 22}
@@ -658,6 +693,40 @@ def test_powiadomienie_o_wygranej_tylko_raz(api, conn, pushed):
         server.push.send(c, server.push.won(wins))
     [(_, m, _)] = pushed
     assert m["title"] == "Wygrane kupony: 2" and m["body"] == "+2,00 pkt w lidze."       # 1.1 + 0.9
+
+
+def test_powiadomienie_o_wyniku_bitwy(api, conn, pushed):
+    (a, ala), (b, bea), (c, cel) = player(conn), player(conn, "Bea"), player(conn, "Cel")
+    friends(conn, ala, bea, cel)
+    for i, h in enumerate((a, b, c)):
+        api.post("/api/devices", headers=h, json=device(i))
+    match(conn, odds=json.dumps(ODDS)), call(api, a, [bea, cel])
+    x = fights(api, b)["battles"][0]["id"]
+    api.put(f"/api/battles/{x}", headers=b, json=bet("a"))
+    def news():
+        pushed.clear()
+        with dict_conn() as k:
+            got = sync.new_battle_results(k, datetime.now(timezone.utc))
+            k.commit()
+            server.push.send(k, server.push.fought(got))
+        return {who: (m["title"], m["body"]) for who, m, _ in pushed}
+    assert news() == {}                                                                # przed meczem cisza
+    start(conn)
+    assert news() == {}                                                                # mecz trwa
+    finish(conn, "2:1")
+    assert news() == {"0": ("Wygrywasz bitwę", "A – B 2:1. Twoje punkty: 5,80."), "1": ("Bitwę wygrywa Ala", "A – B 2:1. Twoje punkty: 3,70.")}  # Cel nie typował
+    assert news() == {}                                                                # tylko raz
+    for m, home in (("m2", "St. Pauli"), ("m3", "E"), ("m4", "F")):
+        match(conn, m, home=home, odds=json.dumps(ODDS)), call(api, a, [bea], mid=m)
+        if m != "m4":                                                                  # w ostatniej zabrakło rywala
+            y = next(y for y in fights(api, b)["battles"] if y["match"]["home"] == home)
+            api.put(f"/api/battles/{y['id']}", headers=b, json=bet())
+    finish(conn, "2:1", "m2")
+    assert news()["1"] == ("Remis w bitwie", "St. Pauli – B 2:1. Twoje punkty: 5,80.")
+    finish(conn, "0:0", "m3"), finish(conn, "0:0", "m4")
+    assert news() == {"0": ("Remis w bitwie", "E – B 0:0. Twoje punkty: 0,00."), "1": ("Remis w bitwie", "E – B 0:0. Twoje punkty: 0,00.")}
+    conn.execute("delete from liga.battle_notices")
+    assert news()["0"] == ("Rozstrzygnięte bitwy: 3", "Wygrane: 1.")
 
 
 def test_wiadomosc_jest_podpisana_i_zaszyfrowana(monkeypatch):
