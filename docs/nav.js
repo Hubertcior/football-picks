@@ -35,6 +35,14 @@ const Nav = (() => {
     route();
   };
   addEventListener("hashchange", route);
+  // Aplikacja z ekranu telefonu nie ma przycisku odświeżania. Po dłuższej przerwie wczytujemy ją od nowa,
+  // chyba że ktoś jest w trakcie układania kuponu albo wypełnia formularz.
+  let hiddenAt = null;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    const draft = document.querySelector(".slip") || [...document.querySelectorAll("form input")].some((i) => i.value);
+    if (hiddenAt && Date.now() - hiddenAt > 30 * 60e3 && !draft) location.reload();
+  });
   return { go, route, setMode };
 })();
 Nav.route();

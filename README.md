@@ -55,6 +55,13 @@ Klucz do The Odds API musi być w pliku `.env` jako `ODDS_API_KEY=...`. Przed r�
 
 Przełącznik nad meczami wybiera tryb: **Liga (punkty)** albo **Prywatnie (zł)**.
 
+## Na telefonie jak aplikacja
+
+- **iPhone (Safari):** Udostępnij → „Do ekranu początkowego”.
+- **Android (Chrome):** menu ⋮ → „Dodaj do ekranu głównego”.
+
+Na iPhonie aplikacja z ekranu ma osobną pamięć: trzeba zalogować się ponownie, a kupony prywatne z Safari się nie przenoszą. Strona wymaga internetu.
+
 ## Kupony prywatne
 
 W trybie **Prywatnie** są mecze na 7 dni do przodu. Przy każdym widać jeden najlepiej dopasowany typ, a reszta jest pod „Inne typy”. Typy z różnych meczów można łączyć, wpisać dowolną wirtualną stawkę i śledzić wynik w „Moje kupony”.

@@ -50,6 +50,7 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 
 ## Menu
 - **Cztery zakładki zamiast sześciu.** Liga i kupony prywatne miały ten sam ekran, więc łączy je przełącznik trybu, zapamiętywany w przeglądarce. Bez konta domyślny jest tryb prywatny.
+- **Ikona i pełny ekran działają przez sam manifest, bez trybu offline.** Pamięć offline mogłaby pokazywać stare kursy i starą wersję strony. Po 30 minutach w tle aplikacja wczytuje się od nowa, o ile nikt nie układa kuponu.
 - **Stare adresy (`#liga`, `#obstaw`, `#historia` itd.) i linki z zaproszeniem działają dalej.**
 
 ## Podatek
