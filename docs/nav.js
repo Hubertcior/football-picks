@@ -10,11 +10,13 @@ const Nav = (() => {
     try { localStorage.setItem(KEY, next); } catch (e) { console.error(e); }
   }
 
+  const decode = (x) => { try { return decodeURIComponent(x); } catch { return null; } }; // uszkodzony link: lista meczów
   function route() {
     const [name, code] = location.hash.slice(1).split("/"); // np. #liga/KOD, #gracz/ID
     if (name === "liga") { setMode("liga"); if (code) Liga.invite(code); } // zaproszenia: #liga/KOD
     if (name === "haslo" && code) { setMode("liga"); Liga.reset(code); }   // nowe hasło: #haslo/KOD
     if (name === "obstaw") setMode("prywatnie");                           // starsze linki i zakładki
+    const matchId = name === "mecz" && code ? decode(code) : null;            // strona meczu: #mecz/ID
     const view = MODEL.includes(name) || name === "model" || name === "ai" ? "model" : name === "kupony" ? name : LEAGUE.includes(name) ? "ranking" : "mecze";
     const part = MODEL.includes(name) ? name : "dzis", game = view === "mecze" || view === "kupony";
     $("view-gra").hidden = $("tryb").hidden = !game; $("view-ranking").hidden = view !== "ranking"; $("view-model").hidden = view !== "model";
@@ -27,7 +29,7 @@ const Nav = (() => {
     scrollTo(0, 0);
     if (name === "ai") Profile.ready.then(() => { if (location.hash === "#ai") document.querySelector("#view-dzis .ai-coupon")?.scrollIntoView(); });
     if (view === "ranking") Liga.showRanking(name, code);
-    else if (game) (mode === "liga" ? Liga : Bet).show(view === "kupony" ? "moje" : "mecze");
+    else if (game) (mode === "liga" ? Liga : Bet).show(view === "kupony" ? "moje" : "mecze", matchId);
   }
 
   // Kupon do ligi, a bez konta albo w trybie prywatnym: do kuponów prywatnych.
@@ -41,7 +43,7 @@ const Nav = (() => {
   const go = (view) => { if (location.hash === "#" + view) route(); else location.hash = view; };
   for (const b of $("tryb").children) b.onclick = () => {
     setMode(b.dataset.mode);
-    history.replaceState(null, "", location.hash === "#kupony" ? "#kupony" : "#mecze");
+    history.replaceState(null, "", /^#(kupony$|mecz\/)/.test(location.hash) ? location.hash : "#mecze");
     route();
   };
   addEventListener("hashchange", route);

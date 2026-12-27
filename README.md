@@ -62,9 +62,9 @@ Przełącznik nad meczami wybiera tryb: **Liga (punkty)** albo **Prywatnie (zł)
 
 - Wynik meczu i gole powyżej/poniżej 2,5: prawdziwe kursy z The Odds API.
 - Podwójna szansa: wyliczona z prawdziwych kursów 1X2.
-- Gole z przesuwaną linią 0,5–5,5 oraz „obie drużyny strzelą”: **kurs modelu**, z marżą 6%. Nie zużywają kredytów API, ale nie są to kursy bukmachera.
+- Gole z liniami 0,5–5,5 oraz „obie drużyny strzelą”: **kurs modelu**, z marżą 6%. Nie zużywają kredytów API, ale nie są to kursy bukmachera.
 
-- Kartki, rzuty rożne i faule w meczu z przesuwaną linią: **kurs modelu**, też bez kredytów. Kartki to żółte i czerwone, po 1. Rozliczają się dopiero, gdy football-data.co.uk poda statystyki, zwykle po kilku dniach; do tego czasu kupon jest w grze. Gdy statystyk nie ma po 30 dniach, typ jest zwracany.
+- Kartki, rzuty rożne i faule w meczu z różnymi liniami: **kurs modelu**, też bez kredytów. Kartki to żółte i czerwone, po 1. Rozliczają się dopiero, gdy football-data.co.uk poda statystyki, zwykle po kilku dniach; do tego czasu kupon jest w grze. Gdy statystyk nie ma po 30 dniach, typ jest zwracany.
 - Nie ma strzelców, spalonych ani goli głową: brakuje do nich danych.
 
 ## Udostępnianie kuponu
@@ -93,7 +93,7 @@ Na iPhonie aplikacja z ekranu ma osobną pamięć: trzeba zalogować się ponown
 
 ## Kupony prywatne
 
-W trybie **Prywatnie** są mecze na 7 dni do przodu. Typ AI jest podświetlony na żółto, a dodatkowe typy są pod „Więcej typów”. Typy z różnych meczów można łączyć, wpisać dowolną wirtualną stawkę i śledzić wynik w „Moje kupony”.
+W trybie **Prywatnie** są mecze na 7 dni do przodu. Typ AI jest podświetlony na żółto, a „Więcej typów” otwiera stronę meczu ze wszystkimi typami. Typy z różnych meczów można łączyć, wpisać dowolną wirtualną stawkę i śledzić wynik w „Moje kupony”.
 
 - Kupony są zapisane **tylko w tej przeglądarce**. Telefon i komputer mają osobne listy, a wyczyszczenie danych przeglądarki je usuwa.
 - Rozliczają się przy otwarciu strony, gdy automat pobierze wyniki.

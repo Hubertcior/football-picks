@@ -436,9 +436,9 @@ const Liga = (() => {
   }
 
   // Serwer pytamy dopiero po wejściu w ligę.
-  function show(tab) {
+  function show(tab, id) {
     place = "view-liga"; message = ""; rematch = null;
-    if (session) ui.show(tab); else forms();
+    if (session) ui.show(tab, id); else forms();
   }
   function showRanking(name = "ranking", id = null) {
     place = "view-ranking"; message = flash; flash = "";

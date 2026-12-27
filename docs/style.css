@@ -83,9 +83,12 @@ footer{margin-top:36px}
 .bet.best{margin-top:8px}
 .bet.tip{background:var(--tip);border-color:var(--yellow)}
 .bet[aria-pressed=true]{background:var(--cobalt);border-color:var(--cobalt);color:#fff}.bet[aria-pressed=true] small{color:#fff}
-.match-card .chips{margin-block:0}.chosen{color:var(--link)}
+.chosen{color:var(--link);font-size:.95rem;font-weight:600}.hero>.chosen{margin-inline:16px}.more b{font:800 1.25rem/1 var(--num);color:var(--link)}
 .group{margin-top:14px}.group>.muted{margin-bottom:6px}
 input[type=range]{min-height:44px;padding:0;border:0;background:none;accent-color:var(--link);cursor:pointer;touch-action:pan-y}
+/* Strona meczu */
+.back{margin-bottom:12px}.picks{scroll-margin-top:12px}.picks h2{margin:0 0 12px}.picks>.muted{margin:10px 0 0}.picks+.picks{margin-top:12px}
+.lines{grid-template-columns:3em repeat(2,minmax(0,1fr));align-items:center}.lines>.muted:not(:first-child),.lines>.none{text-align:center}.lines>b{font:800 1.4rem/1 var(--num)}.lines .bet small{margin:0;font-size:.92rem}.lines>.none{color:var(--muted)}
 .day{margin-top:26px}.note{margin-top:20px}
 
 /* Najbliższy mecz: boisko podzielone barwami drużyn */
@@ -215,8 +218,8 @@ nav a{position:relative}nav .badge{position:absolute;top:5px;left:calc(50% + 6px
 
 /* Bitwy */
 #view-ranking>.switch+.note,#view-ranking>.switch+.warn,#view-ranking>.ranks+button{margin-top:14px}
-.card-foot{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 12px;margin-top:8px}.card-foot details{flex:1 1 0;min-width:0}.card-foot details[open]{flex-basis:100%}
-.match-card .card-foot details{margin:0}.duel-link{min-height:44px;margin-left:auto;font-size:.95rem}.hero .card-foot{margin-inline:16px}
+.card-foot{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 12px;margin-top:8px}
+.duel-link{min-height:44px;margin-left:auto;font-size:.95rem}.hero .card-foot{margin-inline:16px}
 .switch.tabs>*{padding-inline:4px}.switch.tabs .badge{margin-left:4px}
 .duel{display:grid;gap:12px;margin-top:14px}.duel h2{margin:0 0 6px}.duel .kit{width:64px;height:64px}.duel-by{margin-top:12px;font-weight:700;text-align:center}
 .duel-q{font-weight:600;margin-bottom:6px}.duel .bets{margin-top:0}.duel .bet.res span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -261,6 +264,7 @@ form.narrow{display:grid;gap:12px;max-width:440px;margin:0 0 12px}.narrow h2{mar
   .slip{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow-y:auto;border-radius:16px}
   .slip.none{display:block;padding:20px;border:2px dashed var(--field);background:none}
   .play.mine .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .picks-list{columns:2;column-gap:12px}.picks{break-inside:avoid}
   .hero .kit{width:128px;height:128px}.hero .teams::before{height:136px}
   #view-ranking{max-width:760px;margin-inline:auto}
 }
