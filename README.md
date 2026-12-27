@@ -115,6 +115,7 @@ Tryb **Liga** wymaga konta i liczy się do rankingu. Typy łączy się w kupon i
 - Kupony rozlicza automat co godzinę w porze meczów i po północy. Trafiony kupon daje kurs minus 1 pkt, przegrany zabiera 1 pkt.
 - Ranking (tydzień albo sezon) ustawia graczy według współczynnika: punkty podzielone przez liczbę kuponów, od 20 rozliczonych. AI jest zawsze na górze, poza numeracją.
 - Serwer: `liga/server.py` (FastAPI na Vercel). Baza i logowanie: Supabase. Schemat: `supabase/migrations/`.
+- Budzik wyników: baza zleca GitHubowi sprawdzenie wyników. Potrzebuje tokena GitHuba (tylko to repozytorium, `Actions: Read and write`) w Supabase Vault pod nazwą `github_actions`. Gdy token wygaśnie, trzeba go tam podmienić; do tego czasu działa sam harmonogram GitHuba.
 - Testy: `python -m pytest liga/tests` z adresem **pustej, testowej** bazy w `LIGA_TEST_DB` (testy kasują schemat `liga`).
 
 ## Jak to działa

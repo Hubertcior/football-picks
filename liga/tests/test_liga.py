@@ -1009,3 +1009,33 @@ def test_odznaki_na_profilu(api, conn):
     seen = api.get(f"/api/players/{ala}", headers=b).json()["badges"]
     assert [x["id"] for x in seen if x["earned"]] == ["first"] and next(x for x in seen if x["id"] == "odds5")["have"] == 3.6
     assert api.get(f"/api/players/{sync.MODEL}", headers=b).json()["badges"] is None
+
+
+def test_budzik_wynikow(conn):
+    """Rozszerzenia Supabase podstawiamy; godzinę ustawia strefa czasowa podmieniona w treści funkcji."""
+    body = conn.execute("select pg_get_functiondef('liga.wake_results()'::regprocedure)").fetchone()[0]
+    zone = lambda hour: conn.execute(body.replace("now() at time zone 'Europe/Warsaw'", f"timestamp '2026-12-27 {hour}:00'"))
+    wake = lambda: conn.execute("select liga.wake_results()").fetchone()[0]
+    kickoff = lambda minutes: conn.execute("update liga.matches set kickoff = now() - make_interval(mins => %s)", (minutes,))
+    conn.execute("""drop schema if exists net cascade; drop schema if exists vault cascade; create schema net; create schema vault;
+                    create table vault.decrypted_secrets (name text, decrypted_secret text);
+                    create table net.sent (url text, body jsonb, headers jsonb);
+                    create function net.http_post(url text, body jsonb, headers jsonb) returns bigint language sql
+                      as 'insert into net.sent values (url, body, headers) returning 1::bigint'""")
+    try:
+        zone("18"), match(conn), kickoff(120)
+        assert not wake()                                                   # brak tokena
+        conn.execute("insert into vault.decrypted_secrets values ('github_actions', 'tajne')")
+        assert wake()
+        url, sent, headers = conn.execute("select * from net.sent").fetchone()
+        assert url.endswith("/daily.yml/dispatches") and sent == {"ref": "main", "inputs": {"tryb": "live"}}
+        assert headers["Authorization"] == "Bearer tajne"
+        for minutes, expected in ((-60, False), (100, False), (111, True), (299, True), (301, False)):
+            kickoff(minutes)
+            assert wake() is expected, minutes
+        kickoff(120), zone("03")
+        assert not wake()                                                   # w nocy cisza
+        zone("18"), conn.execute("update liga.matches set status = 'finished'")
+        assert not wake()                                                   # wynik już jest
+    finally:
+        conn.execute("drop schema net cascade; drop schema vault cascade")
