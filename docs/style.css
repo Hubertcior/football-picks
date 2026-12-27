@@ -86,6 +86,9 @@ footer{margin-top:36px}
 .chosen{color:var(--link);font-size:.95rem;font-weight:600}.hero>.chosen{margin-inline:16px}.more b{font:800 1.25rem/1 var(--num);color:var(--link)}
 .group{margin-top:14px}.group>.muted{margin-bottom:6px}
 input[type=range]{min-height:44px;padding:0;border:0;background:none;accent-color:var(--link);cursor:pointer;touch-action:pan-y}
+/* Cały kafelek prowadzi na stronę meczu: link „Więcej typów” rozciąga się na kartę, a kursy leżą nad nim.
+   Bez transform przy naciśnięciu, bo zmniejszyłby obszar linku w trakcie kliknięcia. */
+.match-card{position:relative}.more::after{content:"";position:absolute;inset:0;border-radius:16px}.more:active{transform:none}.match-card>:is(.bets,.bet),.duel-link{position:relative;z-index:1}
 /* Strona meczu */
 .back{margin-bottom:12px}.picks{scroll-margin-top:12px}.picks h2{margin:0 0 12px}.picks>.muted{margin:10px 0 0}.picks+.picks{margin-top:12px}
 .lines{grid-template-columns:3em repeat(2,minmax(0,1fr));align-items:center}.lines>.muted:not(:first-child),.lines>.none{text-align:center}.lines>b{font:800 1.4rem/1 var(--num)}.lines .bet small{margin:0;font-size:.92rem}.lines>.none{color:var(--muted)}
@@ -268,5 +271,5 @@ form.narrow{display:grid;gap:12px;max-width:440px;margin:0 0 12px}.narrow h2{mar
   .hero .kit{width:128px;height:128px}.hero .teams::before{height:136px}
   #view-ranking{max-width:760px;margin-inline:auto}
 }
-@media(hover:hover){.bet:not([aria-pressed=true]):hover{border-color:var(--link)}}
+@media(hover:hover){.bet:not([aria-pressed=true]):hover{border-color:var(--link)}.match-card:has(.more:hover){box-shadow:0 0 0 2px var(--link)}}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important}}
