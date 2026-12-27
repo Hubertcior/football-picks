@@ -1,181 +1,25 @@
 {
- "date": "2026-12-26",
+ "date": "2026-12-27",
  "hours": 168,
  "leagues": {
   "E0": [
-   {
-    "home": "Tottenham Hotspur",
-    "away": "Bournemouth",
-    "kickoff": "2026-12-26T15:00:00Z",
-    "average": {
-     "h": 2.207,
-     "d": 3.5017,
-     "a": 3.1478,
-     "o": 1.736,
-     "u": 2.0887
-    },
-    "price": {
-     "h": 2.18,
-     "d": 3.53,
-     "a": 3.15,
-     "o": 1.74,
-     "u": 2.08
-    },
-    "source": {
-     "h": "Betclic",
-     "d": "Betclic",
-     "a": "Betclic",
-     "o": "mediana rynku",
-     "u": "mediana rynku"
-    }
-   },
-   {
-    "home": "Ipswich Town",
-    "away": "Brentford",
-    "kickoff": "2026-12-26T15:00:00Z",
-    "average": {
-     "h": 4.413,
-     "d": 4.1065,
-     "a": 1.71,
-     "o": 1.545,
-     "u": 2.4033
-    },
-    "price": {
-     "h": 4.4,
-     "d": 4.15,
-     "a": 1.69,
-     "o": 1.56,
-     "u": 2.4
-    },
-    "source": {
-     "h": "Betclic",
-     "d": "Betclic",
-     "a": "Betclic",
-     "o": "mediana rynku",
-     "u": "mediana rynku"
-    }
-   },
-   {
-    "home": "Fulham",
-    "away": "Brighton and Hove Albion",
-    "kickoff": "2026-12-26T15:00:00Z",
-    "average": {
-     "h": 4.3517,
-     "d": 3.6874,
-     "a": 1.8052,
-     "o": 1.8431,
-     "u": 1.9594
-    },
-    "price": {
-     "h": 4.4,
-     "d": 3.7,
-     "a": 1.78,
-     "o": 1.85,
-     "u": 1.95
-    },
-    "source": {
-     "h": "Betclic",
-     "d": "Betclic",
-     "a": "Betclic",
-     "o": "mediana rynku",
-     "u": "mediana rynku"
-    }
-   },
-   {
-    "home": "Everton",
-    "away": "Sunderland",
-    "kickoff": "2026-12-26T15:00:00Z",
-    "average": {
-     "h": 1.893,
-     "d": 3.393,
-     "a": 4.3109,
-     "o": 2.0907,
-     "u": 1.7314
-    },
-    "price": {
-     "h": 1.9,
-     "d": 3.4,
-     "a": 4.15,
-     "o": 2.12,
-     "u": 1.73
-    },
-    "source": {
-     "h": "Betclic",
-     "d": "Betclic",
-     "a": "Betclic",
-     "o": "mediana rynku",
-     "u": "mediana rynku"
-    }
-   },
-   {
-    "home": "Hull City",
-    "away": "Liverpool",
-    "kickoff": "2026-12-26T17:30:00Z",
-    "average": {
-     "h": 6.0022,
-     "d": 4.8543,
-     "a": 1.4704,
-     "o": 1.415,
-     "u": 2.91
-    },
-    "price": {
-     "h": 5.75,
-     "d": 4.9,
-     "a": 1.47,
-     "o": 1.42,
-     "u": 2.91
-    },
-    "source": {
-     "h": "Betclic",
-     "d": "Betclic",
-     "a": "Betclic",
-     "o": "mediana rynku",
-     "u": "mediana rynku"
-    }
-   },
-   {
-    "home": "Newcastle United",
-    "away": "Manchester City",
-    "kickoff": "2026-12-26T20:00:00Z",
-    "average": {
-     "h": 3.487,
-     "d": 3.8548,
-     "a": 1.9804,
-     "o": 1.505,
-     "u": 2.585
-    },
-    "price": {
-     "h": 3.42,
-     "d": 3.83,
-     "a": 1.98,
-     "o": 1.5,
-     "u": 2.58
-    },
-    "source": {
-     "h": "Betclic",
-     "d": "Betclic",
-     "a": "Betclic",
-     "o": "mediana rynku",
-     "u": "mediana rynku"
-    }
-   },
    {
     "home": "Coventry City",
     "away": "Chelsea",
     "kickoff": "2026-12-27T14:00:00Z",
     "average": {
-     "h": 4.6539,
-     "d": 4.2526,
-     "a": 1.6465,
-     "o": 1.545,
-     "u": 2.3775
+     "h": 5.0536,
+     "d": 4.1309,
+     "a": 1.6386,
+     "o": 1.6045,
+     "u": 2.2873
     },
     "price": {
-     "h": 4.6,
-     "d": 4.2,
-     "a": 1.6,
-     "o": 1.54,
-     "u": 2.38
+     "h": 5.0,
+     "d": 4.15,
+     "a": 1.61,
+     "o": 1.62,
+     "u": 2.32
     },
     "source": {
      "h": "Betclic",
@@ -190,18 +34,18 @@
     "away": "Nottingham Forest",
     "kickoff": "2026-12-27T16:30:00Z",
     "average": {
-     "h": 2.0361,
-     "d": 3.7165,
-     "a": 3.337,
-     "o": 1.6085,
-     "u": 2.2954
+     "h": 2.0509,
+     "d": 3.6064,
+     "a": 3.4336,
+     "o": 1.6291,
+     "u": 2.2336
     },
     "price": {
-     "h": 1.98,
-     "d": 3.7,
-     "a": 3.28,
-     "o": 1.61,
-     "u": 2.28
+     "h": 2.03,
+     "d": 3.68,
+     "a": 3.37,
+     "o": 1.63,
+     "u": 2.25
     },
     "source": {
      "h": "Betclic",
@@ -216,18 +60,18 @@
     "away": "Arsenal",
     "kickoff": "2026-12-27T19:00:00Z",
     "average": {
-     "h": 7.5565,
-     "d": 4.9439,
-     "a": 1.3883,
-     "o": 1.58,
-     "u": 2.3583
+     "h": 7.8882,
+     "d": 4.9114,
+     "a": 1.3918,
+     "o": 1.59,
+     "u": 2.338
     },
     "price": {
-     "h": 7.25,
-     "d": 5.0,
-     "a": 1.34,
+     "h": 7.5,
+     "d": 5.1,
+     "a": 1.37,
      "o": 1.58,
-     "u": 2.37
+     "u": 2.35
     },
     "source": {
      "h": "Betclic",
@@ -242,18 +86,18 @@
     "away": "Brighton and Hove Albion",
     "kickoff": "2026-12-29T19:30:00Z",
     "average": {
-     "h": 2.5005,
-     "d": 3.437,
-     "a": 2.6355,
-     "o": 1.7492,
-     "u": 2.0458
+     "h": 2.6886,
+     "d": 3.3991,
+     "a": 2.5045,
+     "o": 1.7579,
+     "u": 2.035
     },
     "price": {
-     "h": 2.37,
-     "d": 3.38,
-     "a": 2.62,
-     "o": 1.75,
-     "u": 2.06
+     "h": 2.6,
+     "d": 3.35,
+     "a": 2.38,
+     "o": 1.78,
+     "u": 2.04
     },
     "source": {
      "h": "Betclic",
@@ -268,18 +112,18 @@
     "away": "Leeds United",
     "kickoff": "2026-12-29T19:30:00Z",
     "average": {
-     "h": 4.7365,
-     "d": 3.6135,
-     "a": 1.7245,
-     "o": 2.0327,
-     "u": 1.7573
+     "h": 4.56,
+     "d": 3.5705,
+     "a": 1.7691,
+     "o": 2.055,
+     "u": 1.7457
     },
     "price": {
-     "h": 4.55,
+     "h": 4.4,
      "d": 3.45,
-     "a": 1.69,
-     "o": 2.02,
-     "u": 1.76
+     "a": 1.72,
+     "o": 2.05,
+     "u": 1.75
     },
     "source": {
      "h": "Betclic",
@@ -294,17 +138,17 @@
     "away": "Manchester City",
     "kickoff": "2026-12-29T20:15:00Z",
     "average": {
-     "h": 4.6405,
-     "d": 4.0925,
-     "a": 1.643,
-     "o": 1.592,
-     "u": 2.3
+     "h": 4.6773,
+     "d": 4.095,
+     "a": 1.65,
+     "o": 1.5891,
+     "u": 2.2827
     },
     "price": {
-     "h": 4.65,
-     "d": 4.0,
-     "a": 1.57,
-     "o": 1.58,
+     "h": 4.6,
+     "d": 3.95,
+     "a": 1.59,
+     "o": 1.57,
      "u": 2.3
     },
     "source": {
@@ -320,18 +164,18 @@
     "away": "Arsenal",
     "kickoff": "2026-12-30T19:30:00Z",
     "average": {
-     "h": 5.445,
-     "d": 4.092,
-     "a": 1.562,
-     "o": 1.7454,
-     "u": 2.0569
+     "h": 6.1276,
+     "d": 4.3905,
+     "a": 1.4852,
+     "o": 1.6992,
+     "u": 2.1069
     },
     "price": {
-     "h": 5.4,
-     "d": 3.98,
-     "a": 1.51,
-     "o": 1.76,
-     "u": 2.07
+     "h": 5.75,
+     "d": 4.25,
+     "a": 1.44,
+     "o": 1.68,
+     "u": 2.12
     },
     "source": {
      "h": "Betclic",
@@ -346,18 +190,18 @@
     "away": "Bournemouth",
     "kickoff": "2026-12-30T19:30:00Z",
     "average": {
-     "h": 3.557,
-     "d": 3.723,
-     "a": 1.9205,
-     "o": 1.6527,
+     "h": 3.5652,
+     "d": 3.7381,
+     "a": 1.93,
+     "o": 1.6427,
      "u": 2.19
     },
     "price": {
-     "h": 3.45,
+     "h": 3.4,
      "d": 3.6,
-     "a": 1.88,
-     "o": 1.67,
-     "u": 2.2
+     "a": 1.9,
+     "o": 1.65,
+     "u": 2.17
     },
     "source": {
      "h": "Betclic",
@@ -372,18 +216,18 @@
     "away": "Brentford",
     "kickoff": "2026-12-30T19:30:00Z",
     "average": {
-     "h": 3.8425,
-     "d": 3.9195,
-     "a": 1.807,
-     "o": 1.5782,
+     "h": 3.8229,
+     "d": 3.93,
+     "a": 1.821,
+     "o": 1.5691,
      "u": 2.3336
     },
     "price": {
-     "h": 3.7,
+     "h": 3.68,
      "d": 3.73,
-     "a": 1.78,
-     "o": 1.57,
-     "u": 2.33
+     "a": 1.79,
+     "o": 1.56,
+     "u": 2.35
     },
     "source": {
      "h": "Betclic",
@@ -398,18 +242,18 @@
     "away": "Sunderland",
     "kickoff": "2026-12-30T19:30:00Z",
     "average": {
-     "h": 1.61,
-     "d": 4.0045,
-     "a": 5.057,
-     "o": 1.7225,
-     "u": 2.0842
+     "h": 1.6238,
+     "d": 4.0648,
+     "a": 4.9305,
+     "o": 1.6662,
+     "u": 2.1685
     },
     "price": {
-     "h": 1.56,
-     "d": 3.93,
-     "a": 4.95,
-     "o": 1.73,
-     "u": 2.09
+     "h": 1.58,
+     "d": 3.95,
+     "a": 4.65,
+     "o": 1.65,
+     "u": 2.16
     },
     "source": {
      "h": "Betclic",
@@ -424,17 +268,17 @@
     "away": "Nottingham Forest",
     "kickoff": "2026-12-30T19:30:00Z",
     "average": {
-     "h": 2.0845,
-     "d": 3.541,
-     "a": 3.256,
-     "o": 1.77,
-     "u": 2.0246
+     "h": 2.1062,
+     "d": 3.5381,
+     "a": 3.2438,
+     "o": 1.7664,
+     "u": 2.025
     },
     "price": {
-     "h": 2.0,
-     "d": 3.45,
-     "a": 3.2,
-     "o": 1.78,
+     "h": 2.07,
+     "d": 3.4,
+     "a": 3.12,
+     "o": 1.77,
      "u": 2.04
     },
     "source": {
@@ -450,16 +294,16 @@
     "away": "Liverpool",
     "kickoff": "2026-12-30T20:15:00Z",
     "average": {
-     "h": 2.6285,
-     "d": 3.8285,
-     "a": 2.3235,
+     "h": 2.6105,
+     "d": 3.8427,
+     "a": 2.3459,
      "o": 1.43,
-     "u": 2.855
+     "u": 2.85
     },
     "price": {
-     "h": 2.6,
+     "h": 2.55,
      "d": 3.7,
-     "a": 2.25,
+     "a": 2.28,
      "o": 1.43,
      "u": 2.85
     },
@@ -476,18 +320,214 @@
     "away": "Chelsea",
     "kickoff": "2026-12-30T20:15:00Z",
     "average": {
-     "h": 4.4535,
-     "d": 4.1875,
-     "a": 1.652,
-     "o": 1.5467,
-     "u": 2.37
+     "h": 4.4871,
+     "d": 4.2038,
+     "a": 1.6538,
+     "o": 1.542,
+     "u": 2.358
     },
     "price": {
-     "h": 4.45,
+     "h": 4.5,
      "d": 4.05,
-     "a": 1.6,
+     "a": 1.59,
      "o": 1.56,
      "u": 2.38
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Leeds United",
+    "away": "Everton",
+    "kickoff": "2027-01-01T20:00:00Z",
+    "average": {
+     "h": 1.8462,
+     "d": 3.48,
+     "a": 4.1781,
+     "o": 2.0125,
+     "u": 1.7612
+    },
+    "price": {
+     "h": 1.79,
+     "d": 3.35,
+     "a": 4.1,
+     "o": 2.02,
+     "u": 1.77
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Brighton and Hove Albion",
+    "away": "Manchester United",
+    "kickoff": "2027-01-02T12:30:00Z",
+    "average": {
+     "h": 1.6269,
+     "d": 4.15,
+     "a": 4.7169,
+     "o": 1.605,
+     "u": 2.45
+    },
+    "price": {
+     "h": 1.57,
+     "d": 4.05,
+     "a": 4.6,
+     "o": 1.6,
+     "u": 2.45
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Arsenal",
+    "away": "Ipswich Town",
+    "kickoff": "2027-01-02T15:00:00Z",
+    "average": {
+     "h": 1.1694,
+     "d": 7.4019,
+     "a": 13.5369
+    },
+    "price": {
+     "h": 1.16,
+     "d": 6.6,
+     "a": 11.75
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic"
+    }
+   },
+   {
+    "home": "Brentford",
+    "away": "Crystal Palace",
+    "kickoff": "2027-01-02T15:00:00Z",
+    "average": {
+     "h": 1.5969,
+     "d": 4.1463,
+     "a": 4.9644,
+     "o": 1.6,
+     "u": 2.282
+    },
+    "price": {
+     "h": 1.56,
+     "d": 4.05,
+     "a": 4.7,
+     "o": 1.61,
+     "u": 2.28
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Liverpool",
+    "away": "Coventry City",
+    "kickoff": "2027-01-02T15:00:00Z",
+    "average": {
+     "h": 1.2581,
+     "d": 6.1869,
+     "a": 9.0838
+    },
+    "price": {
+     "h": 1.23,
+     "d": 5.9,
+     "a": 8.5
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic"
+    }
+   },
+   {
+    "home": "Nottingham Forest",
+    "away": "Fulham",
+    "kickoff": "2027-01-02T15:00:00Z",
+    "average": {
+     "h": 1.8838,
+     "d": 3.4881,
+     "a": 4.0137,
+     "o": 1.9744,
+     "u": 1.7989
+    },
+    "price": {
+     "h": 1.84,
+     "d": 3.4,
+     "a": 3.83,
+     "o": 1.96,
+     "u": 1.8
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Sunderland",
+    "away": "Hull City",
+    "kickoff": "2027-01-02T15:00:00Z",
+    "average": {
+     "h": 2.02,
+     "d": 3.285,
+     "a": 3.7194,
+     "o": 2.1875,
+     "u": 1.6487
+    },
+    "price": {
+     "h": 1.95,
+     "d": 3.2,
+     "a": 3.63,
+     "o": 2.19,
+     "u": 1.65
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Bournemouth",
+    "away": "Aston Villa",
+    "kickoff": "2027-01-02T17:30:00Z",
+    "average": {
+     "h": 2.1807,
+     "d": 3.6147,
+     "a": 3.006,
+     "o": 1.61,
+     "u": 2.2738
+    },
+    "price": {
+     "h": 2.1,
+     "d": 3.48,
+     "a": 2.97,
+     "o": 1.62,
+     "u": 2.26
     },
     "source": {
      "h": "Betclic",
@@ -504,18 +544,122 @@
     "away": "Atlético Madrid",
     "kickoff": "2027-01-02T13:00:00Z",
     "average": {
-     "h": 4.44,
-     "d": 3.8538,
-     "a": 1.7281,
-     "o": 1.694,
-     "u": 2.11
+     "h": 4.4962,
+     "d": 3.9031,
+     "a": 1.7206,
+     "o": 1.695,
+     "u": 2.108
     },
     "price": {
-     "h": 4.3,
-     "d": 3.73,
-     "a": 1.67,
+     "h": 4.35,
+     "d": 3.78,
+     "a": 1.65,
      "o": 1.7,
-     "u": 2.12
+     "u": 2.11
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Levante",
+    "away": "Valencia",
+    "kickoff": "2027-01-02T15:15:00Z",
+    "average": {
+     "h": 2.5153,
+     "d": 3.3141,
+     "a": 2.75,
+     "o": 1.9173,
+     "u": 1.8527
+    },
+    "price": {
+     "h": 2.38,
+     "d": 3.25,
+     "a": 2.68,
+     "o": 1.92,
+     "u": 1.87
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Real Sociedad",
+    "away": "CA Osasuna",
+    "kickoff": "2027-01-02T17:30:00Z",
+    "average": {
+     "h": 1.6559,
+     "d": 4.0641,
+     "a": 4.7071,
+     "o": 1.6362,
+     "u": 2.1925
+    },
+    "price": {
+     "h": 1.6,
+     "d": 3.93,
+     "a": 4.6,
+     "o": 1.64,
+     "u": 2.19
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Espanyol",
+    "away": "Barcelona",
+    "kickoff": "2027-01-02T20:00:00Z",
+    "average": {
+     "h": 11.5812,
+     "d": 7.1418,
+     "a": 1.1959,
+     "o": 1.28,
+     "u": 3.6
+    },
+    "price": {
+     "h": 10.5,
+     "d": 6.9,
+     "a": 1.16,
+     "o": 1.28,
+     "u": 3.6
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Villarreal",
+    "away": "Sevilla",
+    "kickoff": "2027-01-03T13:00:00Z",
+    "average": {
+     "h": 1.9094,
+     "d": 3.7694,
+     "a": 3.615,
+     "o": 1.6,
+     "u": 2.2637
+    },
+    "price": {
+     "h": 1.85,
+     "d": 3.65,
+     "a": 3.48,
+     "o": 1.58,
+     "u": 2.29
     },
     "source": {
      "h": "Betclic",
@@ -532,18 +676,148 @@
     "away": "Genoa",
     "kickoff": "2027-01-02T11:30:00Z",
     "average": {
-     "h": 2.7137,
-     "d": 2.9611,
-     "a": 2.7642,
-     "o": 2.474,
-     "u": 1.512
+     "h": 2.7265,
+     "d": 2.971,
+     "a": 2.7765,
+     "o": 2.456,
+     "u": 1.516
     },
     "price": {
      "h": 2.57,
      "d": 2.9,
      "a": 2.72,
-     "o": 2.47,
-     "u": 1.5
+     "o": 2.46,
+     "u": 1.51
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Fiorentina",
+    "away": "Lazio",
+    "kickoff": "2027-01-02T14:00:00Z",
+    "average": {
+     "h": 3.307,
+     "d": 3.742,
+     "a": 2.0085,
+     "o": 1.611,
+     "u": 2.246
+    },
+    "price": {
+     "h": 3.27,
+     "d": 3.7,
+     "a": 1.91,
+     "o": 1.6,
+     "u": 2.25
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Torino",
+    "away": "Venezia",
+    "kickoff": "2027-01-02T14:00:00Z",
+    "average": {
+     "h": 2.2515,
+     "d": 3.2775,
+     "a": 3.1545,
+     "o": 1.9646,
+     "u": 1.8023
+    },
+    "price": {
+     "h": 2.13,
+     "d": 3.23,
+     "a": 3.1,
+     "o": 1.95,
+     "u": 1.8
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "AS Roma",
+    "away": "Frosinone",
+    "kickoff": "2027-01-02T17:00:00Z",
+    "average": {
+     "h": 1.4075,
+     "d": 5.38,
+     "a": 5.757,
+     "o": 1.21,
+     "u": 4.3
+    },
+    "price": {
+     "h": 1.37,
+     "d": 5.4,
+     "a": 5.5,
+     "o": 1.21,
+     "u": 4.3
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Monza",
+    "away": "AC Milan",
+    "kickoff": "2027-01-02T19:45:00Z",
+    "average": {
+     "h": 4.6625,
+     "d": 3.776,
+     "a": 1.703,
+     "o": 1.7608,
+     "u": 2.01
+    },
+    "price": {
+     "h": 4.5,
+     "d": 3.68,
+     "a": 1.65,
+     "o": 1.75,
+     "u": 2.02
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Inter Milan",
+    "away": "Sassuolo",
+    "kickoff": "2027-01-03T11:30:00Z",
+    "average": {
+     "h": 1.2141,
+     "d": 6.8476,
+     "a": 10.3876,
+     "o": 1.31,
+     "u": 3.35
+    },
+    "price": {
+     "h": 1.19,
+     "d": 6.5,
+     "a": 9.5,
+     "o": 1.31,
+     "u": 3.35
     },
     "source": {
      "h": "Betclic",
@@ -555,8 +829,139 @@
    }
   ],
   "D1": [],
-  "F1": []
+  "F1": [
+   {
+    "home": "Brest",
+    "away": "Marseille",
+    "kickoff": "2027-01-02T16:00:00Z",
+    "average": {
+     "h": 2.6179,
+     "d": 3.4968,
+     "a": 2.51,
+     "o": 1.69,
+     "u": 2.123
+    },
+    "price": {
+     "h": 2.57,
+     "d": 3.4,
+     "a": 2.4,
+     "o": 1.69,
+     "u": 2.11
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "AS Monaco",
+    "away": "Nice",
+    "kickoff": "2027-01-02T20:00:00Z",
+    "average": {
+     "h": 1.9263,
+     "d": 3.6589,
+     "a": 3.6574,
+     "o": 1.675,
+     "u": 2.143
+    },
+    "price": {
+     "h": 1.89,
+     "d": 3.55,
+     "a": 3.48,
+     "o": 1.67,
+     "u": 2.15
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Toulouse",
+    "away": "Angers",
+    "kickoff": "2027-01-02T20:00:00Z",
+    "average": {
+     "h": 1.4958,
+     "d": 4.4411,
+     "a": 5.8763,
+     "o": 1.5788,
+     "u": 2.315
+    },
+    "price": {
+     "h": 1.45,
+     "d": 4.35,
+     "a": 5.5,
+     "o": 1.58,
+     "u": 2.33
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Lorient",
+    "away": "Auxerre",
+    "kickoff": "2027-01-02T20:00:00Z",
+    "average": {
+     "h": 1.7189,
+     "d": 3.6879,
+     "a": 4.7495,
+     "o": 1.9767,
+     "u": 1.8083
+    },
+    "price": {
+     "h": 1.67,
+     "d": 3.55,
+     "a": 4.55,
+     "o": 1.98,
+     "u": 1.81
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   },
+   {
+    "home": "Troyes",
+    "away": "Rennes",
+    "kickoff": "2027-01-02T20:00:00Z",
+    "average": {
+     "h": 3.5326,
+     "d": 3.7105,
+     "a": 1.9468,
+     "o": 1.6013,
+     "u": 2.2662
+    },
+    "price": {
+     "h": 3.43,
+     "d": 3.65,
+     "a": 1.87,
+     "o": 1.6,
+     "u": 2.27
+    },
+    "source": {
+     "h": "Betclic",
+     "d": "Betclic",
+     "a": "Betclic",
+     "o": "mediana rynku",
+     "u": "mediana rynku"
+    }
+   }
+  ]
  },
- "remaining": 480,
- "fetched_at": "2026-12-26T13:29:29+00:00"
+ "remaining": 465,
+ "fetched_at": "2026-12-27T13:14:23+00:00"
 }
