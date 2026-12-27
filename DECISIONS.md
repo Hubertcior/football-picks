@@ -22,6 +22,7 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 ## Model i backtest
 - **Model końcowy** to regresja logistyczna (sklearn) na kursach, Dixon-Coles, Elo i formie z 5 meczów. Kalibracja: temperature scaling.
 - **Podział dla sezonu S:** kalibracja na S-1 modelem z sezonów przed S-1, potem uczenie na wszystkich sezonach przed S. Na żywo działa ta sama procedura.
+- **Wagi modelu uczą się co poniedziałek także na bieżącym sezonie**, na meczach sprzed tego poniedziałku; wynik, który dotrze później, dolicza następny poranny przebieg. Zysk jest znikomy: log loss 1X2 na sezonach 2017-2022 bez zmian (0,9706), na 2023-2025 0,96482 i 0,96461. Weszło, bo nie szkodzi. Odrzucone: potrójna waga bieżącego sezonu i słabnąca waga starszych sezonów (na 2017-2022 nie lepsze). Kursów Pinnacle nie ma w danych od sezonu 2026/27.
 - **„Ostatnie 3 sezony” to trzy ostatnie pełne sezony**; trwający nie wchodzi do backtestu. Sezon 2010/11 służy tylko do rozgrzania ratingów.
 - **Dixon-Coles jest przeliczany raz w tygodniu**, na meczach sprzed poniedziałku.
 - **Ulepszenia modelu wybrano na sezonach 2017–2022, a potwierdzono jednorazowo na 2023–2025.** Weszły: historia od 2010 roku i uczenie także na ostatnim sezonie. Log loss 1X2 spadł z 0,9654 do 0,9648. To mała poprawa; model jest nadal niemal tak dokładny jak same kursy.

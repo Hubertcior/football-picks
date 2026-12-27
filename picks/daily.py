@@ -32,7 +32,7 @@ def to_fixtures(odds: dict, hist: pd.DataFrame, now: datetime) -> tuple[list[dic
     return rows, missing
 
 
-def analyse(hist: pd.DataFrame, fixtures: list[dict]) -> list[dict]:
+def analyse(hist: pd.DataFrame, fixtures: list[dict], now: datetime) -> list[dict]:
     """Prawdopodobieństwa modelu i rynku dla każdego meczu z kompletem kursów."""
     if not fixtures:
         return []
@@ -43,7 +43,10 @@ def analyse(hist: pd.DataFrame, fixtures: list[dict]) -> list[dict]:
     if todo.empty:
         return []
     season = int(todo.season.iloc[0])
-    probs = Models(feats[feats.kickoff.isna()], season).predict(todo)
+    models = Models(feats[feats.kickoff.isna()], season)
+    learned = models.learn(pd.Timestamp(now.astimezone(config.WARSAW).date()))
+    print(f"Model uczył się także na {learned} meczach tego sezonu, sprzed ostatniego poniedziałku.")
+    probs = models.predict(todo)
     extra = stats.probabilities(rated := stats.add_rates(feats), season, rated.loc[todo.index])
     return [{"league": r.league, "home": r.home, "away": r.away, "kickoff": r.kickoff,
              "match_date": r.date.date().isoformat(), "price": r["price"], "source": r["source"],
@@ -132,7 +135,7 @@ def run(now: datetime | None = None) -> int:
         with config.UNMAPPED_PATH.open("a", encoding="utf-8") as f:
             f.writelines(f"{today} {m}\n" for m in missing)
 
-    matches = [stats.extend(goals.extend(m), m["stats"]) for m in analyse(hist, fixtures)]
+    matches = [stats.extend(goals.extend(m), m["stats"]) for m in analyse(hist, fixtures, now)]
     today_count = sum(odds_api.in_window(odds_api.parse_time(f["kickoff"]), now) for f in fixtures)
     if store.has_coupons(db, today.isoformat()):
         print("Kupony na dziś już istnieją; nic nie dopisuję.")

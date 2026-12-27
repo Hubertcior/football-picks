@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from . import config, features, goals, history
-from .model import VARIANTS, Models, is_over, outcome, usable
+from .model import VARIANTS, Models, is_over, monday, outcome, usable
 from .selection import best_pick, daily_coupon, leg_status, make_coupons, payout
 
 
@@ -89,8 +89,14 @@ def run(today: date) -> dict:
         models = Models(feats[feats.season <= season], season)
         assert max(models.train_max_date, models.cal_max_date) < test.date.min(), "wyciek: dane z przyszłości"
         tests.append(test)
+        weeks = {v: [] for v in VARIANTS}
+        for start, week in test.groupby(monday(test.date)):  # jak na żywo: co tydzień nauka na tym, co już rozegrano
+            if models.learn(start):
+                assert models.learned_max_date < week.date.min(), "wyciek: dane z przyszłości"
+            for v in VARIANTS:
+                weeks[v].append(models.predict(week, v))
         for v in VARIANTS:
-            preds[v].append(models.predict(test, v))
+            preds[v].append(pd.concat(weeks[v]).loc[test.index])
     df = pd.concat(tests)
     result = {"generated_at": today.isoformat(), "seasons": [f"{s}/{(s + 1) % 100:02d}" for s in seasons],
               "matches": len(df), "variants": [], "bet_everything": bet_everything(df)}
