@@ -93,7 +93,7 @@ Na iPhonie aplikacja z ekranu ma osobną pamięć: trzeba zalogować się ponown
 
 ## Kupony prywatne
 
-W trybie **Prywatnie** są mecze na 7 dni do przodu. Typ AI jest podświetlony na żółto, a „Więcej typów” otwiera stronę meczu ze wszystkimi typami. Typy z różnych meczów można łączyć, wpisać dowolną wirtualną stawkę i śledzić wynik w „Moje kupony”.
+W trybie **Prywatnie** są mecze na 7 dni do przodu. Typ AI jest podświetlony na żółto, a kliknięcie w kafelek meczu otwiera jego stronę ze wszystkimi typami. Typy z różnych meczów można łączyć, wpisać dowolną wirtualną stawkę i śledzić wynik w „Moje kupony”.
 
 - Kupony są zapisane **tylko w tej przeglądarce**. Telefon i komputer mają osobne listy, a wyczyszczenie danych przeglądarki je usuwa.
 - Rozliczają się przy otwarciu strony, gdy automat pobierze wyniki.

@@ -202,9 +202,10 @@ function createBetting(o) {
     ...Coupon.STATS.map((k) => [k, STAT_NAMES[k], (m) => lineGroup(m, k), LATER])];
   const matchLink = (m) => "#mecz/" + encodeURIComponent(m.id);
   function match(m, kind = "") { // kind: "hero" to najbliższy mecz na liście, "page" to góra strony meczu
-    const mine = selsOf(slip, m.id), extra = mine.filter((s) => !["h", "d", "a"].includes(s)), count = Object.keys(m.picks).filter((s) => !["h", "d", "a"].includes(s)).length;
-    const more = kind === "page" || !count ? null : el("a", { class: "pill more", href: matchLink(m), "data-key": "wiecej-" + m.id, "aria-label": `Więcej typów: ${m.home} – ${m.away}` }, "Więcej typów", el("b", {}, `+${count}`));
-    if (more) more.onclick = () => { back = { y: scrollY, key: "wiecej-" + m.id }; };
+    const mine = selsOf(slip, m.id), extra = mine.filter((s) => !["h", "d", "a"].includes(s)), duel = o.extra?.(m);
+    // Pusty link rozciągnięty na całą kartę: klik w kafelek otwiera stronę meczu, a z klawiatury i czytnika też da się tam wejść.
+    const link = kind === "page" ? null : el("a", { class: "open-match", href: matchLink(m), "data-key": "mecz-" + m.id, "aria-label": `Wszystkie typy: ${m.home} – ${m.away}` });
+    if (link) link.onclick = () => { back = { y: scrollY, key: "mecz-" + m.id }; };
     const [home, away] = Kits.pair(m.home, m.away), at = time(m.kickoff, { hour: "2-digit", minute: "2-digit" });
     const side = (kit, name) => el("div", { class: "side" }, Kits.shirt(kit), el("strong", {}, name));
     const teams = el("div", { class: "teams" }, side(home, m.home), el("div", { class: "when" }, el("b", {}, at), el("span", {}, kind ? el("span", { "data-until": m.kickoff }, Fx.until(m.kickoff)) : m.league_name)), side(away, m.away));
@@ -215,7 +216,7 @@ function createBetting(o) {
       el("div", { class: "bets three" }, ["h", "d", "a"].filter((s) => m.picks[s]).map((s) => pickButton(m, s, "res"))),
       ["h", "d", "a"].includes(m.best) ? null : pickButton(m, m.best, "best"),
       extra.length && kind !== "page" ? el("p", { class: "chosen" }, `Wybrano: ${extra.map((s) => pickLabel(m, s)).join(", ")}`) : null,
-      el("div", { class: "card-foot" }, more, o.extra?.(m)));
+      duel ? el("div", { class: "card-foot" }, duel) : null, link);
   }
   // Osobna strona meczu ze wszystkimi typami.
   function matchView() {
