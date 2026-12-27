@@ -120,6 +120,7 @@ input[type=range]{min-height:44px;padding:0;border:0;background:none;accent-colo
 .remove{min-width:44px;padding:0;color:var(--muted)}
 .leg{display:flex;align-items:center;gap:12px;padding:12px 0}.leg+.leg{border-top:1.5px solid var(--line)}
 .leg-text{flex:1;min-width:0;line-height:1.3}
+.leg-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;margin-top:4px}.progress{font-weight:700}
 @media(max-width:999px){
   .play:has(.slip:not(.none)){padding-bottom:70px}
   .slip:not(.none){position:fixed;inset:auto 0 calc(var(--nav) + var(--safe));z-index:3;max-height:calc(100dvh - var(--nav) - var(--safe) - 24px);display:flex;flex-direction:column}

@@ -32,22 +32,36 @@ const Ai = (() => {
 const statNote = (l) => (Coupon.statLine(l.sel) === null || !l.score ? "" : l.stats ? `, ${STAT_NAMES[l.sel[0]].toLowerCase()}: ${l.stats[l.sel[0]]}` : l.status === "open" ? ", czeka na statystyki" : "");
 const groupOdds = (legs) => legs.reduce((x, l) => x * l.odds, 1); // kurs łączny typów z jednego meczu
 const MARK = { won: ["✓", "trafiony"], lost: ["✕", "nietrafiony"], void: ["↺", "zwrot"] };
+// Etykieta meczu na kuponie: widać, co już weszło, zanim rozliczy się cały kupon.
+function legState(group) {
+  const [l] = group, is = (s) => group.some((x) => x.status === s), age = Date.now() - Date.parse(l.kickoff);
+  const s = is("lost") ? "lost" : is("open") ? "open" : is("won") ? "won" : "void";
+  if (s !== "open") return el("span", { class: "status " + s }, el("span", { "aria-hidden": "true" }, MARK[s][0] + " "), MARK[s][1]);
+  return l.score || age < 0 ? null : el("span", { class: "status" }, age < PLAYING ? "trwa" : "czeka na wynik");
+}
+const PLAYING = 110 * 60e3; // tak samo jak MATCH_MINUTES w picks/config.py
+const legFoot = (group, ...notes) => el("div", { class: "leg-foot" }, el("span", { class: "muted" }, time(group[0].kickoff, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), ...notes), legState(group));
+// Na kuponie w grze: ile typów już weszło.
+function progress(c) {
+  const won = c.legs.filter((l) => l.status === "won").length;
+  return c.status === "open" && c.legs.some((l) => l.status !== "open") ? el("p", { class: "progress" }, `Trafione typy: ${won} z ${c.legs.filter((l) => l.status !== "void").length}`) : null;
+}
 // Kilka typów z jednego meczu: lista z jednym kursem.
 const comboLeg = ([l, ...more]) => el("div", { class: "leg combo" }, Kits.duo(l.home, l.away), el("div", { class: "leg-text" },
   el("div", { class: "pick" }, el("ul", { class: "combo-picks" }, [l, ...more].map((x) => el("li", { class: x.status }, el("strong", {}, pickLabel(x, x.sel)),
     MARK[x.status] ? el("span", { class: "mark" }, el("span", { "aria-hidden": "true" }, " " + MARK[x.status][0]), el("span", { class: "hidden" }, ` (${MARK[x.status][1]})`)) : null, statNote(x) ? el("small", { class: "muted" }, statNote(x).slice(2)) : null))), el("b", {}, num(groupOdds([l, ...more])))),
   el("div", {}, `${l.home} – ${l.away}`, l.score ? el("b", {}, ` ${l.score}`) : ""),
-  el("div", { class: "muted" }, time(l.kickoff, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), ", kurs łączny")));
+  legFoot([l, ...more], ", kurs łączny")));
 const couponLegs = (legs) => Coupon.byMatch(legs).map((group) => (group.length > 1 ? comboLeg(group) : singleLeg(group[0])));
 const singleLeg = (l) => el("div", { class: "leg" }, Kits.duo(l.home, l.away), el("div", { class: "leg-text" },
   el("div", { class: "pick" }, el("strong", {}, pickLabel(l, l.sel)), el("b", {}, num(l.odds))),
   el("div", {}, `${l.home} – ${l.away}`, l.score ? el("b", {}, ` ${l.score}`) : ""),
-  el("div", { class: "muted" }, time(l.kickoff, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), l.status === "open" ? "" : `, ${STATUS[l.status]}`, statNote(l), Coupon.modelOdds(l.sel) ? ", kurs modelu" : "")));
+  legFoot([l], statNote(l), Coupon.modelOdds(l.sel) ? ", kurs modelu" : "")));
 
 // Karta kuponu tylko do oglądania, z przyciskiem kopiującym typy na własny kupon.
 function couponCard(c, { title, note, copy = true, react = null }) {
   const can = copy && c.status === "open" && c.legs.some((l) => new Date(l.kickoff) > new Date());
-  return el("article", { class: "card bill " + c.status }, el("div", { class: "top" }, el("span", {}, title), status(c.status)), couponLegs(c.legs),
+  return el("article", { class: "card bill " + c.status }, el("div", { class: "top" }, el("span", {}, title), status(c.status)), couponLegs(c.legs), progress(c),
     note ? el("p", { class: "muted" }, note) : null,
     can ? el("div", { class: "actions" }, button("Kopiuj kupon", () => Nav.copy(c.legs), { class: "copy" })) : null, Reactions.bar(c, react));
 }
@@ -315,7 +329,7 @@ function createBetting(o) {
     }) : null;
     return el("article", { class: "card bill " + c.status },
       el("div", { class: "top" }, el("span", {}, `kurs ${num(Coupon.totalOdds(c.legs))}`, el("span", { class: "muted" }, `, stawka ${o.stakeText(c)}`)), status(c.status)),
-      couponLegs(c.legs),
+      couponLegs(c.legs), progress(c),
       el("p", { class: "outcome" }, o.outcome(c, data)),
       c.status === "open" ? el("p", { class: "muted" }, can ? `Edycja do ${lockTime(c.legs)}` : "Edycja zamknięta") : null,
       el("div", { class: "filters actions" }, can ? [button("Edytuj", () => startEdit(c)), cancel] : null, button("Udostępnij", () => Share.open(c))), Reactions.bar(c));
