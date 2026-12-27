@@ -12,7 +12,7 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Rozpoczęty mecz bez wyniku trafia do `data/oczekujace.json`**, bo odświeżenie oferty usuwa z niej mecze, które się zaczęły. Pamiętamy go 3 dni.
 - **football-data.org pytamy do 6 razy**, bo jego serwery bywają niezgodne: w próbie 26.12.2026 co drugi twierdził, że skończony mecz się nie zaczął. Zbieramy wyniki ze wszystkich odpowiedzi.
 - **Każde źródło oddaje ten sam zapis**, a nazwy drużyn zamienia `teams.py`. Nieznanej nazwy nie zgadujemy: mecz pomijamy, a nazwa trafia do `data/niedopasowane.txt`.
-- **The Odds API jest ostatnie i kosztuje 2 kredyty za ligę.** Nie schodzi poniżej kredytów potrzebnych na poranne kursy do końca miesiąca (10 dziennie). Co godzinę pytamy je tylko, gdy żadne darmowe źródło nie odpowiedziało. Raz rozliczony typ się nie zmienia, nawet gdy wynik zostanie później poprawiony.
+- **The Odds API jest ostatnie i kosztuje 2 kredyty za ligę.** Nie schodzi poniżej kredytów potrzebnych na poranne kursy do końca miesiąca (10 dziennie). W porze meczów pytamy je tylko, gdy żadne darmowe źródło nie odpowiedziało, i najwyżej raz na godzinę (`data/platne_wyniki.json`), choć budzik dzwoni co 20 minut. Stan kredytów zapisujemy po każdym płatnym zapytaniu, także bez nowego wyniku. Raz rozliczony typ się nie zmienia, nawet gdy wynik zostanie później poprawiony.
 - **Niedopasowana drużyna oznacza pominięcie meczu i wpis w logu.** Program nigdy nie zgaduje nazwy.
 - **Kurs typu:** 1X2 po kursie Betclic (`betclic_fr`, jedyny Betclic w API). Betclic nie podaje tam rynku goli, więc powyżej/poniżej 2.5 idzie po medianie rynku. Źródło kursu widać przy każdym typie.
 - **Mecz bez kompletu kursów (1X2 i linia 2.5) jest pomijany.** Model potrzebuje obu rynków.

@@ -90,7 +90,7 @@ def export_night(db, now: datetime, remaining, warnings: list[str]) -> dict:
     """Po północy pokazujemy nadal wczorajsze kupony, bo nowe powstaną dopiero rano."""
     path = config.WEB_DATA / "data.json"
     old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    return export(db, now, old.get("fixtures", 0), remaining or old.get("credits_left"), warnings, old.get("today"))
+    return export(db, now, old.get("fixtures", 0), old.get("credits_left") if remaining is None else remaining, warnings, old.get("today"))
 
 
 def export(db, now: datetime, fixtures: int, remaining, warnings: list[str], today: str | None = None) -> dict:

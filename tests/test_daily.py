@@ -25,7 +25,7 @@ def world(tmp_path, monkeypatch):
     hist = synthetic()
     hist = hist[hist.date < "2026-09-01"]
     state = {"hist": hist, "events": [], "errors": []}
-    for name in ("DB_PATH", "CACHE_PATH", "UNMAPPED_PATH", "REPORT_PATH", "SCORES_PATH", "WAITING_PATH"):
+    for name in ("DB_PATH", "CACHE_PATH", "UNMAPPED_PATH", "REPORT_PATH", "SCORES_PATH", "WAITING_PATH", "PAID_PATH"):
         monkeypatch.setattr(config, name, tmp_path / name)
     monkeypatch.setattr(config, "WEB_DATA", tmp_path / "web")
     monkeypatch.setattr(config, "FIRST_TRAIN_SEASON", 2023)
@@ -304,6 +304,27 @@ def test_kredyty_zostaja_na_poranne_kursy(world, feeds):
     feeds["org"] = odds_api.OddsError("HTTP 429")
     assert daily.night(NOW + timedelta(hours=16)) == 1 and feeds["calls"] == ["org"]     # 2 września: 29 poranków po 10
     assert "poranne kursy" in world["json"]()["warnings"][0]
+
+
+def test_platne_zrodlo_najwyzej_raz_na_godzine(world, feeds):
+    feeds["org"], feeds["left"] = odds_api.OddsError("HTTP 429"), 398
+    at = lambda minutes: daily.live(NOW + timedelta(hours=10, minutes=minutes))
+    assert at(0) is True and world["json"]()["credits_left"] == 398                      # bez wyniku, ale stan kredytów zapisany
+    feeds["left"] = 396
+    assert at(20) is False and at(40) is False and feeds["calls"].count("paid") == 1     # darmowe pytamy dalej co 20 minut
+    assert feeds["calls"].count("org") == 3
+    assert at(59.9) is True and feeds["calls"].count("paid") == 2 and world["json"]()["credits_left"] == 396
+
+
+def test_nieudane_platne_zapytanie_tez_sie_liczy(world, feeds):
+    feeds["org"] = feeds["paid"] = odds_api.OddsError("HTTP 500")
+    assert daily.live(NOW + timedelta(hours=10)) is True
+    assert daily.live(NOW + timedelta(hours=10, minutes=20)) is False and feeds["calls"].count("paid") == 1
+
+
+def test_zero_kredytow_widac_na_stronie(world, feeds):
+    feeds["left"], feeds["paid"] = 0, [score("E07", "E00", 1, 0)]
+    assert daily.night(NOW + timedelta(hours=16)) == 0 and world["json"]()["credits_left"] == 0
 
 
 def test_nieznana_druzyna_jest_zglaszana_raz(world, feeds):

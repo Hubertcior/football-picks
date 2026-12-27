@@ -74,7 +74,7 @@ def night(now: datetime | None = None) -> int:
 
 
 def live(now: datetime | None = None) -> bool:
-    """Cogodzinny przebieg w porze meczów. Bez skończonych meczów nie wysyła żadnego zapytania. Mówi, czy coś się zmieniło."""
+    """Częsty przebieg w porze meczów. Bez skończonych meczów nie wysyła żadnego zapytania. Mówi, czy jest co zapisać."""
     now = now or datetime.now(timezone.utc)
     if not scores.due(now):
         print("Żaden mecz nie czeka na wynik.")
@@ -86,7 +86,7 @@ def live(now: datetime | None = None) -> bool:
     new, errors, remaining = scores.fetch(hist, now, hourly=True)
     if not new:
         print("Nie ma jeszcze nowych wyników.")
-        return False
+        return scores.paid_at() == now  # po płatnym zapytaniu zapisujemy jego godzinę i stan kredytów
     settle_scores(hist, now, new, errors, remaining)
     return True
 

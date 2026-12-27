@@ -13,6 +13,7 @@ from . import config, odds_api, sources
 from .teams import map_team
 
 FIELDS = ["league", "date", "home", "away", "hg", "ag"]
+PAID_EVERY = timedelta(minutes=55)  # budzik dzwoni co 20 minut z małym poślizgiem, więc trochę mniej niż godzina
 
 
 def _saved() -> list[list]:
@@ -72,6 +73,19 @@ def _credits() -> int | None:
     return json.loads(path.read_text(encoding="utf-8")).get("credits_left") if path.exists() else None
 
 
+def _save_credits(left: int) -> None:
+    """Od razu po zapytaniu, także gdy nie dało wyniku: następny przebieg ma liczyć od prawdziwego stanu."""
+    path = config.WEB_DATA / "data.json"
+    if path.exists():
+        data = json.loads(path.read_text(encoding="utf-8")) | {"credits_left": left}
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def paid_at() -> datetime | None:
+    """Kiedy ostatnio pytaliśmy płatne źródło."""
+    return datetime.fromisoformat(json.loads(config.PAID_PATH.read_text(encoding="utf-8"))) if config.PAID_PATH.exists() else None
+
+
 def _unmapped(names: set[str], now: datetime) -> None:
     """Nieznane nazwy zapisujemy raz, żeby dopisać je do teams.py. Nigdy nie zgadujemy."""
     known = config.UNMAPPED_PATH.read_text(encoding="utf-8") if config.UNMAPPED_PATH.exists() else ""
@@ -85,8 +99,9 @@ def _unmapped(names: set[str], now: datetime) -> None:
 def fetch(hist: pd.DataFrame, now: datetime, hourly: bool = False) -> tuple[int, list[str], int | None]:
     """Dopisuje wyniki skończonych meczów. Pyta źródła po kolei, aż nic nie czeka.
 
-    Błąd albo wyczerpany limit oznacza przejście do następnego źródła. Co godzinę po płatne sięgamy tylko
-    dla lig, w których nie odpowiedziało żadne darmowe; w nocy także wtedy, gdy darmowe nie ma jeszcze wyniku.
+    Błąd albo wyczerpany limit oznacza przejście do następnego źródła. W porze meczów po płatne sięgamy tylko
+    dla lig, w których nie odpowiedziało żadne darmowe, i najwyżej raz na godzinę; w nocy także wtedy, gdy
+    darmowe nie ma jeszcze wyniku.
     """
     current = with_scores(hist)
     done = {(r.league, r.date.date().isoformat(), r.home, r.away) for r in current[current.hg.notna()].itertuples()}
@@ -97,10 +112,15 @@ def fetch(hist: pd.DataFrame, now: datetime, hourly: bool = False) -> tuple[int,
         leagues = sorted({m["league"] for m in matches if (m["league"], m["date"], m["home"], m["away"]) not in done} & covers)
         if paid and hourly:
             leagues = [lg for lg in leagues if lg not in answered]
+            if leagues and (last := paid_at()) and now - last < PAID_EVERY:
+                print(f"{name}: pytaliśmy niecałą godzinę temu, czekamy.")
+                continue
         for group in [leagues] if together and leagues else [[lg] for lg in leagues]:
             try:
                 if paid and not _spare(left, now):
                     raise sources.SourceError("kredyty zostają na poranne kursy")
+                if paid:  # przed zapytaniem, bo nieudane też mogło kosztować
+                    config.PAID_PATH.write_text(json.dumps(now.isoformat()) + "\n", encoding="utf-8")
                 found, credits = ask(group, now)
             except sources.SourceError as e:
                 print(f"{name}: {e}, liga: {', '.join(group)}")
@@ -110,6 +130,7 @@ def fetch(hist: pd.DataFrame, now: datetime, hourly: bool = False) -> tuple[int,
             answered |= set(group)
             if credits is not None:
                 remaining = left = credits
+                _save_credits(credits)
             for league, kickoff, home_raw, away_raw, hg, ag in found:
                 h = hist[hist.league == league]
                 known = set(h.home) | set(h.away)
