@@ -16,6 +16,7 @@ Zasada ze specyfikacji: przy wątpliwościach wybieramy prostsze rozwiązanie i 
 - **Niedopasowana drużyna oznacza pominięcie meczu i wpis w logu.** Program nigdy nie zgaduje nazwy.
 - **Kurs typu:** 1X2 po kursie Betclic (`betclic_fr`, jedyny Betclic w API). Betclic nie podaje tam rynku goli, więc powyżej/poniżej 2.5 idzie po medianie rynku. Źródło kursu widać przy każdym typie.
 - **Mecz bez kompletu kursów (1X2 i linia 2.5) jest pomijany.** Model potrzebuje obu rynków.
+- **Kursy z każdego poranka zapisujemy w `data/kursy.csv`** (średnia rynku i kurs typu, zwykle Betclic). Powód: na sezonach 2017–2025 stawianie zawyżonych kursów pojedynczego bukmachera nie dało pewnego zysku (np. Bet365 +8,1% w latach 2017–2022 i -4,9% w 2023–2025), a archiwalnych kursów Betclica nie mamy. Do sprawdzenia po kilku miesiącach.
 - **Darmowa lista meczów jest sprawdzana przed płatnym pobraniem kursów.** Liga bez meczów w ciągu 7 dni nie kosztuje kredytów; liga z meczami kosztuje 2.
 - **Model typuje mecze z najbliższych 26 godzin**, które jeszcze się nie zaczęły. Zapas chroni przed opóźnieniem harmonogramu GitHuba.
 

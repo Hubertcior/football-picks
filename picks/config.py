@@ -10,6 +10,7 @@ CACHE_PATH = ROOT / "data" / "odds_cache.json"
 SCORES_PATH = ROOT / "data" / "szybkie_wyniki.json"
 WAITING_PATH = ROOT / "data" / "oczekujace.json"
 PAID_PATH = ROOT / "data" / "platne_wyniki.json"  # kiedy ostatnio pytaliśmy o wyniki za kredyty
+ODDS_LOG_PATH = ROOT / "data" / "kursy.csv"  # kursy z każdego poranka, do późniejszych pomiarów
 UNMAPPED_PATH = ROOT / "data" / "niedopasowane.txt"
 WEB_DATA = ROOT / "docs" / "data"
 REPORT_PATH = ROOT / "raport.md"

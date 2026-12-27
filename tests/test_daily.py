@@ -25,7 +25,7 @@ def world(tmp_path, monkeypatch):
     hist = synthetic()
     hist = hist[hist.date < "2026-09-01"]
     state = {"hist": hist, "events": [], "errors": []}
-    for name in ("DB_PATH", "CACHE_PATH", "UNMAPPED_PATH", "REPORT_PATH", "SCORES_PATH", "WAITING_PATH", "PAID_PATH"):
+    for name in ("DB_PATH", "CACHE_PATH", "UNMAPPED_PATH", "REPORT_PATH", "SCORES_PATH", "WAITING_PATH", "PAID_PATH", "ODDS_LOG_PATH"):
         monkeypatch.setattr(config, name, tmp_path / name)
     monkeypatch.setattr(config, "WEB_DATA", tmp_path / "web")
     monkeypatch.setattr(config, "FIRST_TRAIN_SEASON", 2023)
@@ -162,6 +162,21 @@ def test_oferta_na_7_dni_nie_zmienia_typow_modelu(world):
     m = offers["matches"][0]
     assert set(m["picks"]) >= set("hdaou") | {"hd", "o15", "by", "ko45", "ru95", "fo235"} and m["best"] == "h"
     assert world["results"]()[-1][0] == "E0"
+
+
+def test_dziennik_kursow(world):
+    import csv
+    read = lambda: list(csv.DictReader(config.ODDS_LOG_PATH.open(encoding="utf-8")))
+    world["events"] = [event("E07", "E00", hours=30), event("E06", "E01", hours=50)]
+    del world["events"][1]["average"]["o"], world["events"][1]["price"]["o"]                 # brak linii goli: puste pole
+    daily.run(NOW)
+    daily.run(NOW + timedelta(hours=1))                                                     # drugi przebieg tego dnia
+    rows = read()
+    assert [(r["day"], r["home"], r["date"]) for r in rows] == [("2026-09-01", "E07", "2026-09-02"), ("2026-09-01", "E06", "2026-09-03")]
+    assert (rows[0]["avg_h"], rows[0]["price_h"], rows[0]["source"]) == ("2.1", "2.1", "Betclic") and rows[1]["avg_o"] == rows[1]["price_o"] == ""
+    world["events"][0]["price"]["h"] = 2.3
+    daily.run(NOW + timedelta(days=1))                                                      # następny dzień: nowe kursy, stare zostają
+    assert [r["price_h"] for r in read() if r["home"] == "E07"] == ["2.1", "2.3"]
 
 
 def test_mecz_bez_linii_goli_czeka(world):
