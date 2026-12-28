@@ -1,33 +1,4 @@
 {
- "day": "2026-12-27",
- "legs": [
-  {
-   "id": "E0|2026-12-27|Man United|Nott'm Forest",
-   "league": "E0",
-   "home": "Man United",
-   "away": "Nott'm Forest",
-   "date": "2026-12-27",
-   "kickoff": "2026-12-27T16:30:00+00:00",
-   "sel": "hd",
-   "odds": 1.31,
-   "prob": 0.7571,
-   "source": "z kursów 1X2",
-   "status": "open",
-   "score": null
-  },
-  {
-   "id": "E0|2026-12-27|Crystal Palace|Arsenal",
-   "league": "E0",
-   "home": "Crystal Palace",
-   "away": "Arsenal",
-   "date": "2026-12-27",
-   "kickoff": "2026-12-27T19:00:00+00:00",
-   "sel": "u35",
-   "odds": 1.44,
-   "prob": 0.655,
-   "source": "kurs modelu",
-   "status": "open",
-   "score": null
-  }
- ]
+ "day": "2026-12-28",
+ "legs": []
 }
