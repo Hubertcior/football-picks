@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-29T15:00:33+00:00",
+ "updated_at": "2026-12-29T21:40:45+00:00",
  "today": "2026-12-29",
  "fixtures": 3,
  "credits_left": 447,
@@ -9,45 +9,45 @@
   "all": {
    "all_time": {
     "total": 1,
-    "open": 1,
-    "won": 0,
+    "open": 0,
+    "won": 1,
     "lost": 0,
     "void": 0,
-    "hit": null,
-    "profit": 0,
-    "roi": null
+    "hit": 1.0,
+    "profit": 82.0,
+    "roi": 0.82
    },
    "last_7": {
     "total": 1,
-    "open": 1,
-    "won": 0,
+    "open": 0,
+    "won": 1,
     "lost": 0,
     "void": 0,
-    "hit": null,
-    "profit": 0,
-    "roi": null
+    "hit": 1.0,
+    "profit": 82.0,
+    "roi": 0.82
    }
   },
   "single": {
    "all_time": {
     "total": 1,
-    "open": 1,
-    "won": 0,
+    "open": 0,
+    "won": 1,
     "lost": 0,
     "void": 0,
-    "hit": null,
-    "profit": 0,
-    "roi": null
+    "hit": 1.0,
+    "profit": 82.0,
+    "roi": 0.82
    },
    "last_7": {
     "total": 1,
-    "open": 1,
-    "won": 0,
+    "open": 0,
+    "won": 1,
     "lost": 0,
     "void": 0,
-    "hit": null,
-    "profit": 0,
-    "roi": null
+    "hit": 1.0,
+    "profit": 82.0,
+    "roi": 0.82
    }
   },
   "double": {
@@ -73,7 +73,12 @@
    }
   }
  },
- "bankroll": [],
+ "bankroll": [
+  {
+   "date": "2026-12-29",
+   "value": 10082.0
+  }
+ ],
  "coupons": [
   {
    "id": 1,
@@ -81,8 +86,8 @@
    "kind": "single",
    "stake": 100.0,
    "odds": 1.82,
-   "status": "open",
-   "payout": null,
+   "status": "won",
+   "payout": 182.0,
    "legs": [
     {
      "league": "Premier League",
@@ -95,8 +100,8 @@
      "source": "Betclic",
      "prob": 0.5882,
      "market_prob": 0.52,
-     "status": "open",
-     "score": null
+     "status": "won",
+     "score": "0:5"
     }
    ]
   }
