@@ -1039,3 +1039,24 @@ def test_budzik_wynikow(conn):
         assert not wake()                                                   # wynik już jest
     finally:
         conn.execute("drop schema net cascade; drop schema vault cascade")
+
+
+def test_budzik_poranny(conn):
+    body = conn.execute("select pg_get_functiondef('liga.wake_picks()'::regprocedure)").fetchone()[0]
+    zone = lambda hour: conn.execute(body.replace("now() at time zone 'Europe/Warsaw'", f"timestamp '2026-12-29 {hour}:00'"))
+    wake = lambda: conn.execute("select liga.wake_picks()").fetchone()[0]
+    conn.execute("""drop schema if exists net cascade; drop schema if exists vault cascade; create schema net; create schema vault;
+                    create table vault.decrypted_secrets (name text, decrypted_secret text);
+                    create table net.sent (url text, body jsonb, headers jsonb);
+                    create function net.http_post(url text, body jsonb, headers jsonb) returns bigint language sql
+                      as 'insert into net.sent values (url, body, headers) returning 1::bigint'""")
+    try:
+        zone("07")
+        assert not wake()                                                   # brak tokena
+        conn.execute("insert into vault.decrypted_secrets values ('github_actions', 'tajne')")
+        assert wake()
+        assert conn.execute("select body from net.sent").fetchone()[0] == {"ref": "main", "inputs": {"tryb": "run"}}
+        zone("08")
+        assert not wake()                                                   # druga godzina z crona
+    finally:
+        conn.execute("drop schema net cascade; drop schema vault cascade")
