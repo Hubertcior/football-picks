@@ -1,15 +1,15 @@
 {
- "updated_at": "2026-12-29T04:39:12+00:00",
- "today": "2026-12-28",
- "fixtures": 0,
- "credits_left": 455,
+ "updated_at": "2026-12-29T13:52:10+00:00",
+ "today": "2026-12-29",
+ "fixtures": 3,
+ "credits_left": 447,
  "warnings": [],
  "start_bankroll": 10000.0,
  "stats": {
   "all": {
    "all_time": {
-    "total": 0,
-    "open": 0,
+    "total": 1,
+    "open": 1,
     "won": 0,
     "lost": 0,
     "void": 0,
@@ -18,8 +18,8 @@
     "roi": null
    },
    "last_7": {
-    "total": 0,
-    "open": 0,
+    "total": 1,
+    "open": 1,
     "won": 0,
     "lost": 0,
     "void": 0,
@@ -30,8 +30,8 @@
   },
   "single": {
    "all_time": {
-    "total": 0,
-    "open": 0,
+    "total": 1,
+    "open": 1,
     "won": 0,
     "lost": 0,
     "void": 0,
@@ -40,8 +40,8 @@
     "roi": null
    },
    "last_7": {
-    "total": 0,
-    "open": 0,
+    "total": 1,
+    "open": 1,
     "won": 0,
     "lost": 0,
     "void": 0,
@@ -74,5 +74,31 @@
   }
  },
  "bankroll": [],
- "coupons": []
+ "coupons": [
+  {
+   "id": 1,
+   "date": "2026-12-29",
+   "kind": "single",
+   "stake": 100.0,
+   "odds": 1.82,
+   "status": "open",
+   "payout": null,
+   "legs": [
+    {
+     "league": "Premier League",
+     "home": "Hull",
+     "away": "Leeds",
+     "kickoff": "2026-12-29T19:30:00+00:00",
+     "market": "1X2",
+     "pick": "2 (goście)",
+     "odds": 1.82,
+     "source": "Betclic",
+     "prob": 0.5882,
+     "market_prob": 0.52,
+     "status": "open",
+     "score": null
+    }
+   ]
+  }
+ ]
 }

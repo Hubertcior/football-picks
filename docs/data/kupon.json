@@ -1,4 +1,33 @@
 {
- "day": "2026-12-28",
- "legs": []
+ "day": "2026-12-29",
+ "legs": [
+  {
+   "id": "E0|2026-12-29|Hull|Leeds",
+   "league": "E0",
+   "home": "Hull",
+   "away": "Leeds",
+   "date": "2026-12-29",
+   "kickoff": "2026-12-29T19:30:00+00:00",
+   "sel": "ha",
+   "odds": 1.29,
+   "prob": 0.7572,
+   "source": "z kursów 1X2",
+   "status": "open",
+   "score": null
+  },
+  {
+   "id": "E0|2026-12-29|Everton|Man City",
+   "league": "E0",
+   "home": "Everton",
+   "away": "Man City",
+   "date": "2026-12-29",
+   "kickoff": "2026-12-29T20:15:00+00:00",
+   "sel": "u35",
+   "odds": 1.48,
+   "prob": 0.6357,
+   "source": "kurs modelu",
+   "status": "open",
+   "score": null
+  }
+ ]
 }

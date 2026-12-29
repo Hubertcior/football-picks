@@ -2,11 +2,13 @@
 
 **Kupony wirtualne.** To nie jest zachęta do gry.
 
-Aktualizacja: 2026-12-29 05:39. Kuponów łącznie: 0.
+Aktualizacja: 2026-12-29 14:52. Kuponów łącznie: 1.
 
 ## Dzisiejsze typy
 
-Brak meczów w najbliższej dobie.
+| Kupon | Typ | Kurs | Status |
+|---|---|---|---|
+| single | Hull – Leeds: 1X2 2 (goście) (1.82) | 1.82 | w grze |
 
 ## Wyniki
 
