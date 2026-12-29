@@ -2,7 +2,7 @@
 
 **Kupony wirtualne.** To nie jest zachęta do gry.
 
-Aktualizacja: 2026-12-29 14:52. Kuponów łącznie: 1.
+Aktualizacja: 2026-12-29 16:00. Kuponów łącznie: 1.
 
 ## Dzisiejsze typy
 
