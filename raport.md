@@ -2,22 +2,22 @@
 
 **Kupony wirtualne.** To nie jest zachęta do gry.
 
-Aktualizacja: 2026-12-30 15:18. Kuponów łącznie: 2.
+Aktualizacja: 2026-12-30 22:40. Kuponów łącznie: 2.
 
 ## Dzisiejsze typy
 
 | Kupon | Typ | Kurs | Status |
 |---|---|---|---|
-| single | Crystal Palace – Bournemouth: 1X2 2 (goście) (2.00) | 2.00 | w grze |
+| single | Crystal Palace – Bournemouth: 1X2 2 (goście) (2.00) | 2.00 | wygrana |
 
 ## Wyniki
 
 | Grupa | Okres | Rozliczone | Skuteczność | Zysk | ROI |
 |---|---|---|---|---|---|
-| Wszystkie | 7 dni | 1 | 100,0% | 82.00 zł | 82,0% |
-| Wszystkie | od początku | 1 | 100,0% | 82.00 zł | 82,0% |
-| Single | 7 dni | 1 | 100,0% | 82.00 zł | 82,0% |
-| Single | od początku | 1 | 100,0% | 82.00 zł | 82,0% |
+| Wszystkie | 7 dni | 2 | 100,0% | 182.00 zł | 91,0% |
+| Wszystkie | od początku | 2 | 100,0% | 182.00 zł | 91,0% |
+| Single | 7 dni | 2 | 100,0% | 182.00 zł | 91,0% |
+| Single | od początku | 2 | 100,0% | 182.00 zł | 91,0% |
 | Podwójne | 7 dni | 0 | – | 0.00 zł | – |
 | Podwójne | od początku | 0 | – | 0.00 zł | – |
 
