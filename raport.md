@@ -2,13 +2,13 @@
 
 **Kupony wirtualne.** To nie jest zachęta do gry.
 
-Aktualizacja: 2026-12-30 04:30. Kuponów łącznie: 1.
+Aktualizacja: 2026-12-30 11:43. Kuponów łącznie: 2.
 
 ## Dzisiejsze typy
 
 | Kupon | Typ | Kurs | Status |
 |---|---|---|---|
-| single | Hull – Leeds: 1X2 2 (goście) (1.82) | 1.82 | wygrana |
+| single | Crystal Palace – Bournemouth: 1X2 2 (goście) (2.00) | 2.00 | w grze |
 
 ## Wyniki
 
@@ -23,4 +23,6 @@ Aktualizacja: 2026-12-30 04:30. Kuponów łącznie: 1.
 
 ## Historia
 
-Historia pojawi się po pierwszym dniu.
+| Data | Typ | Kurs | Status | Wypłata |
+|---|---|---|---|---|
+| 2026-12-29 | Hull – Leeds: 1X2 2 (goście) (1.82) | 1.82 | wygrana | 182.00 zł |

@@ -1,15 +1,15 @@
 {
- "updated_at": "2026-12-30T03:30:55+00:00",
- "today": "2026-12-29",
- "fixtures": 3,
- "credits_left": 447,
+ "updated_at": "2026-12-30T10:43:55+00:00",
+ "today": "2026-12-30",
+ "fixtures": 7,
+ "credits_left": 439,
  "warnings": [],
  "start_bankroll": 10000.0,
  "stats": {
   "all": {
    "all_time": {
-    "total": 1,
-    "open": 0,
+    "total": 2,
+    "open": 1,
     "won": 1,
     "lost": 0,
     "void": 0,
@@ -18,8 +18,8 @@
     "roi": 0.82
    },
    "last_7": {
-    "total": 1,
-    "open": 0,
+    "total": 2,
+    "open": 1,
     "won": 1,
     "lost": 0,
     "void": 0,
@@ -30,8 +30,8 @@
   },
   "single": {
    "all_time": {
-    "total": 1,
-    "open": 0,
+    "total": 2,
+    "open": 1,
     "won": 1,
     "lost": 0,
     "void": 0,
@@ -40,8 +40,8 @@
     "roi": 0.82
    },
    "last_7": {
-    "total": 1,
-    "open": 0,
+    "total": 2,
+    "open": 1,
     "won": 1,
     "lost": 0,
     "void": 0,
@@ -80,6 +80,31 @@
   }
  ],
  "coupons": [
+  {
+   "id": 2,
+   "date": "2026-12-30",
+   "kind": "single",
+   "stake": 100.0,
+   "odds": 2.0,
+   "status": "open",
+   "payout": null,
+   "legs": [
+    {
+     "league": "Premier League",
+     "home": "Crystal Palace",
+     "away": "Bournemouth",
+     "kickoff": "2026-12-30T19:30:00+00:00",
+     "market": "1X2",
+     "pick": "2 (goście)",
+     "odds": 2.0,
+     "source": "Betclic",
+     "prob": 0.5376,
+     "market_prob": 0.4724,
+     "status": "open",
+     "score": null
+    }
+   ]
+  },
   {
    "id": 1,
    "date": "2026-12-29",
