@@ -1,19 +1,4 @@
 {
- "day": "2026-12-30",
- "legs": [
-  {
-   "id": "E0|2026-12-30|Crystal Palace|Bournemouth",
-   "league": "E0",
-   "home": "Crystal Palace",
-   "away": "Bournemouth",
-   "date": "2026-12-30",
-   "kickoff": "2026-12-30T19:30:00+00:00",
-   "sel": "a",
-   "odds": 2.0,
-   "prob": 0.5376,
-   "source": "Betclic",
-   "status": "open",
-   "score": null
-  }
- ]
+ "day": "2026-12-31",
+ "legs": []
 }
