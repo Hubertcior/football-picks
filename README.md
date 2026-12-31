@@ -144,7 +144,7 @@ Tryb **Liga** wymaga konta i liczy się do rankingu. Typy łączy się w kupon i
 - Mecz, który o 0:10 jeszcze trwa albo nie ma wyniku, rozliczy się rano lub później, gdy wynik pojawi się w football-data.co.uk.
 - Mecz bez kompletu kursów jest pomijany.
 - Liga nie ma odzyskiwania hasła przez e-mail ani usuwania konta na stronie. Robi to administrator w panelu Supabase.
-- Model nie zna kontuzji ani składów.
+- Model nie zna kontuzji ani składów. Pomiar i plan są w [PLANY.md](PLANY.md).
 - Stan na 26.12.2026: workflow sprawdzono ręcznie, ale przebieg z harmonogramu jeszcze się nie odbył. Nie powstał też żaden prawdziwy kupon, więc zapis i rozliczanie kuponów sprawdziły tylko testy na sztucznych danych.
 
 Powody wyborów projektowych opisuje [DECISIONS.md](DECISIONS.md).
