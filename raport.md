@@ -2,11 +2,11 @@
 
 **Kupony wirtualne.** To nie jest zachęta do gry.
 
-Aktualizacja: 2027-01-02 04:26. Kuponów łącznie: 2.
+Aktualizacja: 2027-01-02 13:32. Kuponów łącznie: 2.
 
 ## Dzisiejsze typy
 
-Sprawdzono meczów: 13. Żaden kurs nie spełnił warunków.
+Sprawdzono meczów: 25. Żaden kurs nie spełnił warunków.
 
 ## Wyniki
 

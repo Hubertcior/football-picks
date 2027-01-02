@@ -1,17 +1,17 @@
 {
- "day": "2027-01-01",
+ "day": "2027-01-02",
  "legs": [
   {
-   "id": "E0|2027-01-01|Leeds|Everton",
+   "id": "E0|2027-01-02|Nott'm Forest|Fulham",
    "league": "E0",
-   "home": "Leeds",
-   "away": "Everton",
-   "date": "2027-01-01",
-   "kickoff": "2027-01-01T20:00:00+00:00",
-   "sel": "da",
-   "odds": 1.95,
-   "prob": 0.4812,
-   "source": "z kursów 1X2",
+   "home": "Nott'm Forest",
+   "away": "Fulham",
+   "date": "2027-01-02",
+   "kickoff": "2027-01-02T15:00:00+00:00",
+   "sel": "h",
+   "odds": 1.87,
+   "prob": 0.5305,
+   "source": "Betclic",
    "status": "open",
    "score": null
   }

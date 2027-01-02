@@ -1,1 +1,16 @@
-[]
+[
+ {
+  "league": "I1",
+  "date": "2027-01-02",
+  "home": "Cagliari",
+  "away": "Genoa",
+  "kickoff": "2027-01-02T11:30:00+00:00"
+ },
+ {
+  "league": "E0",
+  "date": "2027-01-02",
+  "home": "Brighton",
+  "away": "Man United",
+  "kickoff": "2027-01-02T12:30:00+00:00"
+ }
+]
